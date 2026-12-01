@@ -2808,12 +2808,16 @@ function cliCurAgg(){
 }
 function cliFmtM(v){ return '$'+(v/1e6).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'M'; }
 function cliMesActual(){ var p=(D.kpis.fecha||'').split('-'); return CLI_MES_N[parseInt(p[1],10)-1]||''; }
+function mgSem(v,dark){ if(v==null) return '<span style="color:#999">—</span>'; var c=v>=18?'#2E7D32':v>=12?'#E0A800':'#C62828';
+  return '<span style="white-space:nowrap;font-weight:700;color:'+(dark?'#fff':'#241F1F')+'" title="Semáforo de margen: verde ≥18% · amarillo 12–18% · rojo <12%"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+c+';box-shadow:0 0 0 2px '+c+'33;margin-right:6px;vertical-align:0"></i>'+(Math.round(v*10)/10).toLocaleString('es-CL')+'%</span>'; }
+function vsTxt(d,extra,tt){ var c=d>=5?'#2E7D32':d>=-5?'#B26A00':'#C62828', a=d>=5?'▲':d>=-5?'▶':'▼';
+  return '<span'+(tt?' title="'+tt+'"':'')+' style="white-space:nowrap;font-weight:800;color:'+c+'">'+a+' '+(d>=0?'+':'')+Math.round(d)+'%'+(extra?' <span style="font-weight:600">· '+extra+'</span>':'')+'</span>'; }
 function cliProyCell(c,A){
   var P=cliProyData(c), pr=P.pr, ant=P.ant, mAnt=P.mAnt;
   var t;
-  if(!ant){ t='<span class="badge" style="background:#EFF4FF;color:#1F4E79">Nuevo vs '+mAnt.toLowerCase()+'</span>'; }
+  if(!ant){ t='<span style="font-weight:700;color:#1F4E79">Nuevo vs '+mAnt.toLowerCase()+'</span>'; }
   else { var d=(pr/ant-1)*100, c=d>=5?['#E2EFDA','#375623','▲','Vas bien']:d>=-5?['#FFEB9C','#7D6608','→','En línea']:['#FFC7CE','#9C0006','▼','Bajo'];
-    t='<span class="badge" title="'+mAnt+': '+cliFmtM(ant)+'" style="background:'+c[0]+';color:'+c[1]+'">'+c[2]+' '+(d>=0?'+':'')+Math.round(d)+'% · '+c[3]+'</span>'
+    t=vsTxt(d,c[3],mAnt+': '+cliFmtM(ant))
       +'<div style="font-size:9.5px;color:#888;margin-top:2px">'+mAnt+' '+cliFmtM(ant)+'</div>'; }
   return '<td style="text-align:right;white-space:nowrap"><b>'+cliFmtM(pr)+'</b></td><td style="white-space:nowrap">'+t+'</td>';
 }
@@ -2892,12 +2896,12 @@ function buildCliTable(){
       if(prRow) prRow=prRow.replace('class="prod-row cprod-'+cid+'"','class="prod-row cprod-'+cid+' '+_gk+'"');}
     var _rh='<tr class="'+_gk+'" style="cursor:pointer'+(_grp?';display:none':'')+'" data-cid="'+cid+'" onclick="togCP(this)">'
       +(_fe?'<td style="text-align:center;padding:2px">'+(_ph?'<button id="cmb-'+cid+'" onclick="togCM(event,\''+cid+'\')" title="Historial mensual" style="width:22px;height:22px;border-radius:50%;border:1px solid #9C1C1C;background:#fff;color:#9C1C1C;font-weight:800;font-size:14px;line-height:18px;cursor:pointer;padding:0">+</button>':'')+'</td>':'')
-      +'<td style="color:'+col+';font-weight:600">'+c.vend+'</td>'
+      +'<td style="color:#241F1F;font-weight:600">'+c.vend+'</td>'
       +'<td style="font-family:monospace;font-size:10px;color:#888">'+(c.cod_cli||'')+'</td>'
       +'<td><strong>'+c.cli+'</strong></td>'
       +'<td style="text-align:right">$'+c.fact+'M</td>'
       +'<td style="text-align:center"><span class="badge" style="background:#E8F0FE;color:#1F4E79">'+nP+'</span></td>'
-      +'<td><span class="badge '+mb+'">'+(_mgv==null?'\u2014':_mgv+'%')+'</span></td>'+cliProyCell(c,_A)+'</tr>'
+      +'<td>'+mgSem(_mgv==null?null:+_mgv)+'</td>'+cliProyCell(c,_A)+'</tr>'
       +(_ph?'<tr id="cmes-'+cid+'" class="'+(_gk?_gk+'x':'')+'" style="display:none"><td colspan="'+_nc+'" style="padding:0">'+cliHistHtml(c.cod_cli,_A,c)+'</td></tr>':'')
       +prRow;
     if(_grp) _G[c.vend].h+=_rh; else h+=_rh;
@@ -2910,13 +2914,13 @@ function buildCliTable(){
       var mg=g.f?g.mg/g.f:null, mb=mg==null?'ba':(mg>=18?'bg':mg>=12?'ba':'br');
       var vs='';
       if(g.ant){var d=(g.antn/g.ant-1)*100,cc=d>=5?['#E2EFDA','#375623','▲']:d>=-5?['#FFEB9C','#7D6608','→']:['#FFC7CE','#9C0006','▼'];
-        vs='<span class="badge" title="Clientes con compra el mes anterior" style="background:'+cc[0]+';color:'+cc[1]+'">'+cc[2]+' '+(d>=0?'+':'')+Math.round(d)+'%</span>';}
+        vs=k?vsTxt(d,'','Proyección vs mes anterior (clientes con compra el mes anterior)'):'<span style="color:#fff;font-weight:800">'+(d>=0?'▲ +':'▼ ')+Math.round(d)+'%</span>';}
       return '<tr '+(k?'class="cvg-h" data-g="'+k+'" onclick="togCVG(this)" style="cursor:pointer;background:#FAF8F5"':'style="background:#241F1F"')+'>'
         +(_fe?'<td></td>':'')
-        +'<td style="font-weight:800;color:'+(k?col:'#fff')+';white-space:nowrap">'+(k?'<span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>':'')+lbl+'</td>'
+        +'<td style="font-weight:800;color:'+(k?'#241F1F':'#fff')+';white-space:nowrap">'+(k?'<span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>':'')+lbl+'</td>'
         +'<td></td><td style="font-size:11px;color:'+(k?'#666':'#ddd')+'">'+g.n+' clientes'+(k?' · <span style="color:#9C1C1C">ver</span>':'')+'</td>'
         +'<td style="text-align:right;font-weight:700;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.f)+'</td><td></td>'
-        +'<td><span class="badge '+mb+'">'+(mg==null?'—':(Math.round(mg*10)/10)+'%')+'</span></td>'
+        +'<td>'+mgSem(mg,!k)+'</td>'
         +'<td style="text-align:right;font-weight:600;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.pr/1e6)+'</td><td>'+vs+'</td></tr>';
     };
     var _b='';
