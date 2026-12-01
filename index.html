@@ -6714,7 +6714,7 @@ function eerrSet(v){ EERR_SEL=v; renderEerr(); }
 function renderEerr(){
   var box=document.getElementById('eerr-box'); if(!box) return;
   if(!histOk()){ box.innerHTML=''; return; }
-  var MS=eerrMeses(), last=MS[MS.length-1], ms=EERR_SEL==='acum'?MS:[+EERR_SEL], S=eerrSum(ms), Y=EERR.y, i26=3, iP=4, i25=2;
+  var FULL=!!isAdmin, MS=eerrMeses(), last=MS[MS.length-1], ms=EERR_SEL==='acum'?MS:[+EERR_SEL], S=eerrSum(ms), Y=EERR.y, i26=3, iP=4, i25=2;
   var per=EERR_SEL==='acum'?'Acumulado '+EERR_MN[MS[0]]+'–'+EERR_MN[last]:EERR_MN[+EERR_SEL]+' (mes)';
   var p=function(k,i){return S.ing[i]?S[k][i]/S.ing[i]*100:0;};
   var h='<div class="ee-wrap"><div class="ee-hd"><div><div class="ee-tt">&#128209; Estado de resultados · Vtas. Antofagasta</div>'
@@ -6726,11 +6726,13 @@ function renderEerr(){
   h+='<div class="ee-ks-row">'
     +kc('ROP 2026',eerrMM(S.ro[i26]),'PPTO '+eerrMM(S.ro[iP])+' · cumplimiento '+eerrCum(S.ro[i26],S.ro[iP]))
     +kc('ROP % s/ ingresos',eerrPct(p('ro',i26)),'PPTO '+eerrPct(p('ro',iP))+' · 2025 '+eerrPct(p('ro',i25)))
-    +kc('Ingresos 2026',eerrMM(S.ing[i26],0),'vs PPTO '+eerrCum(S.ing[i26],S.ing[iP])+' · vs 2025 '+eerrVar(S.ing[i26],S.ing[i25]))
+    +kc('Facturación 2026',eerrMM(S.ing[i26],0),'vs PPTO '+eerrCum(S.ing[i26],S.ing[iP])+' · vs 2025 '+eerrVar(S.ing[i26],S.ing[i25]))
     +kc('Margen bruto %',eerrPct(p('mb',i26)),'PPTO '+eerrPct(p('mb',iP))+' · 2025 '+eerrPct(p('mb',i25)))
-    +kc('Gastos totales %',eerrPct(-p('gt',i26)),'PPTO '+eerrPct(-p('gt',iP))+' · 2025 '+eerrPct(-p('gt',i25)))+'</div>';
+    +(FULL?kc('Gastos totales %',eerrPct(-p('gt',i26)),'PPTO '+eerrPct(-p('gt',iP))+' · 2025 '+eerrPct(-p('gt',i25))):'')+'</div>';
   // tabla comparativa por año
   var R=[['Ingresos','ing',0],['Margen bruto','mb',0],['Margen bruto %','mb',1],['Gastos variables','gv',0],['Gastos variables %','gv',1],['Margen contribución','mc',0],['Margen contribución %','mc',1],['Gastos fijos','gf',0],['Gastos fijos %','gf',1],['ROP (resultado operacional)','ro',0],['ROP %','ro',1],['Resultado ejercicio','re',0]];
+  if(!FULL) R=R.filter(function(r){return ['ing','mb','ro'].indexOf(r[1])>-1;});
+  R=R.map(function(r){return r[1]==='ing'?['Facturación (ingresos)','ing',0]:r;});
   h+='<div class="ee-sub">Comparación '+per.toLowerCase()+' · 2023 a 2026</div><div class="ee-scroll"><table class="ee-t"><tr><th>Métrica</th>'+Y.map(function(y){return '<th>'+y+'</th>';}).join('')+'<th>Cumpl. PPTO</th><th>vs 2025</th><th>vs 2023</th></tr>'
     +R.map(function(r){ var k=r[1], pc=r[2], big=k==='ro'&&!pc;
       var cells=Y.map(function(y,i){ var v=pc?p(k,i):S[k][i]; return '<td'+(i===i26?' class="ee-26"':i===iP?' class="ee-pp"':'')+'>'+(pc?eerrPct(v):eerrMM(v))+'</td>'; }).join('');
@@ -6738,7 +6740,7 @@ function renderEerr(){
       var v25=pc?(function(){var d=p(k,i26)-p(k,i25);return (d>=0?'+':'')+eerrPct(d).replace('%',' pts');})():(k==='gv'||k==='gf')?eerrG(S[k][i26],S[k][i25]):eerrVar(S[k][i26],S[k][i25]);
       var v23=pc?(function(){var d=p(k,i26)-p(k,0);return (d>=0?'+':'')+eerrPct(d).replace('%',' pts');})():(k==='gv'||k==='gf')?eerrG(S[k][i26],S[k][0]):eerrVar(S[k][i26],S[k][0]);
       return '<tr class="'+(big?'ee-ro':pc?'ee-pc':'')+'"><td>'+r[0]+'</td>'+cells+'<td>'+cum+'</td><td>'+v25+'</td><td>'+v23+'</td></tr>'; }).join('')+'</table></div>'
-    +'<div class="ee-n">Gastos: la flecha muestra cuánto más (▲ rojo) o menos (▼ verde) se gastó que el PPTO o el año comparado. En las filas %, los gastos son negativos: más pts = menos gasto. Las columnas en pts comparan porcentajes sobre ingresos.</div>';
+    +(FULL?'':'<div class="ee-n">Vista comercial: facturación, margen y ROP.</div>')+(!FULL?'':'<div class="ee-n">Gastos: la flecha muestra cuánto más (▲ rojo) o menos (▼ verde) se gastó que el PPTO o el año comparado. En las filas %, los gastos son negativos: más pts = menos gasto. Las columnas en pts comparan porcentajes sobre ingresos.</div>');
   // cierre mensual ROP
   var acR=0,acP=0;
   h+='<div class="ee-sub">Cierre mensual · ROP y cumplimiento</div><div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>ROP 2023</th><th>ROP 2024</th><th>ROP 2025</th><th>ROP 2026</th><th>PPTO 2026</th><th>Cumpl. mes</th><th>ROP % 26</th><th>Mg % 26</th><th>ROP acum. 26</th><th>PPTO acum.</th><th>Cumpl. acum.</th></tr>'
@@ -6807,17 +6809,18 @@ function renderHist(){
       +'<div class="card"><div class="lbl">Facturaci\u00f3n</div><div class="val">$'+m.kpis.fact+'M</div></div>'
       +'<div class="card"><div class="lbl">Margen Bruto</div><div class="val">$'+m.kpis.margen+'M</div></div>'
       +'<div class="card"><div class="lbl">Margen %</div><div class="val">'+m.kpis.margen_pct+'%</div></div>'
-      +'<div class="card"><div class="lbl">Kilos</div><div class="val">'+Number(m.kpis.kg).toLocaleString('es-CL')+'</div></div>'
+      +(isAdmin?'<div class="card"><div class="lbl">Kilos</div><div class="val">'+Number(m.kpis.kg).toLocaleString('es-CL')+'</div></div>':'')
       +'</div>';
     h+='<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;"><table style="font-size:11px;width:100%;">'
-      +'<tr><th>Vendedor</th><th>Facturaci\u00f3n</th><th>Kilos</th><th>Margen</th><th>Margen %</th><th>Clientes</th><th>Recuperados</th></tr>';
+      +(isAdmin?'<tr><th>Vendedor</th><th>Facturaci\u00f3n</th><th>Kilos</th><th>Margen</th><th>Margen %</th><th>Clientes</th><th>Recuperados</th></tr>':'<tr><th>Vendedor</th><th>Facturaci\u00f3n</th><th>Margen</th><th>Margen %</th></tr>');
     (m.vendedores||[]).forEach(function(v){
       var recN=(m.recuperados&&m.recuperados[v.nombre])?m.recuperados[v.nombre].n:null;
+      if(!isAdmin){ h+='<tr><td>'+v.nombre+'</td><td>$'+v.fact+'M</td><td>$'+v.margen_clp+'M</td><td>'+v.margen_pct+'%</td></tr>'; return; }
       h+='<tr><td>'+v.nombre+'</td><td>$'+v.fact+'M</td><td>'+Number(v.kg).toLocaleString('es-CL')+'</td><td>$'+v.margen_clp+'M</td><td>'+v.margen_pct+'%</td><td>'+v.n_cli+'</td>'
         +'<td style="text-align:center;font-weight:700;color:'+(recN?'#375623':'#888')+';">'+(recN===null?'\u2014':recN)+'</td></tr>';
     });
     h+='</table></div>';
-    if(m.recuperados){
+    if(m.recuperados&&isAdmin){
       var totalRec=0; Object.keys(m.recuperados).forEach(function(v){totalRec+=m.recuperados[v].n;});
       h+='<div class="sec" style="font-size:12px;margin-top:4px;color:#1F4E79;">\u{1F504} Clientes recuperados de '+m.mes+' <span style="font-weight:400;color:#888;">('+totalRec+' en total &middot; clic en un vendedor para ver el detalle)</span></div>';
       h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:6px;">';
@@ -6857,6 +6860,7 @@ function histBonoHtml(m){
     var mt=b.metas[vn], col=(D.colores&&D.colores[vn])||'#888';
     var recN=(b.rec&&b.rec[vn])?b.rec[vn].n:0;
     function fila(lbl,av,meta,pct,det,gid){
+      if(meta==null||!isFinite(pct)) return '';
       var cl=pct>=100?'#375623':pct>=70?'#7D6608':'#C00000';
       var detHtml='';
       if(det&&det.length){
