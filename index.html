@@ -199,6 +199,18 @@ tr:hover td{background:#fafafa;}
 .urg-prog i{display:block;height:100%;background:linear-gradient(90deg,#375623,#6AA84F);transition:width .4s}
 .urg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .urg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.ee-wrap{background:#fff;border:1px solid #EAE3DC;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.ee-hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px}.ee-tt{font-size:15px;font-weight:800;color:#241F1F}.ee-st{font-size:10.5px;color:#888;margin-top:2px}
+.ee-chips{display:flex;flex-wrap:wrap;gap:4px}.ee-chips .osb{padding:4px 9px;font-size:11px}
+.ee-ks-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+.ee-k{background:#FBF9F7;border:1px solid #EFE8E1;border-radius:10px;padding:8px 11px}.ee-kl{font-size:10px;font-weight:800;color:#8A8079;text-transform:uppercase;letter-spacing:.4px}.ee-kv{font-size:20px;font-weight:800;color:#241F1F;margin:2px 0}.ee-ks{font-size:10.5px;color:#666}
+.ee-sub{font-size:11.5px;font-weight:800;color:#5C4033;text-transform:uppercase;letter-spacing:.4px;margin:12px 0 6px}
+.ee-scroll{overflow-x:auto}.ee-t{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.ee-t th{background:#241F1F;color:#fff;padding:6px 8px;font-size:10.5px;text-align:right;white-space:nowrap}.ee-t th:first-child{text-align:left}
+.ee-t td{padding:5px 8px;border-bottom:1px solid #F0EAE4;text-align:right;white-space:nowrap}.ee-t td:first-child{text-align:left;color:#241F1F}
+.ee-t td.ee-26{background:#F6F1EC;font-weight:700}.ee-t td.ee-pp{color:#666}.ee-t tr.ee-pc td{color:#666;font-size:11px}.ee-t tr.ee-pc td:first-child{padding-left:16px}
+.ee-t tr.ee-ro td{background:#241F1F;color:#fff;font-weight:800}.ee-t tr.ee-ro td b{color:inherit}
+.ee-n{font-size:10px;color:#888;margin-top:4px}.ee-ins{margin-top:12px;background:#FBF9F7;border:1px solid #EAE3DC;border-left:4px solid #9C1C1C;border-radius:10px;padding:10px 12px}
 .uc-e.sl{background:#1F4E79}.uc.sal{border-left-color:#1F4E79}.uc-vl{font-size:10px;color:#888;font-weight:700;margin-right:2px;align-self:center}.vch.all{background:#FFF6E8;border-color:#E8C98A;color:#7A5200}
 .uc{background:#fff;border:.5px solid #e6e6e6;border-left:5px solid #C00000;border-radius:9px;padding:10px 12px;font-size:11px}
 .uc.s-gest{border-left-color:#C9A227}.uc.s-ofer{border-left-color:#1F4E79}.uc.s-vend{border-left-color:#375623;opacity:.75}.uc.s-merma{border-left-color:#777;opacity:.75}
@@ -1214,6 +1226,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 </div></div>
 <div class="page" id="page-historico"><div class="pi">
 <div class="sec">&#128340; Hist&#243;rico &#8212; Meses anteriores</div>
+<div id="eerr-box"></div>
 <div style="background:#EFF4FF;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#1F4E79;">Resumen de KPIs y vendedores por mes cerrado. </div>
 <div id="hist-graf" style="display:none;margin-bottom:16px;">
   <div class="sec" style="font-size:13px;">&#128200; Acumulado del a&#241;o &#8212; Presupuesto vs Real</div>
@@ -6673,7 +6686,104 @@ function filtHist(mes,el){
     card.style.display=(histFilt===''||card.getAttribute('data-mes')===histFilt)?'':'none';
   });
 }
+// ===== EERR mensual Vtas. Antofagasta (miles de $; fuente: Resumen EERR Power BI, filtro contable "No") =====
+var EERR={y:['2023','2024','2025','2026','PPTO 2026'],nota:{10:'Octubre se informó con filtro Intercompany + No.'},m:{
+1:{ing:[1061414,1223963,868899,1067031,1058334],mb:[146733,184701,112873,172517,155871],gv:[-88159,-98520,-142788,-76562,-70096],gf:[-34587,-36017,-23503,-33105,-35640],ro:[23987,50164,-53418,62850,50135],rno:[-216,-88,-239,-94,-143],re:[23771,50076,-53656,62756,49992]},
+2:{ing:[1125250,988486,764156,1071313,1029393],mb:[151603,161094,116337,191585,148190],gv:[-68060,-81242,-56901,-80280,-68004],gf:[-32911,-34204,-35832,-33020,-35739],ro:[50633,45648,23605,78285,44447],rno:[-207,-52,-187,-65,-143],re:[50426,45596,23418,78220,44304]},
+3:{ing:[1178104,1114910,950463,1351468,1148799],mb:[166697,154126,140665,210180,165013],gv:[-78222,-80876,-59496,-62942,-75670],gf:[-33946,-34432,-33602,-44653,-35776],ro:[54529,38818,47567,102585,53567],rno:[-196,-28,-181,-58,-143],re:[54332,38790,47387,102526,53424]},
+4:{ing:[999731,1207706,1075108,1124112,1127790],mb:[162356,162578,171256,158586,162536],gv:[-81065,-72963,-72317,-89576,-72470],gf:[-32039,-30155,-35902,-41294,-35745],ro:[49253,59460,63037,27716,54321],rno:[-152,-29,-177,-13,-143],re:[49101,59431,62860,27702,54178]},
+5:{ing:[1201133,1283519,1142436,1067632,1148128],mb:[186225,186839,184559,146628,167677],gv:[-76981,-79788,-74149,-82901,-74484],gf:[-32983,-34266,-31958,-31992,-35919],ro:[76261,72785,78451,31735,57274],rno:[-153,-24,-175,27,-143],re:[76108,72761,78277,31762,57132]},
+6:{ing:[1050862,1193542,991190,994679,1053933],mb:[159148,178426,156005,165917,151941],gv:[-96452,-91316,-83208,-80761,-73197],gf:[-36939,-41332,-33447,-42424,-35964],ro:[25756,45778,39351,42732,42780],rno:[-159,-18,-167,0,-143],re:[25597,45760,39184,42733,42637]},
+7:{ing:[953495,1369294,1215499,1262106,1160562],mb:[122592,167616,155443,201852,164104],gv:[-116327,-67048,-70443,-78917,-75259],gf:[-37351,-31181,-37945,-38599,-35942],ro:[-31086,69386,47055,84335,52904],rno:[-161,-23,-177,-10,-143],re:[-31247,69363,46878,84325,52761]},
+8:{ing:[1247903,1240517,1062740,1225322,1223260],mb:[161584,114010,137563,229584,170954],gv:[-77810,-118938,-74116,-98470,-73885],gf:[-34719,-36070,-28575,-37497,-36078],ro:[49055,-40998,34873,93617,60991],rno:[-123,-498,-124,-608,-143],re:[48932,-41495,34749,93009,60848]},
+9:{ing:[1048442,1039632,1124931,1145813,1056819],mb:[104384,139352,168523,208013,149000],gv:[-72932,-83336,-80826,-81009,-70684],gf:[-37013,-32825,-33722,-39766,-37272],ro:[-5561,23192,53975,87238,41043],rno:[-115,-270,-128,-574,-143],re:[-5675,22922,53848,86664,40900]},
+10:{ing:[1247393,1173617,1145320,1163432,1031975],mb:[148600,165080,157988,206213,146083],gv:[-109565,-75430,-66604,-83741,-69861],gf:[-38998,-31040,-39690,-40043,-36106],ro:[37,58609,51693,82430,40117],rno:[-88,-267,-113,-564,-143],re:[-51,58342,51581,81866,39974]}
+}};
+var EERR_SEL='acum', EERR_CH=null;
+var EERR_MN=['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function eerrMeses(){ return Object.keys(EERR.m).map(Number).sort(function(a,b){return a-b;}); }
+function eerrSum(ms){ var o={}; ['ing','mb','gv','gf','ro','rno','re'].forEach(function(k){ o[k]=[0,0,0,0,0]; ms.forEach(function(m){ EERR.m[m][k].forEach(function(v,i){o[k][i]+=v;}); }); });
+  o.mc=o.mb.map(function(v,i){return v+o.gv[i];}); o.gt=o.gv.map(function(v,i){return v+o.gf[i];}); return o; }
+function eerrMM(v,d){ return (v<0?'-$':'$')+(Math.abs(v)/1000).toLocaleString('es-CL',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d}); }
+function eerrPct(v){ return (Math.round(v*10)/10).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'; }
+function eerrCum(r,p){ if(!p) return '—'; var c=r/p*100, col=c>=100?'#2E7D32':c>=90?'#B26A00':'#C62828';
+  return '<b style="color:'+col+'">'+(c>=99&&c<100?c.toLocaleString('es-CL',{maximumFractionDigits:1}):Math.round(c))+'%</b>'; }
+function eerrVar(a,b){ if(!b) return '—'; var d=(a-b)/Math.abs(b)*100, col=d>=0?'#2E7D32':'#C62828'; return '<span style="color:'+col+';font-weight:700">'+(d>=0?'▲ +':'▼ ')+Math.round(d)+'%</span>'; }
+function eerrG(a,b){ a=Math.abs(a); b=Math.abs(b); if(!b) return '—'; var d=(a/b-1)*100; return '<span style="color:'+(d<=0?'#2E7D32':'#C62828')+';font-weight:700">'+(d>=0?'▲ +':'▼ ')+Math.round(d)+'%</span>'; }
+function eerrSet(v){ EERR_SEL=v; renderEerr(); }
+function renderEerr(){
+  var box=document.getElementById('eerr-box'); if(!box) return;
+  if(!histOk()){ box.innerHTML=''; return; }
+  var MS=eerrMeses(), last=MS[MS.length-1], ms=EERR_SEL==='acum'?MS:[+EERR_SEL], S=eerrSum(ms), Y=EERR.y, i26=3, iP=4, i25=2;
+  var per=EERR_SEL==='acum'?'Acumulado '+EERR_MN[MS[0]]+'–'+EERR_MN[last]:EERR_MN[+EERR_SEL]+' (mes)';
+  var p=function(k,i){return S.ing[i]?S[k][i]/S.ing[i]*100:0;};
+  var h='<div class="ee-wrap"><div class="ee-hd"><div><div class="ee-tt">&#128209; Estado de resultados · Vtas. Antofagasta</div>'
+    +'<div class="ee-st">ROP = resultado operacional · cifras en $MM · '+per+' · fuente: Resumen EERR</div></div>'
+    +'<div class="ee-chips"><button class="osb'+(EERR_SEL==='acum'?' on':'')+'" onclick="eerrSet(\'acum\')">Acumulado año</button>'
+    +MS.map(function(m){return '<button class="osb'+(String(EERR_SEL)===String(m)?' on':'')+'" onclick="eerrSet(\''+m+'\')">'+EERR_MN[m]+'</button>';}).join('')+'</div></div>';
+  // KPIs 2026
+  var kc=function(l,v,s){return '<div class="ee-k"><div class="ee-kl">'+l+'</div><div class="ee-kv">'+v+'</div><div class="ee-ks">'+s+'</div></div>';};
+  h+='<div class="ee-ks-row">'
+    +kc('ROP 2026',eerrMM(S.ro[i26]),'PPTO '+eerrMM(S.ro[iP])+' · cumplimiento '+eerrCum(S.ro[i26],S.ro[iP]))
+    +kc('ROP % s/ ingresos',eerrPct(p('ro',i26)),'PPTO '+eerrPct(p('ro',iP))+' · 2025 '+eerrPct(p('ro',i25)))
+    +kc('Ingresos 2026',eerrMM(S.ing[i26],0),'vs PPTO '+eerrCum(S.ing[i26],S.ing[iP])+' · vs 2025 '+eerrVar(S.ing[i26],S.ing[i25]))
+    +kc('Margen bruto %',eerrPct(p('mb',i26)),'PPTO '+eerrPct(p('mb',iP))+' · 2025 '+eerrPct(p('mb',i25)))
+    +kc('Gastos totales %',eerrPct(-p('gt',i26)),'PPTO '+eerrPct(-p('gt',iP))+' · 2025 '+eerrPct(-p('gt',i25)))+'</div>';
+  // tabla comparativa por año
+  var R=[['Ingresos','ing',0],['Margen bruto','mb',0],['Margen bruto %','mb',1],['Gastos variables','gv',0],['Gastos variables %','gv',1],['Margen contribución','mc',0],['Margen contribución %','mc',1],['Gastos fijos','gf',0],['Gastos fijos %','gf',1],['ROP (resultado operacional)','ro',0],['ROP %','ro',1],['Resultado ejercicio','re',0]];
+  h+='<div class="ee-sub">Comparación '+per.toLowerCase()+' · 2023 a 2026</div><div class="ee-scroll"><table class="ee-t"><tr><th>Métrica</th>'+Y.map(function(y){return '<th>'+y+'</th>';}).join('')+'<th>Cumpl. PPTO</th><th>vs 2025</th><th>vs 2023</th></tr>'
+    +R.map(function(r){ var k=r[1], pc=r[2], big=k==='ro'&&!pc;
+      var cells=Y.map(function(y,i){ var v=pc?p(k,i):S[k][i]; return '<td'+(i===i26?' class="ee-26"':i===iP?' class="ee-pp"':'')+'>'+(pc?eerrPct(v):eerrMM(v))+'</td>'; }).join('');
+      var cum=pc?(function(){var d=p(k,i26)-p(k,iP);return '<span style="color:'+((k==='gv'||k==='gf')?(d>=0?'#2E7D32':'#C62828'):(d>=0?'#2E7D32':'#C62828'))+';font-weight:700">'+(d>=0?'+':'')+eerrPct(d).replace('%',' pts')+'</span>';})():(k==='gv'||k==='gf')?eerrG(S[k][i26],S[k][iP]):eerrCum(S[k][i26],S[k][iP]);
+      var v25=pc?(function(){var d=p(k,i26)-p(k,i25);return (d>=0?'+':'')+eerrPct(d).replace('%',' pts');})():(k==='gv'||k==='gf')?eerrG(S[k][i26],S[k][i25]):eerrVar(S[k][i26],S[k][i25]);
+      var v23=pc?(function(){var d=p(k,i26)-p(k,0);return (d>=0?'+':'')+eerrPct(d).replace('%',' pts');})():(k==='gv'||k==='gf')?eerrG(S[k][i26],S[k][0]):eerrVar(S[k][i26],S[k][0]);
+      return '<tr class="'+(big?'ee-ro':pc?'ee-pc':'')+'"><td>'+r[0]+'</td>'+cells+'<td>'+cum+'</td><td>'+v25+'</td><td>'+v23+'</td></tr>'; }).join('')+'</table></div>'
+    +'<div class="ee-n">Gastos: la flecha muestra cuánto más (▲ rojo) o menos (▼ verde) se gastó que el PPTO o el año comparado. En las filas %, los gastos son negativos: más pts = menos gasto. Las columnas en pts comparan porcentajes sobre ingresos.</div>';
+  // cierre mensual ROP
+  var acR=0,acP=0;
+  h+='<div class="ee-sub">Cierre mensual · ROP y cumplimiento</div><div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>ROP 2023</th><th>ROP 2024</th><th>ROP 2025</th><th>ROP 2026</th><th>PPTO 2026</th><th>Cumpl. mes</th><th>ROP % 26</th><th>Mg % 26</th><th>ROP acum. 26</th><th>PPTO acum.</th><th>Cumpl. acum.</th></tr>'
+    +MS.map(function(m){ var x=EERR.m[m]; acR+=x.ro[3]; acP+=x.ro[4];
+      return '<tr'+(String(EERR_SEL)===String(m)?' style="background:#FFF6E8"':'')+'><td><b>'+EERR_MN[m]+'</b>'+(EERR.nota[m]?' <span title="'+EERR.nota[m]+'" style="color:#B26A00">*</span>':'')+'</td>'
+        +[0,1,2].map(function(i){return '<td style="color:'+(x.ro[i]<0?'#C62828':'#444')+'">'+eerrMM(x.ro[i])+'</td>';}).join('')
+        +'<td class="ee-26"><b>'+eerrMM(x.ro[3])+'</b></td><td class="ee-pp">'+eerrMM(x.ro[4])+'</td><td>'+eerrCum(x.ro[3],x.ro[4])+'</td>'
+        +'<td>'+eerrPct(x.ro[3]/x.ing[3]*100)+'</td><td>'+eerrPct(x.mb[3]/x.ing[3]*100)+'</td><td>'+eerrMM(acR)+'</td><td>'+eerrMM(acP)+'</td><td>'+eerrCum(acR,acP)+'</td></tr>'; }).join('')
+    +(function(){var T=eerrSum(MS);return '<tr class="ee-ro"><td>Total '+EERR_MN[MS[0]]+'–'+EERR_MN[last]+'</td>'+[0,1,2].map(function(i){return '<td>'+eerrMM(T.ro[i])+'</td>';}).join('')+'<td>'+eerrMM(T.ro[3])+'</td><td>'+eerrMM(T.ro[4])+'</td><td>'+eerrCum(T.ro[3],T.ro[4])+'</td><td>'+eerrPct(T.ro[3]/T.ing[3]*100)+'</td><td>'+eerrPct(T.mb[3]/T.ing[3]*100)+'</td><td>'+eerrMM(T.ro[3])+'</td><td>'+eerrMM(T.ro[4])+'</td><td>'+eerrCum(T.ro[3],T.ro[4])+'</td></tr>';})()
+    +'</table></div>'+(Object.keys(EERR.nota).length?'<div class="ee-n">* '+Object.keys(EERR.nota).map(function(k){return EERR.nota[k];}).join(' ')+' Noviembre se agrega cuando llegue el cierre contable.</div>':'');
+  h+='<div class="card" style="padding:10px;margin-top:10px"><div class="ee-kl" style="margin-bottom:6px">ROP mensual ($MM) · 2026 vs PPTO y años anteriores</div><div style="position:relative;height:230px"><canvas id="ee-ch"></canvas></div></div>';
+  if(String(currentUserEmail).toLowerCase()==='felipe.castillo@ftfoods.cl') h+=eerrInsights();
+  box.innerHTML=h+'</div>';
+  try{ if(EERR_CH) EERR_CH.destroy(); var lb=MS.map(function(m){return EERR_MN[m];});
+    EERR_CH=new Chart(document.getElementById('ee-ch'),{type:'bar',data:{labels:lb,datasets:[
+      {label:'ROP 2026',data:MS.map(function(m){return EERR.m[m].ro[3]/1000;}),backgroundColor:MS.map(function(m){return EERR.m[m].ro[3]>=EERR.m[m].ro[4]?'#2E7D32':'#C9A227';}),borderRadius:5,order:2},
+      {label:'PPTO 2026',type:'line',data:MS.map(function(m){return EERR.m[m].ro[4]/1000;}),borderColor:'#241F1F',borderDash:[5,4],pointRadius:3,borderWidth:2,fill:false,order:1},
+      {label:'2025',type:'line',data:MS.map(function(m){return EERR.m[m].ro[2]/1000;}),borderColor:'#9C1C1C',pointRadius:2,borderWidth:1.5,fill:false,order:1},
+      {label:'2024',type:'line',data:MS.map(function(m){return EERR.m[m].ro[1]/1000;}),borderColor:'#B9AFA6',pointRadius:2,borderWidth:1.5,fill:false,order:1,hidden:true},
+      {label:'2023',type:'line',data:MS.map(function(m){return EERR.m[m].ro[0]/1000;}),borderColor:'#D8CFC6',pointRadius:2,borderWidth:1.5,fill:false,order:1,hidden:true}]},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';},
+        footer:function(it){var m=MS[it[0].dataIndex],x=EERR.m[m];return 'Cumplimiento: '+Math.round(x.ro[3]/x.ro[4]*100)+'%';}}}},
+        onClick:function(e,el){ if(el&&el.length) eerrSet(String(MS[el[0].index])); },
+        scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
+}
+function eerrInsights(){
+  var MS=eerrMeses(), T=eerrSum(MS), f=function(v){return eerrMM(v);}, pc=function(k,i){return T[k][i]/T.ing[i]*100;}, fp=eerrPct, out=[];
+  var cum=T.ro[3]/T.ro[4]*100, sob=T.ro[3]-T.ro[4];
+  out.push(['🏁','ROP acumulado '+EERR_MN[MS[0]]+'–'+EERR_MN[MS[MS.length-1]]+': <b>'+f(T.ro[3])+' MM</b>, <b>'+Math.round(cum)+'%</b> del PPTO ('+(sob>=0?'+':'')+f(sob)+' MM). Es el mejor de los últimos 4 años: 2025 '+f(T.ro[2])+' · 2024 '+f(T.ro[1])+' · 2023 '+f(T.ro[0])+'.']);
+  out.push(['📈','La mejora viene del <b>margen</b>, no del volumen: ingresos '+eerrVar(T.ing[3],T.ing[2])+' vs 2025, pero margen bruto '+fp(pc('mb',3))+' vs '+fp(pc('mb',2))+' en 2025 y '+fp(pc('mb',4))+' del PPTO (+'+fp(pc('mb',3)-pc('mb',4)).replace('%',' pts')+').']);
+  var gt26=-pc('gt',3), gtP=-pc('gt',4), gf26=-T.gf[3], gf25=-T.gf[2], gfP=-T.gf[4];
+  out.push(['💸','Gastos totales <b>'+fp(gt26)+'</b> de los ingresos (PPTO '+fp(gtP)+'). Gastos fijos '+f(gf26)+' MM: '+Math.round((gf26/gf25-1)*100)+'% sobre 2025 y '+Math.round((gf26/gfP-1)*100)+'% sobre PPTO; es la partida que más se desvía.']);
+  var bad=MS.filter(function(m){return EERR.m[m].ro[3]<EERR.m[m].ro[4];}), good=MS.length-bad.length;
+  var near=bad.filter(function(m){var x=EERR.m[m];return x.ro[3]/x.ro[4]>=.99;}); bad=bad.filter(function(m){return near.indexOf(m)<0;});
+  out.push(['📅','<b>'+good+' de '+MS.length+' meses</b> sobre el PPTO de ROP'+(near.length?' y '+near.map(function(m){return EERR_MN[m];}).join(', ')+' prácticamente en línea':'')+'. Bajo PPTO: '+bad.map(function(m){var x=EERR.m[m];return EERR_MN[m]+' ('+Math.round(x.ro[3]/x.ro[4]*100)+'%)';}).join(', ')+'.'+(bad.indexOf(4)>-1&&bad.indexOf(5)>-1?' Abril y mayo coinciden con margen bajo (≈'+fp(EERR.m[4].mb[3]/EERR.m[4].ing[3]*100)+' y '+fp(EERR.m[5].mb[3]/EERR.m[5].ing[3]*100)+') y gastos altos.':'')]);
+  var l3=MS.slice(-3), s3=eerrSum(l3);
+  out.push(['🔥','Últimos 3 meses ('+l3.map(function(m){return EERR_MN[m];}).join('-')+'): ROP '+f(s3.ro[3])+' MM, <b>'+Math.round(s3.ro[3]/s3.ro[4]*100)+'%</b> del PPTO, con margen bruto '+fp(s3.mb[3]/s3.ing[3]*100)+'. Es el ritmo a sostener para el cierre.']);
+  var avg=T.ro[3]/MS.length, ppA=T.ro[4]/MS.length, proj=T.ro[3]+avg*(12-MS[MS.length-1]), projP=T.ro[4]+ppA*(12-MS[MS.length-1]);
+  out.push(['🎯','Si noviembre y diciembre repiten el promedio 2026 ('+f(avg)+' MM/mes), el año cerraría en ~<b>'+f(proj)+' MM</b> de ROP vs ~'+f(projP)+' MM de PPTO (estimado con el PPTO promedio mensual).']);
+  var rnoT=T.rno[3]; if(rnoT<-1000) out.push(['⚠️','Resultado no operacional '+f(rnoT)+' MM en el año, concentrado en ago–oct ('+f(EERR.m[8].rno[3]+EERR.m[9].rno[3]+EERR.m[10].rno[3])+' MM): vale la pena revisar con contabilidad qué lo explica.']);
+  return '<div class="ee-ins"><div class="ee-kl" style="color:#9C1C1C;margin-bottom:4px">Insights · solo para ti</div>'+out.map(function(x){return '<div class="cm-ins"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>';}).join('')+'</div>';
+}
+
 function renderHist(){
+  try{ renderEerr(); }catch(e){ console.error(e); }
   var box=document.getElementById('hist-body');
   var fb=document.getElementById('fb-hist');
   if(!box) return;
