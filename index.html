@@ -8172,7 +8172,7 @@ function renderAccesos(){
 .reac-b:hover{transform:translateY(-1px);background:rgba(255,255,255,.2)}.reac-b.on{background:#fff;color:#9C1C1C;border-color:#fff}
 .reac-b small{font-weight:800;margin-left:5px;background:#F5D547;color:#5C4A00;border-radius:9px;padding:0 6px;font-size:11px}
 .reac-b.on small{background:#9C1C1C;color:#fff}
-.reac-n.pop{animation:reacPop .6s ease-out}
+.reac-n.pop{animation:reacPop .6s ease-out}.reac-w{position:relative;display:inline-block}.reac-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,4px);background:#fff;color:#241F1F;border-radius:10px;padding:7px 10px;min-width:140px;max-width:220px;box-shadow:0 8px 22px rgba(0,0,0,.25);font-size:11px;text-align:left;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:30;white-space:normal}.reac-tip:after{content:'';position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}.reac-tip b{display:block;font-size:11px;color:#9C1C1C;margin-bottom:3px}.reac-tip i{display:block;font-style:normal;line-height:1.5}.reac-w:hover .reac-tip,.reac-w:focus-within .reac-tip{opacity:1;transform:translate(-50%,0)}
 @keyframes reacPop{0%{transform:scale(1.8)}100%{transform:scale(1)}}
 </style>
 <div id="toro" aria-hidden="true"><div class="tb"><span class="tx" onclick="toroBye()">&#215;</span><div id="toro-msg"></div></div>
@@ -8209,7 +8209,10 @@ function reacInit(){ if(reacSub||!fsDB) return; try{ reacSub=fsDB.collection('pa
 function reacHtml(){ var _r=reacHtml._c||{}; reacHtml._p=_r; var cnt={}, me=(currentUserEmail||'').replace(/\./g,'_'), mine=(REAC.u||{})[me];
   Object.keys(REAC.u||{}).forEach(function(k){ var r=REAC.u[k]; cnt[r]=(cnt[r]||0)+1; });
   reacHtml._c=cnt;
-  return REAC_OPS.map(function(o){ return '<button class="reac-b'+(mine===o[0]?' on':'')+'" onclick="reacSet(\''+o[0]+'\')">'+o[1]+' '+o[2]+(cnt[o[0]]?'<small class="reac-n'+((reacHtml._p||{})[o[0]]!=null&&cnt[o[0]]>(reacHtml._p||{})[o[0]]?' pop':'')+'">+'+cnt[o[0]]+'</small>':'')+'</button>'; }).join(''); }
+  var WHO={}; Object.keys(REAC.u||{}).forEach(function(k){ var r=REAC.u[k], em=k.replace(/_/g,'.'), v=(typeof repVendOf==='function')?repVendOf(em):null;
+    var nm=(v&&v!=='Todos')?v:em.split('@')[0].split('.').map(function(x){return x.charAt(0).toUpperCase()+x.slice(1);}).join(' ');
+    (WHO[r]=WHO[r]||[]).push(k===me?nm+' (tú)':nm); });
+  return REAC_OPS.map(function(o){ var w=WHO[o[0]]||[]; return '<span class="reac-w">'+(w.length?'<span class="reac-tip"><b>'+o[1]+' '+o[2]+'</b>'+w.sort().map(function(n){return '<i>'+n+'</i>';}).join('')+'</span>':'')+'<button class="reac-b'+(mine===o[0]?' on':'')+'" onclick="reacSet(\''+o[0]+'\')">'+o[1]+' '+o[2]+(cnt[o[0]]?'<small class="reac-n'+((reacHtml._p||{})[o[0]]!=null&&cnt[o[0]]>(reacHtml._p||{})[o[0]]?' pop':'')+'">+'+cnt[o[0]]+'</small>':'')+'</button></span>'; }).join(''); }
 function reacPaint(){ var el=document.getElementById('reac-row'); if(el) el.innerHTML=reacHtml(); }
 function reacSet(k){
   var me=(currentUserEmail||'anon').replace(/\./g,'_'); REAC.u=REAC.u||{}; REAC.u[me]=k; reacPaint();
