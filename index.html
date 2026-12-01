@@ -306,9 +306,9 @@ tr:hover td{background:#fafafa;}
 #cm-t th:first-child{left:0;z-index:3}
 .cm-r{font-family:monospace;font-size:10.5px;color:#555}.cm-vd{font-size:10.5px;color:#555}
 td.cm-c{text-align:center;font-weight:800;width:34px;color:#fff}
-td.cm-c.y{background:#43A047}td.cm-c.n{background:#E53935}
-td.cm-c.cur.n{background:#FFCDD2;color:#C62828}td.cm-c.cur.y{background:#2E7D32}
-.cm-e{color:#fff;font-size:9.5px;font-weight:700;border-radius:8px;padding:2px 7px;white-space:nowrap}
+td.cm-c.y{background:#EEF6EF;color:#2E7D32}td.cm-c.n{background:#FBEDED;color:#C62828}
+td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}td.cm-c.cur.y{background:#fff;color:#2E7D32;box-shadow:inset 0 0 0 1px #BFDCC2}
+.cm-e{font-size:9.5px;font-weight:700;border-radius:8px;padding:2px 7px;white-space:nowrap;background:#F3F1EE;color:#4A4340}.cm-e:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--d,#999);margin-right:4px;vertical-align:1px}
 @media(max-width:700px){.rp-kp{grid-template-columns:1fr 1fr}.rp-2,.rp-fl,.rp-cl,.rp-mts{grid-template-columns:1fr}.rp-hi{font-size:19px}.rp{padding:0 12px 4px}.rp-bl{font-size:8px}.rep-ov{padding:8px 4px}}
 .task-mine{background:#fff;color:#0D3B66;border:none;border-radius:16px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;margin-right:6px;white-space:nowrap}
 .task-mine span{background:#C62828;color:#fff;border-radius:9px;padding:0 6px;margin-left:3px}
@@ -763,14 +763,14 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <div id="cflu-det" style="margin-top:8px"></div>
 </div>
 <div class="card" id="ret-card" style="padding:12px 14px;margin-bottom:14px;display:none">
-  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:#241F1F">&#128200; Retención de clientes mes a mes</div><div style="font-size:10.5px;color:#888">% de los clientes que compraron el mes anterior y volvieron a comprar en el mes</div></div>
+  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:#241F1F">&#128200; KPI de retención</div><div style="font-size:10.5px;color:#888">% de los clientes que compraron el mes anterior y volvieron a comprar en el mes</div></div>
   <div id="ret-kpi" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px"></div>
   <div style="position:relative;height:230px"><canvas id="ret-c"></canvas></div>
   <div id="ret-t" style="overflow-x:auto;margin-top:10px"></div>
 </div>
 <div id="vend-insights-box" style="display:none;margin-bottom:16px;"></div>
 <div id="cli-mat-wrap" class="cm-wrap" style="display:none">
-<div class="sec" style="margin-top:0">&#128269; Seguimiento mensual de clientes <span style="font-weight:400;font-size:11px;color:#888">(<span id="cm-scope">administrador &middot; todos los vendedores</span> &middot; verde = compr&#243; &middot; rojo = no compr&#243; &middot; * mes en curso)</span></div>
+<div class="sec" style="margin-top:0">&#128269; Seguimiento mensual de clientes <span style="font-weight:400;font-size:11px;color:#888">(<span id="cm-scope">administrador &middot; todos los vendedores</span> &middot; &#10004; compr&#243; &middot; &#10006; no compr&#243; &middot; * &#250;ltimo mes cargado)</span></div>
 <div class="cm-bar"><select id="cm-v" onchange="cmFilt.v=this.value;renderCliMat()"></select><input id="cm-q" placeholder="Buscar cliente o RUT..." oninput="cmFilt.q=this.value;renderCliMat()" style="flex:1;min-width:180px"><span id="cm-n" style="font-size:11px;color:#888"></span><button onclick="cmCSV()" style="padding:6px 10px;border-radius:6px;border:none;background:#1F1F1F;color:#fff;font-size:11px;cursor:pointer;">CSV</button></div>
 <div class="cm-bar" id="cm-chips"></div>
 <div class="cm-sc"><table id="cm-t"></table></div>
@@ -3943,6 +3943,8 @@ function retRender(v,adm,mv){
   document.getElementById('ret-kpi').innerHTML=kp('RETENCIÓN '+u.mes.split(' ')[0].toUpperCase()+(v?' · '+v.split(' ')[0].toUpperCase():''),f1(u.p),u.r+' de '+u.b+' clientes'+(pr&&pr.p!=null?' · '+(u.p>=pr.p?'▲ +':'▼ ')+Number(u.p-pr.p).toLocaleString('es-CL',{maximumFractionDigits:1})+' pts vs '+pr.mes.split(' ')[0].toLowerCase():''),'#1F4E79')
     +kp('PROMEDIO DE LOS '+base.length+' MESES',f1(avg),'desde '+base[0].mes.split(' ')[0].toLowerCase(),'#555')
     +kp('MEJOR MES',f1(best.p),best.mes,'#2E7D32')
+    +(function(){ var X=cmData(), t=X.meses.map(function(){return 0;}); X.rows.forEach(function(r){ if(v&&r.v!==v) return; r.m.forEach(function(x,i){t[i]+=x?1:0;}); });
+       var a=t.reduce(function(s,x){return s+x;},0)/t.length; return kp('CLIENTES PROMEDIO AÑO'+(v?' · '+v.split(' ')[0].toUpperCase():''),Math.round(a).toLocaleString('es-CL'),'con compra por mes · '+X.meses[0].split(' ')[0].toLowerCase()+' a '+X.meses[X.meses.length-1].split(' ')[0].toLowerCase()+' · último '+t[t.length-1],'#5C4033'); })()
     +(V?kp('SUCURSAL '+S[S.length-1].mes.split(' ')[0].toUpperCase(),f1(S[S.length-1].p),'referencia de la zona','#8A6D0B'):'');
   var el=document.getElementById('ret-c');
   if(el&&typeof Chart!=='undefined'){ if(retChart){ try{retChart.destroy();}catch(e){} }
@@ -3957,9 +3959,9 @@ function retRender(v,adm,mv){
   // tabla por vendedor (admin: todos; vendedor: solo el suyo + sucursal)
   var vs=adm?(D.vendedores||[]).map(function(x){return x.nombre;}).filter(function(n){return n!=='Katherine Merino';}):(mv&&mv!=='__none__'?[mv]:[]);
   var col=function(p){return p==null?'#fff':p>=85?'#C8E6C9':p>=75?'#E8F5E9':p>=65?'#FFF8E1':'#FFEBEE';};
-  var t='<table style="width:100%;border-collapse:collapse;font-size:11px"><tr style="color:#888"><th style="text-align:left;padding:4px">Retención</th>'+S.map(function(x){var p=x.mes.split(' ');return '<th style="text-align:center;padding:4px">'+p[0].slice(0,3)+'</th>';}).join('')+'<th style="text-align:center">Prom.</th></tr>';
+  var t='<table style="width:100%;border-collapse:collapse;font-size:11px"><tr style="color:#888"><th style="text-align:left;padding:4px">Retención</th>'+S.map(function(x){var p=x.mes.split(' ');return '<th style="text-align:center;padding:4px">'+p[0].slice(0,3)+'</th>';}).join('')+'<th style="text-align:center">Prom.</th><th style="text-align:center" title="Promedio mensual de clientes con compra en el año">Clientes prom. año</th></tr>';
   vs.concat(['Sucursal']).forEach(function(n){ var R=n==='Sucursal'?S:retCalc(n), a=R.reduce(function(s,x){return s+(x.p||0);},0)/R.length;
-    t+='<tr style="border-top:1px solid #F0ECE7'+(n==='Sucursal'?';font-weight:800':'')+'"><td style="padding:5px 4px;white-space:nowrap">'+repE(n)+'</td>'+R.map(function(x){return '<td style="text-align:center;background:'+col(x.p)+'" title="'+x.r+' de '+x.b+'">'+(x.p==null?'—':Math.round(x.p)+'%')+'</td>';}).join('')+'<td style="text-align:center;font-weight:800">'+Math.round(a)+'%</td></tr>'; });
+    t+='<tr style="border-top:1px solid #F0ECE7'+(n==='Sucursal'?';font-weight:800':'')+'"><td style="padding:5px 4px;white-space:nowrap">'+repE(n)+'</td>'+R.map(function(x){return '<td style="text-align:center;background:'+col(x.p)+'" title="'+x.r+' de '+x.b+'">'+(x.p==null?'—':Math.round(x.p)+'%')+'</td>';}).join('')+'<td style="text-align:center;font-weight:800">'+Math.round(a)+'%</td><td style="text-align:center;font-weight:700">'+(function(){var X=cmData(),t=X.meses.map(function(){return 0;});X.rows.forEach(function(r){if(n!=='Sucursal'&&r.v!==n)return;r.m.forEach(function(x,i){t[i]+=x?1:0;});});return Math.round(t.reduce(function(s,x){return s+x;},0)/t.length);})()+'</td></tr>'; });
   document.getElementById('ret-t').innerHTML=t+'</table><div style="font-size:9.5px;color:#999;margin-top:4px">Verde = 85% o más · amarillo = bajo 75% · rojo = bajo 65%. Pasa el cursor para ver cuántos clientes.</div>';
 }
 // ===== ASIGNACION POR MARGEN · CADENA DE VALOR (solo administrador) =====
@@ -6074,7 +6076,7 @@ function repHTML(v){
     if(R.focos.length){ h+='<div class="cm-card"><h4>🎯 Metas del bono · avance y ritmo necesario</h4>';
       R.focos.forEach(function(f){var kgu=f.un==='kg',dg=kgu?0:1,u=kgu?' kg':' MM',p=Math.min(100,Math.round(f.pct)),c=f.val>=f.meta?'#2E7D32':f.ok?'#C9A227':'#C62828';
         h+='<div style="padding:7px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+(f.val>=f.meta?'✅ ':'')+repE(f.lbl)+'</b><span>'+(kgu?'':'$')+nI(f.val,dg)+' / '+(kgu?'':'$')+nI(f.meta,dg)+u+' · <b style="color:'+c+'">'+nI(f.pct,0)+'%</b></span></div>'
-          +'<div class="cm-bar"><i style="width:'+p+'%;background:'+c+'"></i></div><div style="font-size:11px;color:#666">'+(f.falta>0?'Faltan <b>'+nI(f.falta,dg)+u+'</b>'+(K.dias_restantes?' · '+nI(f.dia,dg)+u+' por día':''):'Meta cumplida')+'</div>'
+          +'<div class="cm-pbar"><i style="width:'+p+'%;background:'+c+'"></i></div><div style="font-size:11px;color:#666">'+(f.falta>0?'Faltan <b>'+nI(f.falta,dg)+u+'</b>'+(K.dias_restantes?' · '+nI(f.dia,dg)+u+' por día':''):'Meta cumplida')+'</div>'
           +(f.ofrecer.length?'<div style="font-size:11px;margin-top:3px">👉 Lo compraban y este mes no: '+repE(f.ofrecer.join(' · '))+'</div>':'')+'</div>';});
       h+='</div>'; } else if(!todos) h+='<div class="cm-card" style="font-size:12px;color:#888">Sin metas de bono cargadas.</div>';
     if(!todos){ var TK=repTasksFor(v); if(TK.length){ h+='<div class="cm-card"><h4 style="color:#C62828">⏳ Estadías críticas asignadas ('+TK.length+')</h4>';
@@ -6264,22 +6266,25 @@ function renderCliMat(){
     var lb=k?CM_E[k][0]:'Todos', n=k?(cnt[k]||0):Object.keys(cnt).reduce(function(a,b){return a+cnt[b];},0);
     return '<button class="fbtn'+(cmFilt.e===k?' on':'')+'" onclick="cmFilt.e=\''+k+'\';renderCliMat()" style="'+(k?'border-left:3px solid '+CM_E[k][1]:'')+'">'+lb+' ('+n+')</button>';
   }).join('');
-  var h='<thead><tr><th>Cliente</th><th>RUT</th><th>Vendedor</th>'+X.meses.map(function(m,i){var p=m.split(' ');return '<th class="cm-mh">'+p[0].slice(0,3)+(i===X.meses.length-1?'*':'')+'<br><span>'+p[1].slice(2)+'</span></th>';}).join('')+'<th>Meses</th><th>Estado</th></tr></thead><tbody>';
+  var h='<thead><tr><th>Cliente</th><th>RUT</th><th>Vendedor</th>'+X.meses.map(function(m,i){var p=m.split(' ');return '<th class="cm-mh">'+p[0].slice(0,3)+(i===X.meses.length-1?'*':'')+'<br><span>'+p[1].slice(2)+'</span></th>';}).join('')+'<th style="text-align:center">Meses<br><span style="font-weight:400;font-size:9px">prom. año</span></th><th>Estado</th></tr></thead><tbody>';
   var _cg=mv==='Todos'&&!cmFilt.v&&!cmFilt.e&&!q, _CG={}, _CO=[];
   L.forEach(function(r){
     var _k=_cg?'cmg-'+String(r.v).replace(/[^A-Za-z]/g,''):'';
     if(_cg&&!_CG[r.v]){_CG[r.v]={k:_k,h:'',n:0,m:[],e:{}};_CO.push(r.v);}
     var _rw='<tr class="'+_k+'"'+(_cg?' style="display:none"':'')+'><td class="cm-n">'+repE(r.n)+'</td><td class="cm-r">'+rutFmt(r.c)+'</td><td class="cm-vd">'+repE(r.v)+'</td>'
       +r.m.map(function(x,i){var last=i===r.m.length-1;return '<td class="cm-c '+(x?'y':'n')+(last?' cur':'')+'" title="'+repE(X.meses[i])+(x?': compró'+(last&&r.f?' $'+repN(r.f,2)+' MM':''):': no compró')+'">'+(x?'✔':'✖')+'</td>';}).join('')
-      +'<td style="text-align:center">'+r.tot+'/'+r.m.length+'</td><td><span class="cm-e" style="background:'+CM_E[r.e][1]+'">'+CM_E[r.e][0]+(r.e==='ina'?' · '+r.sin+'m':'')+'</span></td></tr>';
+      +'<td style="text-align:center">'+r.tot+'/'+r.m.length+'</td><td><span class="cm-e" style="--d:'+CM_E[r.e][1]+'">'+CM_E[r.e][0]+(r.e==='ina'?' · '+r.sin+'m':'')+'</span></td></tr>';
     if(_cg){var g=_CG[r.v];g.h+=_rw;g.n++;r.m.forEach(function(x,i){g.m[i]=(g.m[i]||0)+x;});g.e[r.e]=(g.e[r.e]||0)+1;} else h+=_rw;
   });
   if(_cg){
+    var TT=[]; _CO.forEach(function(v){_CG[v].m.forEach(function(x,i){TT[i]=(TT[i]||0)+x;});});
+    h+='<tr style="background:#F4EFEA"><td class="cm-n" style="font-weight:800;background:#F4EFEA">Total sucursal</td><td class="cm-r" style="color:#666">'+L.length+' clientes</td><td></td>'+X.meses.map(function(m,i){return '<td class="cm-c" style="font-weight:800;color:#241F1F;background:#F4EFEA">'+(TT[i]||0)+'</td>';}).join('')
+      +'<td style="text-align:center;font-weight:800;background:#E9E1D8">'+Math.round(TT.reduce(function(a,b){return a+(b||0);},0)/X.meses.length)+'</td><td style="font-size:10px;color:#888">clientes con compra por mes</td></tr>';
     _CO.sort(function(a,b){var x=_CG[a].m[_CG[a].m.length-1]||0,y=_CG[b].m[_CG[b].m.length-1]||0;return y-x||(a>b?1:-1);});
     _CO.forEach(function(v){var g=_CG[v], col=(D.colores||{})[v]||'#555';
-      h+='<tr class="cvg-h" data-g="'+g.k+'" onclick="togCMG(this)" style="cursor:pointer;background:#FAF8F5"><td class="cm-n" style="font-weight:800;color:'+col+'"><span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>'+repE(v)+'</td><td class="cm-r" style="color:#666">'+g.n+' clientes</td><td class="cm-vd" style="color:#9C1C1C">ver</td>'
+      h+='<tr class="cvg-h" data-g="'+g.k+'" onclick="togCMG(this)" style="cursor:pointer;background:#FAF8F5"><td class="cm-n" style="font-weight:800;color:#241F1F"><span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>'+repE(v)+'</td><td class="cm-r" style="color:#666">'+g.n+' clientes</td><td class="cm-vd" style="color:#9C1C1C">ver</td>'
         +X.meses.map(function(m,i){return '<td class="cm-c" style="font-weight:700;color:#241F1F;background:#fff" title="'+repE(m)+': clientes con compra">'+(g.m[i]||0)+'</td>';}).join('')
-        +'<td></td><td style="white-space:nowrap">'+['act','per','rec','rea','nue'].filter(function(e){return g.e[e];}).map(function(e){return '<span class="cm-e" title="'+CM_E[e][0]+'" style="background:'+CM_E[e][1]+';margin-right:2px">'+CM_E[e][0].split(' ')[0]+' '+g.e[e]+'</span>';}).join('')+'</td></tr>'+g.h;
+        +'<td style="text-align:center;font-weight:800;background:#F4EFEA" title="Promedio mensual de clientes con compra, '+X.meses[0]+' a '+X.meses[X.meses.length-1]+'">'+Math.round(g.m.reduce(function(a,b){return a+(b||0);},0)/X.meses.length)+'</td><td style="white-space:nowrap">'+['act','per','rec','rea','nue'].filter(function(e){return g.e[e];}).map(function(e){return '<span class="cm-e" title="'+CM_E[e][0]+'" style="--d:'+CM_E[e][1]+';margin-right:2px">'+CM_E[e][0].split(' ')[0]+' '+g.e[e]+'</span>';}).join('')+'</td></tr>'+g.h;
     });
   }
   if(!L.length) h+='<tr><td colspan="'+(X.meses.length+5)+'" style="text-align:center;color:#888;padding:16px">Sin clientes con ese filtro</td></tr>';
@@ -8221,7 +8226,7 @@ function tqBuscar(q,S){
 .cm-card{background:#fff;border-radius:12px;padding:11px 13px;border:1px solid #EAE3DC;margin-bottom:10px}
 .cm-card h4{margin:0 0 7px;font-size:12.5px}
 .cm-ins{display:flex;gap:9px;align-items:flex-start;font-size:12px;padding:6px 0;border-bottom:1px dashed #EEE}.cm-ins:last-child{border:none}
-.cm-bar{height:9px;background:#F1EDE8;border-radius:5px;overflow:hidden;margin:5px 0 3px}.cm-bar i{display:block;height:100%;border-radius:5px}
+.cm-pbar{height:9px;background:#F1EDE8;border-radius:5px;overflow:hidden;margin:5px 0 3px}.cm-pbar i{display:block;height:100%;border-radius:5px}
 .cm-row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px solid #F4F0EC}.cm-row:last-child{border:none}
 .cm-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cm-obj{background:#fff;border-radius:12px;border:1px solid #EAE3DC;margin-bottom:9px;overflow:hidden}
@@ -8288,13 +8293,13 @@ function cmRender(){
     if(cu[0]&&cu[0].f>cu[0].o) ins.push(['🥩','Más creció '+cu[0].c.toLowerCase()+' ($'+cmN(cu[0].o,1)+'M → $'+cmN(cu[0].f,1)+'M)'+(cd&&cd.f<cd.o?'; más cayó '+cd.c.toLowerCase()+' ($'+cmN(cd.o,1)+'M → $'+cmN(cd.f,1)+'M)':'')+'.']);
     h+='<div class="cm-card"><h4>Lo principal del mes</h4>'+ins.map(function(i){return '<div class="cm-ins"><span>'+i[0]+'</span><span>'+i[1]+'</span></div>';}).join('')+'</div>';
     h+='<div class="cm-card"><h4>Tu venta por categoría vs '+mesA.toLowerCase()+'</h4>'+X.cat.filter(function(c){return c.f>0.05||c.o>0.05;}).map(function(c){var mx=Math.max.apply(null,X.cat.map(function(z){return Math.max(z.f,z.o);}))||1;
-      return '<div style="display:grid;grid-template-columns:150px 1fr 120px;gap:8px;align-items:center;font-size:11.5px;padding:3px 0"><b>'+c.c+'</b><div class="cm-bar" style="position:relative"><i style="width:'+(c.f/mx*100)+'%;background:#9C1C1C"></i><span style="position:absolute;top:-2px;bottom:-2px;left:'+(c.o/mx*100)+'%;width:2px;background:#241F1F"></span></div><span style="text-align:right">$'+cmN(c.f,1)+'M '+cmP(c.f,c.o)+'</span></div>';}).join('')
+      return '<div style="display:grid;grid-template-columns:150px 1fr 120px;gap:8px;align-items:center;font-size:11.5px;padding:3px 0"><b>'+c.c+'</b><div class="cm-pbar" style="position:relative"><i style="width:'+(c.f/mx*100)+'%;background:#9C1C1C"></i><span style="position:absolute;top:-2px;bottom:-2px;left:'+(c.o/mx*100)+'%;width:2px;background:#241F1F"></span></div><span style="text-align:right">$'+cmN(c.f,1)+'M '+cmP(c.f,c.o)+'</span></div>';}).join('')
       +'<div style="font-size:10px;color:#888;margin-top:4px">Barra = '+C.mes.split(' ')[0].toLowerCase()+' · línea negra = '+mesA.toLowerCase()+'.</div></div>';
   }
   if(cmTab==='bono'){
     h+='<div class="cm-card"><h4>Bono de gestión · '+C.mes+'</h4>'+(X.bono.length?X.bono.map(function(b){var p=b.m?b.v/b.m*100:0,okb=b.v>=b.m;
       var val=b.u==='kg'?cmN(b.v)+' / '+cmN(b.m)+' kg':b.u==='$M'?'$'+cmN(b.v,1)+' / $'+cmN(b.m)+'M':b.u==='%'?cmN(b.v,1)+'% / '+cmN(b.m,0)+'%':b.v+' / '+b.m;
-      return '<div style="padding:7px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+(okb?'✅ ':'❌ ')+b.l+'</b><span>'+val+' · <b class="'+(okb?'cm-up':'cm-dn')+'">'+cmN(p,0)+'%</b></span></div><div class="cm-bar"><i style="width:'+Math.min(p,100)+'%;background:'+(okb?'#2E7D32':(p>=80?'#C9A227':'#C62828'))+'"></i></div></div>';}).join(''):'<div style="font-size:12px;color:#888">Sin metas de bono este mes.</div>')+'</div>';
+      return '<div style="padding:7px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+(okb?'✅ ':'❌ ')+b.l+'</b><span>'+val+' · <b class="'+(okb?'cm-up':'cm-dn')+'">'+cmN(p,0)+'%</b></span></div><div class="cm-pbar"><i style="width:'+Math.min(p,100)+'%;background:'+(okb?'#2E7D32':(p>=80?'#C9A227':'#C62828'))+'"></i></div></div>';}).join(''):'<div style="font-size:12px;color:#888">Sin metas de bono este mes.</div>')+'</div>';
   }
   if(cmTab==='cli'){
     var lst=function(t,L,f,c){ return '<div class="cm-card"><h4 style="color:'+c+'">'+t+' ('+L.length+')</h4>'+(L.length?L.map(f).join(''):'<div style="font-size:11.5px;color:#888">Ninguno</div>')+'</div>'; };
@@ -8312,7 +8317,7 @@ function cmRender(){
       var gap=o.u==='%'?(o.m-o.b):(o.m-o.b);
       var opT=o.k==='concretados'?'Clientes de '+C.mes.split(' ')[0].toLowerCase()+' por reactivar':o.k==='mg_obj'?'Clientes con menor margen: revisa precio':'Tus clientes que no compraron este producto en '+C.mes.split(' ')[0].toLowerCase()+' (ordenados por compra)';
       h+='<details class="cm-obj"'+(i===0?' open':'')+'><summary><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><b>🎯 '+o.l+'</b><span>Meta <b>'+fv(o.m)+'</b></span></div>'
-        +'<div class="cm-bar"><i style="width:'+Math.min(p,100)+'%;background:'+(ok?'#2E7D32':'#C9A227')+'"></i></div>'
+        +'<div class="cm-pbar"><i style="width:'+Math.min(p,100)+'%;background:'+(ok?'#2E7D32':'#C9A227')+'"></i></div>'
         +'<div style="font-size:11px;color:#666">'+C.mes.split(' ')[0]+': '+fv(o.b)+' ('+cmN(p,0)+'% de la meta) · '+(ok?'<span class="cm-up">ya lo lograste en '+C.mes.split(' ')[0].toLowerCase()+': mantén el ritmo</span>':'<span class="cm-dn">'+(o.u==='%'?'faltan '+cmN(gap,1)+' pts':'brecha '+fv(gap))+'</span>')+'</div></summary>'
         +'<div class="op"><div style="font-weight:700;margin:2px 0 4px">'+opT+'</div>'+(o.op.length?o.op.map(function(c){return '<div class="cm-row"><span>'+c.n+'</span><b>$'+cmN(c.f,1)+'M'+(c.mg!=null?' · mg '+cmN(c.mg,1)+'%':'')+'</b></div>';}).join(''):'<div style="color:#888">Sin clientes sugeridos.</div>')+'</div></details>'; });
     h+='<div class="cm-card"><h4>Meta de la sucursal · '+C.sig+'</h4><div class="cm-row"><span>Facturación</span><b>$'+cmN(C.suc_sig.fact)+' MM</b></div><div class="cm-row"><span>Margen bruto</span><b>$'+cmN(C.suc_sig.mg)+' MM ('+cmN(C.suc_sig.mgp,1)+'%)</b></div><div class="cm-row"><span>Kilos</span><b>'+cmN(C.suc_sig.kg)+'</b></div></div>';
