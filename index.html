@@ -683,9 +683,11 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <style>
     .cal-wrap{display:grid;grid-template-columns:1fr 218px;gap:12px;align-items:start}
     @media (max-width:1100px){.cal-wrap{grid-template-columns:1fr}}
-    .cal-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+    .cal-dias{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px;margin-bottom:4px}
     .cal-dias span{font-size:8px;font-weight:700;color:#8A8079;text-align:center;letter-spacing:.3px}
-    .cal-sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+    .cal-sem{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px;margin-bottom:4px}
+    .cal-wk{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#241F1F;color:#fff;border-radius:5px;font-size:8px;font-weight:700;letter-spacing:.3px;line-height:1.1}
+    .cal-wk b{font-size:13px}
     .cal-d{background:#fff;border:1px solid #E3DDD6;border-radius:5px;min-height:52px;padding:4px 5px;display:flex;flex-direction:column}
     .cal-d .n{font-size:11px;font-weight:700;line-height:1;margin-bottom:3px;color:#241F1F}
     .cal-d.fin .n{color:#B33A3A}
@@ -711,12 +713,12 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
     .cdc-p{font-size:8.5px;color:#8A8079}
     .cdc-tot{border-top:1px solid #E3DDD6;padding-top:7px;margin-top:2px}
     @media (max-width:980px){.cal-d{min-height:46px}}
-    @media (max-width:700px){.cal-sem{grid-template-columns:repeat(2,1fr)}.cal-dias{display:none}.cal-d{min-height:auto}}
+    @media (max-width:700px){.cal-wk{grid-column:1/-1;flex-direction:row;gap:4px;padding:3px}.cal-sem{grid-template-columns:repeat(2,1fr)}.cal-dias{display:none}.cal-d{min-height:auto}}
   </style>
-  <div class="cal-wrap"><div><div class="cal-dias"><span>Lunes</span><span>Martes</span><span>Mi&#233;rcoles</span><span>Jueves</span><span>Viernes</span><span>S&#225;bado</span><span>Domingo</span></div><div id="cal-desp-grid"></div></div><div id="cal-desp-cons"></div></div>
+  <div class="cal-wrap"><div><div class="cal-dias"><span>Sem.</span><span>Lunes</span><span>Martes</span><span>Mi&#233;rcoles</span><span>Jueves</span><span>Viernes</span><span>S&#225;bado</span><span>Domingo</span></div><div id="cal-desp-grid"></div></div><div id="cal-desp-cons"></div></div>
   </div>
 <script>
-var CAL_DESP={"anio": 2026, "mes": 12, "nombre": "Diciembre 2026", "col": {"Calama": "#8C1717", "Mejillones": "#1F4E79", "Iquique": "#C9781E", "Tocopilla": "#6A3D9A", "Carga de varas": "#2F6B3C"}, "desp": {"1": [["Carga de varas", ""]], "2": [["Iquique", ""], ["Tocopilla", ""]], "3": [["Calama", ""]], "7": [["Mejillones", "AM"]], "8": [["Calama", "PM"]], "9": [["Carga de varas", ""], ["Tocopilla", ""]], "10": [["Iquique", ""], ["Calama", ""]], "14": [["Mejillones", "AM"], ["Calama", ""]], "15": [["Carga de varas", ""]], "16": [["Iquique", ""], ["Tocopilla", ""]], "17": [["Calama", ""]], "21": [["Mejillones", "AM"], ["Calama", ""]], "22": [["Carga de varas", ""]], "23": [["Iquique", ""], ["Tocopilla", ""]], "24": [["Calama", ""]], "28": [["Mejillones", "AM"], ["Calama", ""]], "29": [["Carga de varas", ""], ["Iquique", ""]], "30": [["Tocopilla", ""]]}, "fer": {"8": "Feriado", "25": "Navidad"}, "et": {"8": "Excepcional"}, "prev": {"30": [["Calama", ""], ["Mejillones", ""]]}, "sig_fer": {"1": "Año Nuevo"}, "et_adm": {"31": "Revisar otro T2"}, "nota_adm": "Jueves 31: revisar opción de gestionar otro T2 para ese día, según ventas de la semana."};
+var CAL_DESP={"anio": 2026, "mes": 12, "nombre": "Diciembre 2026", "col": {"Calama": "#8C1717", "Mejillones": "#1F4E79", "Iquique": "#C9781E", "Tocopilla": "#6A3D9A", "Carga de varas": "#2F6B3C"}, "desp": {"1": [["Carga de varas", ""]], "2": [["Iquique", ""], ["Tocopilla", ""]], "3": [["Calama", ""]], "7": [["Mejillones", "AM"]], "9": [["Carga de varas", ""], ["Tocopilla", ""]], "10": [["Iquique", ""], ["Calama", ""]], "14": [["Mejillones", "AM"], ["Calama", ""]], "15": [["Carga de varas", ""]], "16": [["Iquique", ""], ["Tocopilla", ""]], "17": [["Calama", ""]], "18": [["Calama", ""]], "21": [["Mejillones", "AM"], ["Calama", ""]], "22": [["Carga de varas", ""], ["Iquique", ""]], "23": [["Tocopilla", ""]], "28": [["Mejillones", "AM"], ["Calama", ""]], "29": [["Carga de varas", ""], ["Iquique", ""]], "30": [["Tocopilla", ""]]}, "fer": {"8": "Feriado", "25": "Navidad"}, "et": {}, "prev": {"30": [["Calama", ""], ["Mejillones", ""]]}, "sig_fer": {"1": "Año Nuevo"}, "et_adm": {"31": "Revisar otro T2"}, "nota_adm": "Jueves 31: revisar opción de gestionar otro T2 para ese día, según ventas de la semana."};
 function calDespRender(){
   var C=CAL_DESP, g=document.getElementById('cal-desp-grid'), cb=document.getElementById('cal-desp-cons'); if(!g||!cb) return;
   var ADM=(typeof isAdmin!=='undefined'&&isAdmin)||(typeof isLogistica!=='undefined'&&isLogistica);
@@ -733,7 +735,8 @@ function calDespRender(){
     cells.push('<div class="'+cl+'"><div class="n">'+d+'</div>'+dest(C.desp[String(d)])+(et.length?'<div class="cal-et">'+et.join(' · ')+'</div>':'')+'</div>');
   }
   var k=1; while(cells.length%7){var wd2=cells.length%7; cells.push('<div class="cal-d otro'+(wd2>=5?' fin':'')+((C.sig_fer||{})[k]?' fer':'')+'"><div class="n">'+k+'</div>'+((C.sig_fer||{})[k]?'<div class="cal-et">'+C.sig_fer[k]+'</div>':'')+'</div>'); k++;}
-  var h=''; for(var w=0;w<cells.length;w+=7) h+='<div class="cal-sem">'+cells.slice(w,w+7).join('')+'</div>';
+  var isoW=function(dt){var t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate())),dn=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dn);var y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/86400000+1)/7);};
+  var h=''; for(var w=0;w<cells.length;w+=7){ var lun=new Date(C.anio,C.mes-1,1-off+w); h+='<div class="cal-sem"><div class="cal-wk" title="Semana '+isoW(lun)+'">S<b>'+isoW(lun)+'</b></div>'+cells.slice(w,w+7).join('')+'</div>'; }
   if(C.nota) h+='<div class="cal-banda">&#9888;&#65039; '+C.nota+'</div>';
   if(ADM&&C.nota_adm) h+='<div class="cal-banda">&#9888;&#65039; '+C.nota_adm+' <span style="font-weight:400;opacity:.7">(solo administración)</span></div>';
   g.innerHTML=h;
