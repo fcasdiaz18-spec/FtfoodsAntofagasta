@@ -8301,9 +8301,11 @@ function cmRender(){
       +'<div style="font-size:10px;color:#888;margin-top:4px">Barra = '+C.mes.split(' ')[0].toLowerCase()+' · línea negra = '+mesA.toLowerCase()+'.</div></div>';
   }
   if(cmTab==='bono'){
-    h+='<div class="cm-card"><h4>Bono de gestión · '+C.mes+'</h4>'+(X.bono.length?X.bono.map(function(b){var p=b.m?b.v/b.m*100:0,okb=b.v>=b.m;
+    h+='<div class="cm-card"><h4>Bono de gestión · '+C.mes+'</h4><div style="font-size:10.5px;color:#888;margin:-2px 0 6px">Resultado de cada objetivo fijado para el mes.</div>'+(X.bono.length?X.bono.map(function(b){var p=b.m?b.v/b.m*100:0,okb=b.v>=b.m;
       var val=b.u==='kg'?cmN(b.v)+' / '+cmN(b.m)+' kg':b.u==='$M'?'$'+cmN(b.v,1)+' / $'+cmN(b.m)+'M':b.u==='%'?cmN(b.v,1)+'% / '+cmN(b.m,0)+'%':b.v+' / '+b.m;
-      return '<div style="padding:7px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+(okb?'✅ ':'❌ ')+b.l+'</b><span>'+val+' · <b class="'+(okb?'cm-up':'cm-dn')+'">'+cmN(p,0)+'%</b></span></div><div class="cm-pbar"><i style="width:'+Math.min(p,100)+'%;background:'+(okb?'#2E7D32':(p>=80?'#C9A227':'#C62828'))+'"></i></div></div>';}).join(''):'<div style="font-size:12px;color:#888">Sin metas de bono este mes.</div>')+'</div>';
+      var gap=b.u==='kg'?cmN(b.m-b.v)+' kg':b.u==='$M'?'$'+cmN(b.m-b.v,1)+'M':b.u==='%'?cmN(b.m-b.v,1)+' pts':(b.m-b.v)+' clientes';
+      return '<div style="padding:7px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+(okb?'✅ ':'🎯 ')+b.l+'</b><span>'+val+' · <b>'+cmN(p,0)+'%</b></span></div><div class="cm-pbar"><i style="width:'+Math.min(p,100)+'%;background:'+(okb?'#2E7D32':'#B9AFA6')+'"></i></div>'
+        +(okb?'':'<div style="font-size:10.5px;color:#7A6A5E">Oportunidad: faltaron '+gap+' para cumplir este objetivo.</div>')+'</div>';}).join(''):'<div style="font-size:12px;color:#888">Sin metas de bono este mes.</div>')+'</div>';
   }
   if(cmTab==='cli'){
     var lst=function(t,L,f,c){ return '<div class="cm-card"><h4 style="color:'+c+'">'+t+' ('+L.length+')</h4>'+(L.length?L.map(f).join(''):'<div style="font-size:11.5px;color:#888">Ninguno</div>')+'</div>'; };
@@ -8314,16 +8316,16 @@ function cmRender(){
       +lst('🔄 Recuperados',X.recn.map(function(n){return {n:n};}),function(c){return '<div class="cm-row"><span>'+c.n+'</span><b class="cm-up">volvió</b></div>';},'#1565C0')+'</div>';
   }
   if(cmTab==='sig'){
-    h+='<div class="cm-card" style="background:#FFF8EC;border-color:#F0DDB8"><b>Objetivos de '+C.sig+'</b> según tu bono de gestión. Cada meta muestra lo que hiciste en '+C.mes.split(' ')[0].toLowerCase()+' (con la definición de '+C.sig.split(' ')[0].toLowerCase()+') y a qué clientes ofrecer. <span style="color:#888">Toca cada objetivo.</span></div>';
-    if(!X.obj.length) h+='<div class="cm-card" style="font-size:12px;color:#888">Sin metas de bono asignadas para '+C.sig.split(' ')[0].toLowerCase()+'.</div>';
-    X.obj.forEach(function(o,i){ var p=o.m?o.b/o.m*100:0, ok=o.b>=o.m;
+    var sg=C.sig.split(' ')[0].toLowerCase();
+    var DS={mol:'Suma los kilos de todos los SKU de carne molida facturados en el mes.',chs:'Suma los kilos de churrascos A Punto, La Reserva y Fundo Sur facturados en el mes.',fact_vn:'Facturación neta del mes en vacuno nacional.',mg_obj:'Margen bruto sobre la venta total del mes.',concretados:'Clientes distintos con al menos una factura en el mes.'};
+    var OT={mol:'Clientes a ofrecer carne molida',chs:'Clientes a ofrecer churrascos',fact_vn:'Clientes a ofrecer vacuno nacional',mg_obj:'Clientes donde revisar precio',concretados:'Clientes por concretar'};
+    h+='<div class="cm-card" style="background:#FBF9F7;border-color:#EAE3DC"><b>Objetivos del bono de gestión · '+C.sig+'</b><div style="font-size:11px;color:#666;margin-top:3px">Metas fijadas para el mes y clientes con oportunidad para cada una.</div></div>';
+    if(!X.obj.length) h+='<div class="cm-card" style="font-size:12px;color:#888">Sin metas de bono asignadas para '+sg+'.</div>';
+    X.obj.forEach(function(o,i){
       var fv=function(x){return o.u==='kg'?cmN(x)+' kg':o.u==='$M'?'$'+cmN(x,1)+'M':o.u==='%'?cmN(x,1)+'%':cmN(x)+' clientes';};
-      var gap=o.u==='%'?(o.m-o.b):(o.m-o.b);
-      var opT=o.k==='concretados'?'Clientes de '+C.mes.split(' ')[0].toLowerCase()+' por reactivar':o.k==='mg_obj'?'Clientes con menor margen: revisa precio':'Tus clientes que no compraron este producto en '+C.mes.split(' ')[0].toLowerCase()+' (ordenados por compra)';
-      h+='<details class="cm-obj"'+(i===0?' open':'')+'><summary><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><b>🎯 '+o.l+'</b><span>Meta <b>'+fv(o.m)+'</b></span></div>'
-        +'<div class="cm-pbar"><i style="width:'+Math.min(p,100)+'%;background:'+(ok?'#2E7D32':'#C9A227')+'"></i></div>'
-        +'<div style="font-size:11px;color:#666">'+C.mes.split(' ')[0]+': '+fv(o.b)+' ('+cmN(p,0)+'% de la meta) · '+(ok?'<span class="cm-up">ya lo lograste en '+C.mes.split(' ')[0].toLowerCase()+': mantén el ritmo</span>':'<span class="cm-dn">'+(o.u==='%'?'faltan '+cmN(gap,1)+' pts':'brecha '+fv(gap))+'</span>')+'</div></summary>'
-        +'<div class="op"><div style="font-weight:700;margin:2px 0 4px">'+opT+'</div>'+(o.op.length?o.op.map(function(c){return '<div class="cm-row"><span>'+c.n+'</span><b>$'+cmN(c.f,1)+'M'+(c.mg!=null?' · mg '+cmN(c.mg,1)+'%':'')+'</b></div>';}).join(''):'<div style="color:#888">Sin clientes sugeridos.</div>')+'</div></details>'; });
+      h+='<details class="cm-obj"'+(i===0?' open':'')+'><summary><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><b>🎯 '+o.l+'</b><span>Meta '+sg+': <b>'+fv(o.m)+'</b></span></div>'
+        +'<div style="font-size:11px;color:#666;margin-top:2px">'+(DS[o.k]||'')+'</div></summary>'
+        +'<div class="op"><div style="font-weight:700;margin:2px 0 4px">Oportunidad · '+(OT[o.k]||'Clientes a ofrecer')+'</div>'+(o.op.length?o.op.map(function(c){return '<div class="cm-row"><span>'+c.n+'</span><b>$'+cmN(c.f,1)+'M'+(c.mg!=null?' · mg '+cmN(c.mg,1)+'%':'')+'</b></div>';}).join(''):'<div style="color:#888">Sin clientes sugeridos.</div>')+'</div></details>'; });
     h+='<div class="cm-card"><h4>Meta de la sucursal · '+C.sig+'</h4><div class="cm-row"><span>Facturación</span><b>$'+cmN(C.suc_sig.fact)+' MM</b></div><div class="cm-row"><span>Margen bruto</span><b>$'+cmN(C.suc_sig.mg)+' MM ('+cmN(C.suc_sig.mgp,1)+'%)</b></div><div class="cm-row"><span>Kilos</span><b>'+cmN(C.suc_sig.kg)+'</b></div></div>';
   }
   document.getElementById('cm-body').innerHTML=h;
@@ -8372,11 +8374,10 @@ function cmSucBody(tab){
     h+='<div class="cm-card"><h4 style="color:#9C1C1C">📞 Compraron en '+ma+' y no en '+mes.toLowerCase()+' ('+S.nperd+' clientes · $'+cmN(S.perd_f,1)+'M en '+ma+')</h4>'+tb(['Cliente','Vendedor','Compra '+ma],S.perd.map(function(c){return [c.n,c.v,'$'+cmN(c.oct,1)+'M'];}))+(S.nperd>S.perd.length?'<div style="font-size:10.5px;color:#888;margin-top:4px">+ '+(S.nperd-S.perd.length)+' clientes más</div>':'')+'</div>';
   }
   if(tab==='sig'){
-    h+='<div class="cm-card"><h4>Meta de la sucursal · '+C.sig+'</h4>'+tb(['Indicador','Meta '+C.sig.split(' ')[0].toLowerCase(),C.mes.split(' ')[0]+' real','Brecha'],[
-      ['Facturación','$'+cmN(C.suc_sig.fact)+' MM','$'+cmN(K.fact)+' MM','$'+cmN(C.suc_sig.fact-K.fact)+' MM'],['Margen bruto','$'+cmN(C.suc_sig.mg)+' MM','$'+cmN(K.mg)+' MM','$'+cmN(C.suc_sig.mg-K.mg)+' MM'],
-      ['Margen %',cmN(C.suc_sig.mgp,1)+'%',cmN(K.mgp,1)+'%',''],['Kilos',cmN(C.suc_sig.kg),cmN(K.kg),cmN(C.suc_sig.kg-K.kg)]])+'</div>';
-    h+='<div class="cm-card"><h4>Metas de bono por vendedor · '+C.sig+' (base '+mes.toLowerCase()+')</h4>'+tb(['Vendedor','Meta','Objetivo','Base '+mes.slice(0,3).toLowerCase(),'Avance base'],[].concat.apply([],S.obj.map(function(x){return x.o.map(function(o,i){var fv=function(v){return o.u==='kg'?cmN(v)+' kg':o.u==='$M'?'$'+cmN(v,1)+'M':o.u==='%'?cmN(v,1)+'%':cmN(v);};var p=o.m?o.b/o.m*100:0;
-      return [i?'':'<b>'+x.n+'</b>',o.l,fv(o.m),fv(o.b),'<b class="'+(p>=100?'cm-up':'cm-dn')+'">'+cmN(p,0)+'%</b>'];});})))+'</div>';
+    h+='<div class="cm-card"><h4>Meta de la sucursal · '+C.sig+'</h4>'+tb(['Indicador','Meta '+C.sig.split(' ')[0].toLowerCase()],[
+      ['Facturación','$'+cmN(C.suc_sig.fact)+' MM'],['Margen bruto','$'+cmN(C.suc_sig.mg)+' MM'],['Margen %',cmN(C.suc_sig.mgp,1)+'%'],['Kilos',cmN(C.suc_sig.kg)]])+'</div>';
+    h+='<div class="cm-card"><h4>Objetivos del bono de gestión por vendedor · '+C.sig+'</h4>'+tb(['Vendedor','Objetivo','Meta'],[].concat.apply([],S.obj.map(function(x){return x.o.map(function(o,i){var fv=function(v){return o.u==='kg'?cmN(v)+' kg':o.u==='$M'?'$'+cmN(v,1)+'M':o.u==='%'?cmN(v,1)+'%':cmN(v)+' clientes';};
+      return [i?'':'<b>'+x.n+'</b>','<div style="text-align:left">'+o.l+'</div>','<b>'+fv(o.m)+'</b>'];});})))+'</div>';
   }
   return h;
 }
