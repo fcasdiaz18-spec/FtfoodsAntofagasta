@@ -625,9 +625,11 @@ td.cm-c.cur.n{background:#FFCDD2;color:#C62828}td.cm-c.cur.y{background:#2E7D32}
   </div>
 </div>
 <div>
-  <div class="sec" style="margin:0 0 7px;">&#128197; Calendario de despachos &#8212; Noviembre 2026</div>
+  <div class="sec" style="margin:0 0 7px;" id="cal-desp-tit">&#128197; Calendario de despachos &#8212; Diciembre 2026</div>
   <div class="card" style="padding:11px;">
   <style>
+    .cal-wrap{display:grid;grid-template-columns:1fr 218px;gap:12px;align-items:start}
+    @media (max-width:1100px){.cal-wrap{grid-template-columns:1fr}}
     .cal-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
     .cal-dias span{font-size:8px;font-weight:700;color:#8A8079;text-align:center;letter-spacing:.3px}
     .cal-sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
@@ -638,81 +640,61 @@ td.cm-c.cur.n{background:#FFCDD2;color:#C62828}td.cm-c.cur.y{background:#2E7D32}
     .cal-d.fer .n{color:#8C1717}
     .cal-d.otro{background:#F3F0EC;border-style:dashed}
     .cal-d.otro .n{color:#2F6B3C}
-    .cal-d.inv{background:#E8EFF7;border-color:#1F4E79;border-width:1.5px}
-    .cal-d.inv .n{color:#1F4E79}
-    .cal-et.inv{color:#1F4E79;font-weight:800}
+    .cal-d.otro .cal-dest{opacity:.45}
+    .cal-d.hoy{outline:2px solid #241F1F;outline-offset:-1px}
+    .cal-d.pas .cal-dest{opacity:.55}
     .cal-dest{display:block;font-size:8px;font-weight:600;color:#fff;background:#8C1717;border-radius:3px;padding:1px 4px;margin-bottom:2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .cal-dest.b{background:#B33A3A}
     .cal-et{font-size:7.5px;font-weight:700;color:#8C1717;margin-top:auto;line-height:1.2}
-    .cal-banda{border-radius:5px;padding:5px 10px;font-size:10px;font-weight:700;margin-bottom:4px;background:#F5D547;color:#5C4A00}
-    .cal-banda.centro{text-align:center}
-    .cal-banda.inv{background:#1F4E79;color:#fff;text-align:center}
+    .cal-banda{border-radius:5px;padding:5px 10px;font-size:10px;font-weight:700;margin-top:4px;background:#F5D547;color:#5C4A00}
+    .cdc-box{background:#FAF8F5;border:1px solid #E3DDD6;border-radius:8px;padding:9px 10px}
+    .cdc-t{font-size:10px;font-weight:800;color:#241F1F;letter-spacing:.3px;margin-bottom:2px}
+    .cdc-s{font-size:9px;color:#8A8079;margin-bottom:8px}
+    .cdc-r{margin-bottom:8px}
+    .cdc-h{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#241F1F}
+    .cdc-h i{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+    .cdc-h b{margin-left:auto;font-size:10.5px}
+    .cdc-bar{height:7px;background:#E9E4DE;border-radius:4px;overflow:hidden;margin:4px 0 2px}
+    .cdc-bar span{display:block;height:100%;border-radius:4px}
+    .cdc-p{font-size:8.5px;color:#8A8079}
+    .cdc-tot{border-top:1px solid #E3DDD6;padding-top:7px;margin-top:2px}
     @media (max-width:980px){.cal-d{min-height:46px}}
     @media (max-width:700px){.cal-sem{grid-template-columns:repeat(2,1fr)}.cal-dias{display:none}.cal-d{min-height:auto}}
   </style>
-
-    <div class="cal-dias"><span>Lunes</span><span>Martes</span><span>Mi&#233;rcoles</span><span>Jueves</span><span>Viernes</span><span>S&#225;bado</span><span>Domingo</span></div>
-
-    <div class="cal-sem">
-    <div class="cal-d otro"><div class="n">26</div></div>
-    <div class="cal-d otro"><div class="n">27</div></div>
-    <div class="cal-d otro"><div class="n">28</div></div>
-    <div class="cal-d otro"><div class="n">29</div></div>
-    <div class="cal-d otro"><div class="n">30</div></div>
-    <div class="cal-d otro fin"><div class="n">31</div></div>
-    <div class="cal-d fin"><div class="n">1</div></div>
+  <div class="cal-wrap"><div><div class="cal-dias"><span>Lunes</span><span>Martes</span><span>Mi&#233;rcoles</span><span>Jueves</span><span>Viernes</span><span>S&#225;bado</span><span>Domingo</span></div><div id="cal-desp-grid"></div></div><div id="cal-desp-cons"></div></div>
   </div>
-
-  <div class="cal-sem">
-    <div class="cal-d"><div class="n">2</div><span class="cal-dest">Calama</span><span class="cal-dest b">Mejillones</span></div>
-    <div class="cal-d"><div class="n">3</div><span class="cal-dest" style="background:#2F6B3C">Carga de varas</span></div>
-    <div class="cal-d"><div class="n">4</div><span class="cal-dest b">Iquique</span><span class="cal-dest b">Tocopilla</span></div>
-    <div class="cal-d"><div class="n">5</div><span class="cal-dest">Calama</span></div>
-    <div class="cal-d"><div class="n">6</div></div>
-    <div class="cal-d fin"><div class="n">7</div></div>
-    <div class="cal-d fin"><div class="n">8</div></div>
-  </div>
-
-  <div class="cal-sem">
-    <div class="cal-d"><div class="n">9</div><span class="cal-dest">Calama</span><span class="cal-dest b">Mejillones</span></div>
-    <div class="cal-d"><div class="n">10</div><span class="cal-dest" style="background:#2F6B3C">Carga de varas</span></div>
-    <div class="cal-d"><div class="n">11</div><span class="cal-dest b">Iquique</span><span class="cal-dest b">Tocopilla</span></div>
-    <div class="cal-d"><div class="n">12</div><span class="cal-dest">Calama</span></div>
-    <div class="cal-d"><div class="n">13</div></div>
-    <div class="cal-d fin"><div class="n">14</div></div>
-    <div class="cal-d fin"><div class="n">15</div></div>
-  </div>
-
-  <div class="cal-sem">
-    <div class="cal-d"><div class="n">16</div><span class="cal-dest">Calama</span><span class="cal-dest b">Mejillones</span></div>
-    <div class="cal-d"><div class="n">17</div><span class="cal-dest" style="background:#2F6B3C">Carga de varas</span></div>
-    <div class="cal-d"><div class="n">18</div><span class="cal-dest b">Iquique</span><span class="cal-dest b">Tocopilla</span></div>
-    <div class="cal-d"><div class="n">19</div><span class="cal-dest">Calama</span></div>
-    <div class="cal-d"><div class="n">20</div></div>
-    <div class="cal-d fin"><div class="n">21</div></div>
-    <div class="cal-d fin"><div class="n">22</div></div>
-  </div>
-
-  <div class="cal-sem">
-    <div class="cal-d"><div class="n">23</div><span class="cal-dest">Calama</span><span class="cal-dest b">Mejillones</span></div>
-    <div class="cal-d"><div class="n">24</div><span class="cal-dest" style="background:#2F6B3C">Carga de varas</span></div>
-    <div class="cal-d"><div class="n">25</div><span class="cal-dest b">Iquique</span><span class="cal-dest b">Tocopilla</span></div>
-    <div class="cal-d"><div class="n">26</div><span class="cal-dest">Calama</span></div>
-    <div class="cal-d"><div class="n">27</div></div>
-    <div class="cal-d fin"><div class="n">28</div></div>
-    <div class="cal-d fin"><div class="n">29</div></div>
-  </div>
-
-  <div class="cal-sem">
-    <div class="cal-d"><div class="n">30</div><span class="cal-dest">Calama</span><span class="cal-dest b">Mejillones</span></div>
-    <div class="cal-d otro"><div class="n">1</div></div>
-    <div class="cal-d otro"><div class="n">2</div></div>
-    <div class="cal-d otro"><div class="n">3</div></div>
-    <div class="cal-d otro"><div class="n">4</div></div>
-    <div class="cal-d otro fin"><div class="n">5</div></div>
-    <div class="cal-d otro fin"><div class="n">6</div></div>
-  </div>
-  </div>
+<script>
+var CAL_DESP={"anio": 2026, "mes": 12, "nombre": "Diciembre 2026", "col": {"Calama": "#8C1717", "Mejillones": "#1F4E79", "Iquique": "#C9781E", "Tocopilla": "#6A3D9A", "Carga de varas": "#2F6B3C"}, "desp": {"1": [["Carga de varas", ""]], "2": [["Iquique", ""], ["Tocopilla", ""]], "3": [["Calama", ""]], "7": [["Mejillones", "AM"]], "8": [["Calama", "PM"]], "9": [["Carga de varas", ""], ["Tocopilla", ""]], "10": [["Iquique", ""], ["Calama", ""]], "14": [["Mejillones", "AM"], ["Calama", ""]], "15": [["Carga de varas", ""]], "16": [["Iquique", ""], ["Tocopilla", ""]], "17": [["Calama", ""]], "21": [["Mejillones", "AM"], ["Calama", ""]], "22": [["Carga de varas", ""]], "23": [["Iquique", ""], ["Tocopilla", ""]], "24": [["Calama", ""]], "28": [["Mejillones", "AM"], ["Calama", ""]], "29": [["Carga de varas", ""], ["Iquique", ""]], "30": [["Tocopilla", ""]]}, "fer": {"8": "Feriado", "25": "Navidad"}, "et": {"8": "Excepcional", "3": "+ camión Assen"}, "prev": {"30": [["Calama", ""], ["Mejillones", ""]]}, "sig_fer": {"1": "Año Nuevo"}, "nota": "Pedir otro camión a Assen para el jueves 03."};
+function calDespRender(){
+  var C=CAL_DESP, g=document.getElementById('cal-desp-grid'), cb=document.getElementById('cal-desp-cons'); if(!g||!cb) return;
+  var hoy=new Date(), hy=hoy.getFullYear(), hm=hoy.getMonth()+1, hd=hoy.getDate();
+  var ref=(hy*100+hm)<(C.anio*100+C.mes)?0:((hy*100+hm)>(C.anio*100+C.mes)?99:hd);
+  var ini=new Date(C.anio,C.mes-1,1), off=(ini.getDay()+6)%7, nd=new Date(C.anio,C.mes,0).getDate();
+  var prevN=new Date(C.anio,C.mes-1,0).getDate();
+  var dest=function(L){return (L||[]).map(function(x){var c=C.col[x[0]]||'#555';return '<span class="cal-dest" style="background:'+c+'">'+x[0]+(x[1]?' '+x[1]:'')+'</span>';}).join('');};
+  var cells=[];
+  for(var i=0;i<off;i++){var d=prevN-off+1+i; cells.push('<div class="cal-d otro'+(i>=5?' fin':'')+'"><div class="n">'+d+'</div>'+dest(C.prev[String(d)])+'</div>');}
+  for(var d=1;d<=nd;d++){
+    var wd=(off+d-1)%7, cl='cal-d'+(wd>=5?' fin':'')+(C.fer[d]?' fer':'')+(d===ref?' hoy':'')+(d<ref?' pas':'');
+    var et=[]; if(C.fer[d]) et.push(C.fer[d]); if(C.et[d]) et.push(C.et[d]);
+    cells.push('<div class="'+cl+'"><div class="n">'+d+'</div>'+dest(C.desp[String(d)])+(et.length?'<div class="cal-et">'+et.join(' · ')+'</div>':'')+'</div>');
+  }
+  var k=1; while(cells.length%7){var wd2=cells.length%7; cells.push('<div class="cal-d otro'+(wd2>=5?' fin':'')+((C.sig_fer||{})[k]?' fer':'')+'"><div class="n">'+k+'</div>'+((C.sig_fer||{})[k]?'<div class="cal-et">'+C.sig_fer[k]+'</div>':'')+'</div>'); k++;}
+  var h=''; for(var w=0;w<cells.length;w+=7) h+='<div class="cal-sem">'+cells.slice(w,w+7).join('')+'</div>';
+  if(C.nota) h+='<div class="cal-banda">&#9888;&#65039; '+C.nota+'</div>';
+  g.innerHTML=h;
+  var T={}; Object.keys(C.col).forEach(function(c){T[c]={tot:0,ok:0,prox:null};});
+  Object.keys(C.desp).map(Number).sort(function(a,b){return a-b;}).forEach(function(d){C.desp[d].forEach(function(x){var t=T[x[0]]; if(!t) return; t.tot++; if(d<=ref) t.ok++; else if(t.prox===null) t.prox=d;});});
+  var DN=['dom','lun','mar','mié','jue','vie','sáb'], tt=0, to=0;
+  var r='<div class="cdc-box"><div class="cdc-t">Despachos por comuna</div><div class="cdc-s">'+C.nombre+' · avance al '+(ref===0?'inicio de mes':ref===99?'cierre de mes':(ref+' de '+C.nombre.split(' ')[0].toLowerCase()))+'</div>';
+  Object.keys(T).sort(function(a,b){return T[b].tot-T[a].tot;}).forEach(function(c){var t=T[c]; tt+=t.tot; to+=t.ok; var p=t.tot?Math.round(t.ok/t.tot*100):0;
+    r+='<div class="cdc-r"><div class="cdc-h"><i style="background:'+C.col[c]+'"></i>'+c+'<b>'+t.ok+' / '+t.tot+'</b></div><div class="cdc-bar"><span style="width:'+p+'%;background:'+C.col[c]+'"></span></div>'
+      +'<div class="cdc-p">'+p+'% realizado'+(t.prox?' · próximo: '+DN[new Date(C.anio,C.mes-1,t.prox).getDay()]+' '+t.prox:(t.tot?' · completo':''))+'</div></div>';});
+  var pt=tt?Math.round(to/tt*100):0;
+  r+='<div class="cdc-tot"><div class="cdc-h"><i style="background:#241F1F"></i>Total despachos<b>'+to+' / '+tt+'</b></div><div class="cdc-bar"><span style="width:'+pt+'%;background:#241F1F"></span></div><div class="cdc-p">'+pt+'% del mes</div></div></div>';
+  cb.innerHTML=r;
+}
+if(document.readyState!=='loading') calDespRender(); else document.addEventListener('DOMContentLoaded',calDespRender);
+</script>
 </div>
 </div>
 
@@ -2788,6 +2770,12 @@ function togCP(el){
   var arr=document.getElementById('carr-'+id);
   if(arr) arr.textContent=arr.textContent==='\u25BC'?'\u25B2':'\u25BC';
 }
+function togCVG(el){
+  var k=el.getAttribute('data-g'), op=el.classList.toggle('on'), a=el.querySelector('.cvg-a');
+  if(a) a.textContent=op?'▾':'▸';
+  document.querySelectorAll('#tc tr.'+k).forEach(function(r){r.style.display=op?'':'none';});
+  if(!op) document.querySelectorAll('#tc tr.'+k+'x').forEach(function(r){r.style.display='none';});
+}
 function buildCliTable(){
   var q=document.getElementById('sb-c').value.toLowerCase();
   var src=filtVend?D.clientes.filter(function(c){return c.vend===filtVend;}):D.clientes;
@@ -2803,6 +2791,7 @@ function buildCliTable(){
       if(a.v==null&&b.v==null) return a.i-b.i; if(a.v==null) return 1; if(b.v==null) return -1;
       var r=(typeof a.v==='string')?a.v.localeCompare(b.v,'es'):(a.v-b.v); return r?r*cliSort.d:a.i-b.i; }).map(function(o){return o.c;});
   }
+  var _grp=isAdmin&&!filtVend&&!q, _G={}, _GO=[];
   src.forEach(function(c,i){
     var _ph=_fe&&cliPuedeHist(c);
     if(q&&!c.cli.toLowerCase().includes(q)&&!c.vend.toLowerCase().includes(q)&&!(c.cod_cli||'').includes(q)) return;
@@ -2816,7 +2805,11 @@ function buildCliTable(){
     if(nP>0){
       prRow='<tr class="prod-row cprod-'+cid+'"><td colspan="'+_nc+'" style="padding:0;background:#EFF4FF;">'        +'<table style="border-radius:0;border:none;margin:0">'        +'<tr style="background:#1F4E79">'        +'<th style="color:#fff;font-size:10px;padding:5px 10px">Cod.</th>'        +'<th style="color:#fff;font-size:10px;padding:5px 10px">Producto</th>'        +'<th style="color:#fff;font-size:10px;text-align:right;padding:5px 10px">Fact.</th>'        +'<th style="color:#fff;font-size:10px;text-align:center;padding:5px 10px">Mg% *cli</th></tr>'        +_pv.map(function(p){          var pmg=(p.mg!=null&&p.mg!==undefined)?p.mg:null;          var mgBg=pmg!=null?(pmg>=18?'#E2EFDA':pmg>=12?'#FFEB9C':'#FFC7CE'):'transparent';          var mgFc=pmg!=null?(pmg>=18?'#375623':pmg>=12?'#7D6608':'#9C0006'):'#888';          var mgTxt=pmg!=null?pmg.toFixed(1)+'%':(c.mg!=null?c.mg.toFixed(1)+'% *':'—');          var mgFc=pmg!=null?mgFc:(c.mg!=null?(c.mg>=18?'#375623':c.mg>=12?'#7D6608':'#9C0006'):'#888');          var mgBg=pmg!=null?mgBg:(c.mg!=null?(c.mg>=18?'#E2EFDA':c.mg>=12?'#FFEB9C':'#FFC7CE'):'transparent');          return '<tr>'            +'<td style="font-family:monospace;font-size:10px;padding:5px 10px">'+p.cod+'</td>'            +'<td style="font-size:11px;padding:5px 10px">'+p.prod+'</td>'            +'<td style="text-align:right;font-weight:600;padding:5px 10px;color:#1F4E79">$'+p.fact+'M</td>'            +'<td style="text-align:center;padding:5px 8px"><span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:'+mgBg+';color:'+mgFc+'">'+mgTxt+'</span></td>'            +'</tr>';        }).join('')        +'</table></td></tr>';
     }
-    h+='<tr style="cursor:pointer" data-cid="'+cid+'" onclick="togCP(this)">'
+    var _gk=_grp?('cvg-'+String(c.vend).replace(/[^A-Za-z]/g,'')):'';
+    if(_grp&&!_G[c.vend]){_G[c.vend]={k:_gk,h:'',n:0,f:0,mg:0,pr:0,ant:0,antn:0};_GO.push(c.vend);}
+    if(_grp){var _g=_G[c.vend],_P=cliProyData(c);_g.n++;_g.f+=+c.fact||0;_g.mg+=(+c.fact||0)*(+c.mg||0);_g.pr+=_P.pr;if(_P.ant){_g.ant+=_P.ant;_g.antn+=_P.pr;}
+      if(prRow) prRow=prRow.replace('class="prod-row cprod-'+cid+'"','class="prod-row cprod-'+cid+' '+_gk+'"');}
+    var _rh='<tr class="'+_gk+'" style="cursor:pointer'+(_grp?';display:none':'')+'" data-cid="'+cid+'" onclick="togCP(this)">'
       +(_fe?'<td style="text-align:center;padding:2px">'+(_ph?'<button id="cmb-'+cid+'" onclick="togCM(event,\''+cid+'\')" title="Historial mensual" style="width:22px;height:22px;border-radius:50%;border:1px solid #9C1C1C;background:#fff;color:#9C1C1C;font-weight:800;font-size:14px;line-height:18px;cursor:pointer;padding:0">+</button>':'')+'</td>':'')
       +'<td style="color:'+col+';font-weight:600">'+c.vend+'</td>'
       +'<td style="font-family:monospace;font-size:10px;color:#888">'+(c.cod_cli||'')+'</td>'
@@ -2824,9 +2817,32 @@ function buildCliTable(){
       +'<td style="text-align:right">$'+c.fact+'M</td>'
       +'<td style="text-align:center"><span class="badge" style="background:#E8F0FE;color:#1F4E79">'+nP+'</span></td>'
       +'<td><span class="badge '+mb+'">'+(_mgv==null?'\u2014':_mgv+'%')+'</span></td>'+cliProyCell(c,_A)+'</tr>'
-      +(_ph?'<tr id="cmes-'+cid+'" style="display:none"><td colspan="'+_nc+'" style="padding:0">'+cliHistHtml(c.cod_cli,_A,c)+'</td></tr>':'')
+      +(_ph?'<tr id="cmes-'+cid+'" class="'+(_gk?_gk+'x':'')+'" style="display:none"><td colspan="'+_nc+'" style="padding:0">'+cliHistHtml(c.cod_cli,_A,c)+'</td></tr>':'')
       +prRow;
+    if(_grp) _G[c.vend].h+=_rh; else h+=_rh;
   });
+  if(_grp){
+    var _fm=function(x){return '$'+(Math.round(x*10)/10).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'M';};
+    var _T={n:0,f:0,mg:0,pr:0};
+    _GO.sort(function(a,b){return _G[b].f-_G[a].f;});
+    var _sum=function(lbl,g,col,k){
+      var mg=g.f?g.mg/g.f:null, mb=mg==null?'ba':(mg>=18?'bg':mg>=12?'ba':'br');
+      var vs='';
+      if(g.ant){var d=(g.antn/g.ant-1)*100,cc=d>=5?['#E2EFDA','#375623','▲']:d>=-5?['#FFEB9C','#7D6608','→']:['#FFC7CE','#9C0006','▼'];
+        vs='<span class="badge" title="Clientes con compra el mes anterior" style="background:'+cc[0]+';color:'+cc[1]+'">'+cc[2]+' '+(d>=0?'+':'')+Math.round(d)+'%</span>';}
+      return '<tr '+(k?'class="cvg-h" data-g="'+k+'" onclick="togCVG(this)" style="cursor:pointer;background:#FAF8F5"':'style="background:#241F1F"')+'>'
+        +(_fe?'<td></td>':'')
+        +'<td style="font-weight:800;color:'+(k?col:'#fff')+';white-space:nowrap">'+(k?'<span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>':'')+lbl+'</td>'
+        +'<td></td><td style="font-size:11px;color:'+(k?'#666':'#ddd')+'">'+g.n+' clientes'+(k?' · <span style="color:#9C1C1C">ver</span>':'')+'</td>'
+        +'<td style="text-align:right;font-weight:700;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.f)+'</td><td></td>'
+        +'<td><span class="badge '+mb+'">'+(mg==null?'—':(Math.round(mg*10)/10)+'%')+'</span></td>'
+        +'<td style="text-align:right;font-weight:600;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.pr/1e6)+'</td><td>'+vs+'</td></tr>';
+    };
+    var _b='';
+    _GO.forEach(function(v){var g=_G[v];_T.n+=g.n;_T.f+=g.f;_T.mg+=g.mg;_T.pr+=g.pr;_b+=_sum(v,g,D.colores[v]||'#888',g.k)+g.h;});
+    h+=_sum('Sucursal',_T,'#fff','')+_b
+      +'<tr><td colspan="'+_nc+'" style="font-size:10px;color:#888;text-align:center;padding:6px">Clic en un vendedor para ver sus clientes · usa el buscador o los botones de vendedor para ir directo a un cliente</td></tr>';
+  }
   document.getElementById('tc').innerHTML=h;
 }
 
@@ -5805,6 +5821,11 @@ function cmVend(){
   if(!v&&/^katherine/.test(currentUserEmail||'')) v='Katherine Merino';
   return v;
 }
+function togCMG(el){
+  var k=el.getAttribute('data-g'), op=el.classList.toggle('on'), a=el.querySelector('.cvg-a');
+  if(a) a.textContent=op?'▾':'▸';
+  document.querySelectorAll('#cm-t tr.'+k).forEach(function(r){r.style.display=op?'':'none';});
+}
 function renderCliMat(){
   var w=document.getElementById('cli-mat-wrap'); if(!w) return;
   var mv=cmVend();
@@ -5837,11 +5858,23 @@ function renderCliMat(){
     return '<button class="fbtn'+(cmFilt.e===k?' on':'')+'" onclick="cmFilt.e=\''+k+'\';renderCliMat()" style="'+(k?'border-left:3px solid '+CM_E[k][1]:'')+'">'+lb+' ('+n+')</button>';
   }).join('');
   var h='<thead><tr><th>Cliente</th><th>RUT</th><th>Vendedor</th>'+X.meses.map(function(m,i){var p=m.split(' ');return '<th class="cm-mh">'+p[0].slice(0,3)+(i===X.meses.length-1?'*':'')+'<br><span>'+p[1].slice(2)+'</span></th>';}).join('')+'<th>Meses</th><th>Estado</th></tr></thead><tbody>';
+  var _cg=mv==='Todos'&&!cmFilt.v&&!cmFilt.e&&!q, _CG={}, _CO=[];
   L.forEach(function(r){
-    h+='<tr><td class="cm-n">'+repE(r.n)+'</td><td class="cm-r">'+rutFmt(r.c)+'</td><td class="cm-vd">'+repE(r.v)+'</td>'
+    var _k=_cg?'cmg-'+String(r.v).replace(/[^A-Za-z]/g,''):'';
+    if(_cg&&!_CG[r.v]){_CG[r.v]={k:_k,h:'',n:0,m:[],e:{}};_CO.push(r.v);}
+    var _rw='<tr class="'+_k+'"'+(_cg?' style="display:none"':'')+'><td class="cm-n">'+repE(r.n)+'</td><td class="cm-r">'+rutFmt(r.c)+'</td><td class="cm-vd">'+repE(r.v)+'</td>'
       +r.m.map(function(x,i){var last=i===r.m.length-1;return '<td class="cm-c '+(x?'y':'n')+(last?' cur':'')+'" title="'+repE(X.meses[i])+(x?': compró'+(last&&r.f?' $'+repN(r.f,2)+' MM':''):': no compró')+'">'+(x?'✔':'✖')+'</td>';}).join('')
       +'<td style="text-align:center">'+r.tot+'/'+r.m.length+'</td><td><span class="cm-e" style="background:'+CM_E[r.e][1]+'">'+CM_E[r.e][0]+(r.e==='ina'?' · '+r.sin+'m':'')+'</span></td></tr>';
+    if(_cg){var g=_CG[r.v];g.h+=_rw;g.n++;r.m.forEach(function(x,i){g.m[i]=(g.m[i]||0)+x;});g.e[r.e]=(g.e[r.e]||0)+1;} else h+=_rw;
   });
+  if(_cg){
+    _CO.sort(function(a,b){var x=_CG[a].m[_CG[a].m.length-1]||0,y=_CG[b].m[_CG[b].m.length-1]||0;return y-x||(a>b?1:-1);});
+    _CO.forEach(function(v){var g=_CG[v], col=(D.colores||{})[v]||'#555';
+      h+='<tr class="cvg-h" data-g="'+g.k+'" onclick="togCMG(this)" style="cursor:pointer;background:#FAF8F5"><td class="cm-n" style="font-weight:800;color:'+col+'"><span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>'+repE(v)+'</td><td class="cm-r" style="color:#666">'+g.n+' clientes</td><td class="cm-vd" style="color:#9C1C1C">ver</td>'
+        +X.meses.map(function(m,i){return '<td class="cm-c" style="font-weight:700;color:#241F1F;background:#fff" title="'+repE(m)+': clientes con compra">'+(g.m[i]||0)+'</td>';}).join('')
+        +'<td></td><td style="white-space:nowrap">'+['act','per','rec','rea','nue'].filter(function(e){return g.e[e];}).map(function(e){return '<span class="cm-e" title="'+CM_E[e][0]+'" style="background:'+CM_E[e][1]+';margin-right:2px">'+CM_E[e][0].split(' ')[0]+' '+g.e[e]+'</span>';}).join('')+'</td></tr>'+g.h;
+    });
+  }
   if(!L.length) h+='<tr><td colspan="'+(X.meses.length+5)+'" style="text-align:center;color:#888;padding:16px">Sin clientes con ese filtro</td></tr>';
   document.getElementById('cm-t').innerHTML=h+'</tbody>';
   document.getElementById('cm-n').textContent=L.length+' clientes';
