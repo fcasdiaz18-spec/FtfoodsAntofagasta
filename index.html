@@ -199,6 +199,7 @@ tr:hover td{background:#fafafa;}
 .urg-prog i{display:block;height:100%;background:linear-gradient(90deg,#375623,#6AA84F);transition:width .4s}
 .urg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .urg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.uc-e.sl{background:#1F4E79}.uc.sal{border-left-color:#1F4E79}.uc-vl{font-size:10px;color:#888;font-weight:700;margin-right:2px;align-self:center}.vch.all{background:#FFF6E8;border-color:#E8C98A;color:#7A5200}
 .uc{background:#fff;border:.5px solid #e6e6e6;border-left:5px solid #C00000;border-radius:9px;padding:10px 12px;font-size:11px}
 .uc.s-gest{border-left-color:#C9A227}.uc.s-ofer{border-left-color:#1F4E79}.uc.s-vend{border-left-color:#375623;opacity:.75}.uc.s-merma{border-left-color:#777;opacity:.75}
 .uc-h{display:flex;gap:8px;align-items:flex-start}
@@ -5106,14 +5107,15 @@ function urgItems(view){
   var out=[];
   D.stock_full.forEach(function(g){
     var t=opsTipo(g.mat,g.cat), lim=(t==='VACIO'?75:250);
-    var L=g.cajas_det.filter(function(c){
+    if(view==='saldo'){ if(!(g.total_cajas<=1&&g.total_kg>0)) return; }
+    var L=view==='saldo'?g.cajas_det.slice():g.cajas_det.filter(function(c){
       var crit=c.urgente||c.sem==='r';
       return view==='crit'?crit:(!crit&&c.est>=lim-7);
     });
     if(!L.length) return;
     L=L.slice().sort(function(a,b){return b.est-a.est;});
     var cj=0,kg=0,em=0;L.forEach(function(c){cj+=c.cajas;kg+=c.kg;em=Math.max(em,c.est);});
-    out.push({mat:g.mat,desc:g.desc,cat:g.cat,tipo:t,lim:lim,lotes:L,total_cajas:cj,total_kg:Math.round(kg*10)/10,est_max:em,
+    out.push({saldo:view==='saldo',mat:g.mat,desc:g.desc,cat:g.cat,tipo:t,lim:lim,lotes:L,total_cajas:cj,total_kg:Math.round(kg*10)/10,est_max:em,
       urg:L.some(function(c){return c.urgente;}),stock_kg:g.total_kg,stock_cj:g.total_cajas,
       folios:g.cajas_det.slice().sort(function(a,b){return (b.est-a.est)||String(a.folio).localeCompare(String(b.folio),'es',{numeric:true});})});
   });
@@ -5132,7 +5134,18 @@ function nomCorto(n){return String(n||'').replace(/\s+(CON|VAC|FRE)(\s.*)?$/,'')
 function urgSt(mat){return (opsGest[mat]&&opsGest[mat].st)||'pend';}
 function renderUrg(){
   var box=document.getElementById('urg-box'); if(!box) return;
-  var all=urgItems(urgView), crit=urgView==='crit'?all:urgItems('crit'), prox=urgView==='prox'?all:urgItems('prox');
+  var _y=window.scrollY, _ls=(box.querySelector('.urg-list')||{}).scrollTop||0, _op={}; box.querySelectorAll('details[data-m][open]').forEach(function(d){_op[d.getAttribute('data-m')]=1;});
+  if(box.offsetHeight) box.style.minHeight=box.offsetHeight+'px';
+  try{ renderUrg_(box,_op); } finally { var _l=box.querySelector('.urg-list'); if(_l) _l.scrollTop=_ls; box.style.minHeight=''; if(Math.abs(window.scrollY-_y)>2) window.scrollTo(0,_y); }
+}
+function urgAsigTodos(mat){ var g=opsGest[mat]||{}, A=gAsig(g), now=Date.now(), patch={asig:{},ts:now,by:currentUserEmail||''};
+  var vs=urgVends().filter(function(v){return v!=='Katherine Merino'&&!(A[v]&&A[v].on);}); if(!vs.length) return;
+  vs.forEach(function(v){ patch.asig[v]=Object.assign({cj:0,log:[]},A[v]||{},{on:true,ts:now,visto_ts:null,off_ts:null}); });
+  if(!g.nota&&urgSaldoMat(mat)) patch.nota='Última caja: venderla rápido';
+  pushGest(mat,patch); renderUrg(); }
+function urgSaldoMat(mat){ var g=(D.stock_full||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; return !!(g&&g.total_cajas<=1&&g.total_kg>0); }
+function renderUrg_(box,_op){
+  var all=urgItems(urgView), crit=urgView==='crit'?all:urgItems('crit'), prox=urgView==='prox'?all:urgItems('prox'), sal=urgView==='saldo'?all:urgItems('saldo');
   var res=crit.filter(function(x){return URG_RES[urgSt(x.mat)];}).length;
   var kgPend=crit.filter(function(x){return !URG_RES[urgSt(x.mat)];}).reduce(function(a,x){return a+x.total_kg;},0);
   var cjT=crit.reduce(function(a,x){return a+x.total_cajas;},0), kgT=crit.reduce(function(a,x){return a+x.total_kg;},0);
@@ -5150,6 +5163,7 @@ function renderUrg(){
     +'<div class="urg-prog"><i style="width:'+pct+'%"></i></div>'
     +'<div class="urg-tabs"><button class="osb'+(urgView==='crit'?' on':'')+'" onclick="urgView=\'crit\';renderUrg()">&#128308; Críticos ahora ('+crit.length+')</button>'
     +'<button class="osb'+(urgView==='prox'?' on':'')+'" onclick="urgView=\'prox\';renderUrg()">&#128993; Entran a crítico en 7 días ('+prox.length+')</button>'
+    +'<button class="osb'+(urgView==='saldo'?' on':'')+'" onclick="urgView=\'saldo\';renderUrg()" title="Productos con una sola caja en bodega: asignarlos para venderlos rápido">&#128230; Última caja ('+sal.length+')</button>'
     +'<span style="width:10px"></span>'+fb('todos','Todos')+fb('pend','Pendientes',cnt(function(s){return s==='pend';}))
     +fb('curso','En curso',cnt(function(s){return s==='gest'||s==='ofer';}))+fb('res','Resueltos',cnt(function(s){return !!URG_RES[s];}))+'</div>';
   if(!list.length){h+='<div class="urg-empty">&#9989; Nada en esta vista.</div>';box.innerHTML=h;try{renderSegGest();}catch(e){}return;}
@@ -5166,15 +5180,15 @@ function renderUrg(){
         +escH(v.split(' ')[0])+(a&&a.cj?'<b>'+a.cj+'</b>':'')+(on?'<span class="ey">'+(a.visto_ts?'&#128065;':'&#9203;')+'</span>':'')+'</button>';
     }).join('');
     var resps=Object.keys(A).filter(function(v){return A[v].respv;}).sort(function(p,q){return (A[q].respv_ts||0)-(A[p].respv_ts||0);}).slice(0,2);
-    h+='<div class="uc s-'+st+'"><div class="uc-h"><div><div class="uc-n">'+escH(nomCorto(x.desc))+'</div><div class="uc-m">'+x.mat+' &middot; '+escH(x.cat)+' &middot; '+(x.tipo==='VACIO'?'Vacío':'Congelado')+'</div></div>'
-      +'<div class="uc-e'+(urgView==='prox'?' pr':'')+'">'+x.est_max+'d'+(x.urg?' ⚠':'')+'</div></div>'
+    h+='<div class="uc s-'+st+(x.saldo?' sal':'')+'"><div class="uc-h"><div><div class="uc-n">'+escH(nomCorto(x.desc))+'</div><div class="uc-m">'+x.mat+' &middot; '+escH(x.cat)+' &middot; '+(x.tipo==='VACIO'?'Vacío':'Congelado')+'</div></div>'
+      +'<div class="uc-e'+(urgView==='prox'?' pr':'')+(x.saldo?' sl':'')+'">'+(x.saldo?'1 caja · ':'')+x.est_max+'d'+(x.urg?' ⚠':'')+'</div></div>'
       +'<div class="uc-q">'+ftN(x.total_cajas)+' cjs &middot; '+ftN(x.total_kg,1)+' kg <small>'+(urgView==='prox'?'(rojo en '+Math.max(falta,0)+' d) ':'')+'de '+ftN(x.stock_kg,0)+' kg</small></div>'
-      +'<details class="uc-d"><summary>'+x.folios.length+' folio'+(x.folios.length===1?'':'s')+' &middot; '+Object.keys(nl).length+' lote'+(Object.keys(nl).length===1?'':'s')+' cr&iacute;tico'+(Object.keys(nl).length===1?'':'s')+' &middot; compradores</summary>'
+      +'<details class="uc-d" data-m="'+x.mat+'"'+(_op[x.mat]?' open':'')+'><summary>'+x.folios.length+' folio'+(x.folios.length===1?'':'s')+' &middot; '+Object.keys(nl).length+' lote'+(Object.keys(nl).length===1?'':'s')+(x.saldo?'':' cr&iacute;tico'+(Object.keys(nl).length===1?'':'s'))+' &middot; compradores</summary>'
       +'<table class="uc-l"><tr style="color:#888;font-size:10px"><td>Folio / Lote</td><td style="text-align:right">Cajas</td><td style="text-align:right">Kg</td><td style="text-align:right">Estad&iacute;a</td></tr>'+x.folios.map(function(c){var col=c.urgente?'#C00000':c.sem==='r'?'#ED7D31':c.sem==='y'?'#B8860B':'#375623';return '<tr><td><b>'+escH(c.folio||'s/folio')+'</b> <span style="color:#666">'+escH(c.lote)+'</span>'+(c.fecha?' <span style="color:#999">'+escH(c.fecha)+'</span>':'')+'</td><td style="text-align:right">'+c.cajas+' cjs</td><td style="text-align:right">'+ftN(c.kg,1)+' kg</td><td style="text-align:right;font-weight:700;color:'+col+'">'+c.est+'d'+(c.urgente?' \u26a0':'')+'</td></tr>';}).join('')+'</table>'
       +urgCompHTML(x.mat,null,5,true)+'</details>'
-      +'<div class="uc-v">'+chips+'</div>'
+      +'<div class="uc-v"><span class="uc-vl">Asignar tarea a:</span>'+chips+'<button class="vch all" onclick="urgAsigTodos(\''+x.mat+'\')" title="Asignar a todos los vendedores">&#9889; Todos</button></div>'
       +'<div class="uc-f2"><select onchange="saveGest(\''+x.mat+'\',\'st\',this.value)">'+URG_ST.map(function(o){return '<option value="'+o[0]+'"'+(st===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'
-      +'<input placeholder="Instrucción para vendedores" value="'+escH(g.nota||'')+'" onchange="saveGest(\''+x.mat+'\',\'nota\',this.value)"></div>'
+      +'<input placeholder="'+(x.saldo?'Ej: última caja, ofrecer a precio de saldo':'Instrucción para vendedores')+'" value="'+escH(g.nota||'')+'" onchange="saveGest(\''+x.mat+'\',\'nota\',this.value)"></div>'
       +resps.map(function(v){var a=A[v];return '<div class="uc-r">&#128172; <b>'+escH(v.split(' ')[0])+'</b> '+fmtTs(a.respv_ts)+': '+escH(a.respv)+'</div>';}).join('')
       +(g.ts?'<div class="uc-u">Actualizado '+fmtTs(g.ts)+'</div>':'')
       +'</div>';
@@ -5184,7 +5198,7 @@ function renderUrg(){
 }
 function copyUrg(){
   var L=urgItems(urgView);
-  var t=(urgView==='crit'?'*Resumen de gestión urgente*':'*Entran a crítico en 7 días*')+' — '+urgFecha()+'\n';
+  var t=(urgView==='crit'?'*Resumen de gestión urgente*':urgView==='saldo'?'*Última caja en bodega: vender rápido*':'*Entran a crítico en 7 días*')+' — '+urgFecha()+'\n';
   L.forEach(function(x){
     var st=urgSt(x.mat), lb=URG_ST.filter(function(o){return o[0]===st;})[0][1];
     t+='\n• '+nomCorto(x.desc)+', son '+x.total_cajas+' cjs ('+ftN(x.total_kg,1)+' kg) con '+x.est_max+' días'+(x.urg?' ⚠':'')
