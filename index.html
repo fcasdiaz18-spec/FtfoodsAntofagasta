@@ -570,7 +570,7 @@ td.cm-c.cur.n{background:#FFCDD2;color:#C62828}td.cm-c.cur.y{background:#2E7D32}
 </div>
 </div></div><div id="proy-adm-box" style="display:none!important;margin:10px 0 4px;"></div><div class="sec" style="margin-top:14px">&#128222; Clientes sin compra hace 2 semanas o m&#225;s <span id="scc-sub" style="font-weight:400;color:#888;font-size:11px"></span></div><div class="card" id="scc-card" style="padding:12px 14px;margin-bottom:14px"></div><div class="g2"><div><div class="sec">Alertas del mes</div>
 <div id="foco-inicio-box" data-off="1" style="background:linear-gradient(135deg,#9C1C1C 0%,#6B0F0F 100%);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px;">
-</div><div class="al ar" id="ro-alert"><div style="font-size:18px;flex-shrink:0;">&#128680;</div><div><div class="at">Resultado operacional cr&#237;tico</div><div class="ad" id="ro-txt"></div></div></div><div class="al" style="background:#F3F0FA;border-left:4px solid #7030A0;cursor:pointer;" onclick="go('stock',document.querySelectorAll('.tab')[5])"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div style="flex:1"><div class="at" style="color:#4A2E6B;">Gesti&#243;n de Inventario &#8594;</div><div class="ad">Sin venta, estad&#237;a cr&#237;tica y productos urgentes de liquidar. Ver detalle completo.</div></div></div><div class="al aa"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div><div class="at" id="t3-txt"></div><div class="ad">Vacuno Importado concentra el mayor riesgo.</div></div></div><div class="al ag"><div style="font-size:18px;flex-shrink:0;">&#9989;</div><div><div class="at" id="mg-txt"></div><div class="ad">Carolina Aracena y Anibal Marin lideran el margen.</div></div></div></div><div><div class="sec">Facturacion por vendedor</div><div class="card"><div style="position:relative;height:230px"><canvas id="c1"></canvas></div></div></div></div></div>
+</div><div class="al ar" id="ro-alert"><div style="font-size:18px;flex-shrink:0;">&#128680;</div><div><div class="at">Resultado operacional cr&#237;tico</div><div class="ad" id="ro-txt"></div></div></div><div class="al" style="background:#F3F0FA;border-left:4px solid #7030A0;cursor:pointer;" onclick="go('stock',document.querySelectorAll('.tab')[5])"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div style="flex:1"><div class="at" style="color:#4A2E6B;">Gesti&#243;n de Inventario &#8594;</div><div class="ad">Sin venta, estad&#237;a cr&#237;tica y productos urgentes de liquidar. Ver detalle completo.</div></div></div><div class="al aa"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div><div class="at" id="t3-txt"></div><div class="ad">Vacuno Importado concentra el mayor riesgo.</div></div></div><div class="al ag"><div style="font-size:18px;flex-shrink:0;">&#9989;</div><div><div class="at" id="mg-txt"></div><div class="ad">Carolina Aracena y Anibal Marin lideran el margen.</div></div></div></div><div><div class="sec">Facturacion por vendedor</div><div class="card" style="padding:12px 14px"><div id="vend-bars"></div><div style="display:none"><canvas id="c1"></canvas></div></div></div></div></div>
 <!-- TOP 10 CLIENTES Y PRODUCTOS -->
 <div class="g2" style="margin-top:14px;">
   <div>
@@ -4727,6 +4727,16 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
     }
   })();
 
+    // Facturacion por vendedor (barras)
+  (function(){ var el=document.getElementById('vend-bars'); if(!el) return;
+    var L=D.vendedores.slice().sort(function(a,b){return b.fact-a.fact;}), tot=L.reduce(function(s,v){return s+v.fact;},0)||1, mx=L[0]?L[0].fact:1;
+    el.innerHTML=L.map(function(v){ var p=v.fact/tot*100;
+      return '<div style="display:grid;grid-template-columns:130px 1fr 92px;gap:10px;align-items:center;padding:5px 0">'
+        +'<div style="font-size:11.5px;font-weight:700;color:#241F1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+v.color+';margin-right:6px"></span>'+v.nombre+'</div>'
+        +'<div style="height:14px;background:#F1EDE8;border-radius:7px;overflow:hidden"><div style="height:100%;width:'+(v.fact/mx*100)+'%;background:'+v.color+';border-radius:7px"></div></div>'
+        +'<div style="text-align:right;font-size:11.5px;white-space:nowrap"><b>$'+Number(v.fact).toLocaleString('es-CL',{maximumFractionDigits:1})+'M</b> <span style="color:#888">'+Math.round(p)+'%</span></div></div>'; }).join('')
+      +'<div style="display:flex;justify-content:space-between;border-top:1px solid #EEE;margin-top:6px;padding-top:7px;font-size:11.5px"><span style="color:#666">Total sucursal</span><b>$'+Number(tot).toLocaleString('es-CL',{maximumFractionDigits:0})+'M</b></div>';
+  })();
     // Chart c1 (donut facturacion - inicio)
   new Chart(document.getElementById('c1'),{
     type:'doughnut',
@@ -7766,11 +7776,11 @@ function renderAccesos(){
 <style>
 #toro{position:fixed;bottom:14px;right:-260px;z-index:9999;pointer-events:none;display:flex;align-items:flex-end;gap:6px;transition:right 1.5s linear}
 #toro.in{right:22px}#toro.fast{transition:right .9s linear}
-#toro .tb{pointer-events:auto;max-width:300px;background:#fff;color:#241F1F;border:2px solid #9C1C1C;border-radius:14px;padding:9px 12px;font:600 12px/1.4 Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18);position:relative;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;margin-bottom:40px}
+#toro .tb{pointer-events:auto;max-width:300px;background:#fff;color:#241F1F;border:2px solid #9C1C1C;border-radius:14px;padding:9px 12px;font:600 12px/1.4 Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18);position:relative;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;margin-bottom:52px}
 #toro .tb:after{content:'';position:absolute;right:-9px;bottom:14px;border:8px solid transparent;border-left-color:#9C1C1C}
 #toro .tb b{color:#9C1C1C}#toro.talk .tb{opacity:1;transform:none}
 #toro .tb .tx{position:absolute;top:2px;right:7px;cursor:pointer;color:#999;font-size:13px;font-weight:700}
-#toro svg{width:118px;height:86px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18))}
+#toro svg{width:158px;height:101px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18))}
 #toro.walk svg{animation:toroBob .32s ease-in-out infinite alternate}
 #toro.walk .tl1,#toro.walk .tl4{animation:toroLeg .32s ease-in-out infinite alternate}
 #toro.walk .tl2,#toro.walk .tl3{animation:toroLeg .32s ease-in-out infinite alternate-reverse}
@@ -7785,19 +7795,38 @@ function renderAccesos(){
 .reac-b small{font-weight:800;opacity:.85;margin-left:3px}
 </style>
 <div id="toro" aria-hidden="true"><div class="tb"><span class="tx" onclick="toroBye()">&#215;</span><div id="toro-msg"></div></div>
-<svg viewBox="0 0 120 86"><!-- toro FT (ilustracion propia) -->
- <path class="tcola" d="M98 34 q12 4 10 22" stroke="#4A2214" stroke-width="3" fill="none" stroke-linecap="round"/>
- <rect class="tl3" x="80" y="50" width="8" height="26" rx="3" fill="#4A2214"/><rect class="tl4" x="40" y="50" width="8" height="26" rx="3" fill="#4A2214"/>
- <ellipse cx="68" cy="42" rx="34" ry="20" fill="#6B3420"/>
- <rect class="tl1" x="88" y="50" width="9" height="28" rx="3" fill="#5B2A1A"/><rect class="tl2" x="48" y="50" width="9" height="28" rx="3" fill="#5B2A1A"/>
- <rect x="47" y="74" width="11" height="5" rx="2" fill="#241F1F"/><rect x="87" y="75" width="11" height="5" rx="2" fill="#241F1F" opacity=".9"/>
- <path d="M34 38 q6 14 18 10 l-2 -10z" fill="#9C1C1C"/><circle cx="42" cy="47" r="2" fill="#F5D547"/>
- <path d="M30 18 q-12 -10 -20 -4 q8 0 14 8z" fill="#F3E6C8"/><path d="M44 16 q10 -12 20 -6 q-9 0 -14 8z" fill="#F3E6C8"/>
- <ellipse cx="36" cy="32" rx="17" ry="15" fill="#6B3420"/>
- <ellipse cx="22" cy="26" rx="6" ry="3.5" fill="#5B2A1A" transform="rotate(-25 22 26)"/>
- <ellipse cx="28" cy="40" rx="11" ry="8" fill="#E8B79A"/><circle cx="24" cy="40" r="1.6" fill="#5B2A1A"/><circle cx="31" cy="40" r="1.6" fill="#5B2A1A"/>
- <circle cx="32" cy="28" r="3" fill="#fff"/><circle cx="31.4" cy="28.4" r="1.7" fill="#241F1F"/>
- <path d="M28 23 l7 -1" stroke="#3A1A10" stroke-width="1.6" stroke-linecap="round"/>
+<svg viewBox="-6 0 206 128"><!-- toro FT, ilustracion propia en perfil -->
+ <defs>
+  <linearGradient id="tgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A3322"/><stop offset=".55" stop-color="#3A2016"/><stop offset="1" stop-color="#22130C"/></linearGradient>
+  <linearGradient id="tgH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4E2C1D"/><stop offset="1" stop-color="#2A1710"/></linearGradient>
+  <linearGradient id="tgC" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C9B48E"/><stop offset=".7" stop-color="#F1E8D2"/><stop offset="1" stop-color="#3B3026"/></linearGradient>
+  <radialGradient id="tgS" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="112" cy="122" rx="74" ry="5" fill="url(#tgS)"/>
+ <g class="tcola"><path d="M178 52 C190 62 189 82 187 100" stroke="#2A1710" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="187" cy="104" rx="3.4" ry="7" fill="#1A0E08"/></g>
+ <g class="tl3"><path d="M150 84 L151 116 L158 116 L159 84 Z" fill="#24130C"/><rect x="149.5" y="115" width="9.5" height="5" rx="1.5" fill="#0E0805"/></g>
+ <g class="tl4"><path d="M74 84 L74 116 L81 116 L82 84 Z" fill="#24130C"/><rect x="73" y="115" width="9.5" height="5" rx="1.5" fill="#0E0805"/></g>
+ <path d="M58 50 C70 28 102 26 126 33 C150 38 171 40 179 53 C187 66 183 84 172 89 C150 95 110 95 84 91 C68 88 56 79 54 66 Z" fill="url(#tgB)"/>
+ <path d="M70 40 C88 30 110 30 126 34" stroke="#7A4A32" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>
+ <path d="M150 52 C160 58 162 70 158 80" stroke="#1A0E08" stroke-width="2" fill="none" opacity=".35"/>
+ <g class="tl1"><path d="M60 72 C56 88 62 96 65 102 L65 116 L73 116 L73 100 C75 92 78 85 80 78 Z" fill="#3A2016"/><rect x="64" y="115" width="10" height="5" rx="1.5" fill="#0E0805"/></g>
+ <g class="tl2"><path d="M148 66 C144 84 149 95 153 101 L155 116 L163 116 L162 97 C167 86 171 77 169 68 Z" fill="#3A2016"/><rect x="154" y="115" width="10" height="5" rx="1.5" fill="#0E0805"/></g>
+ <path d="M64 46 C54 36 44 34 35 39 L31 62 C40 74 52 79 63 80 Z" fill="url(#tgH)"/>
+ <path d="M37 69 C43 84 55 89 64 85 L61 76 Z" fill="#2E1911"/>
+<g transform="translate(40 52) scale(1.3) translate(-40 -52)">
+ <path d="M39 40 C44 29 41 21 32 17 C37 25 38 33 36 41 Z" fill="#9C8A6A"/>
+ <path d="M34 41 C38 28 30 17 16 15 C25 21 29 30 28 41 Z" fill="url(#tgC)"/>
+ <path d="M37 37 C31 33 21 35 17 43 C13 51 9 61 10 69 C11 76 16 80 22 79 C29 78 33 72 35 65 C39 57 43 46 37 37 Z" fill="url(#tgH)"/>
+ <path d="M36 44 C43 39 50 41 53 46 C47 49 41 49 36 46 Z" fill="#4A2A1C"/>
+ <rect x="45" y="46" width="6" height="7" rx="1.5" fill="#C8262C"/><text x="48" y="51.6" font-size="3.6" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">FT</text>
+ <path d="M10 64 C9 72 13 79 21 79 C24 79 26 77 26 74 C22 70 15 66 10 64 Z" fill="#5E463D"/>
+ <ellipse cx="13.5" cy="71.5" rx="1.7" ry="1.2" fill="#140B07" transform="rotate(-30 13.5 71.5)"/>
+ <path d="M14 77 C17 78.5 20 78.5 22 77.6" stroke="#2A1710" stroke-width=".9" fill="none"/>
+ <ellipse cx="27.5" cy="50" rx="3.3" ry="2.4" fill="#EFE6DC" transform="rotate(-12 27.5 50)"/>
+ <circle cx="26.9" cy="50.2" r="1.9" fill="#1A0E08"/><circle cx="26.3" cy="49.5" r=".6" fill="#fff"/>
+ <path d="M23.6 47.6 C26 46.2 29 46.3 31.2 47.8" stroke="#1A0E08" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+ <path d="M22 41 C25 39 30 39 33 41" stroke="#6B3E2A" stroke-width="1.2" fill="none" opacity=".6" stroke-linecap="round"/>
+</g>
 </svg></div>
 <script>
 var toroT=null;
