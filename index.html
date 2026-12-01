@@ -130,7 +130,7 @@ tr:hover td{background:#fafafa;}
 .prod-row{display:none;background:#EFF4FF;}.prod-row.on{display:table-row;}
 .gauge-panel{background:#1F2937;border-radius:12px;padding:14px;margin-bottom:12px;}
 .gauge-title{color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;}
-.gauge-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.gauge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;}
 .vend-grid{display:grid;grid-template-columns:1fr 400px;gap:16px;align-items:start;margin-bottom:14px;}
 @media(max-width:900px){.vend-grid{grid-template-columns:1fr 320px;}}
 @media(max-width:768px){.vend-grid{grid-template-columns:1fr;}}
@@ -498,7 +498,9 @@ td.cm-c.cur.n{background:#FFCDD2;color:#C62828}td.cm-c.cur.y{background:#2E7D32}
     el.innerHTML='<div style="background:linear-gradient(135deg,#241F1F,#8C1717);border-radius:10px;padding:10px 16px;color:#fff;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;text-align:center">'
       +'<span style="font-size:15px;font-weight:800">&#127937; Cierre '+mes+'</span>'
       +'<span style="font-size:11px;opacity:.9">Facturaci&oacute;n <b>'+n(K.avance_f,1)+'%</b> &middot; Margen <b>'+n(K.avance_m,1)+'%</b> &middot; Kilos <b>'+n(K.avance_k,1)+'%</b> de la meta</span>'
-      +'<span style="font-size:10.5px;opacity:.8">Gracias equipo. Desde el martes 1 de diciembre, 17:00 h, el panel se actualiza con la venta de Diciembre.</span></div>';
+      +'<span style="font-size:10.5px;opacity:.8">Gracias equipo. Desde el martes 1 de diciembre, 17:00 h, el panel se actualiza con la venta de Diciembre.</span>'
+      +((typeof currentUserEmail!=='undefined'&&currentUserEmail)?'<div class="reac-row"><span style="font-size:10.5px;opacity:.85;align-self:center">¿Cómo partimos diciembre?</span><span id="reac-row" style="display:contents">'+(typeof reacHtml==='function'?reacHtml():'')+'</span></div>':'')+'</div>';
+    try{ if(typeof reacInit==='function'&&typeof currentUserEmail!=='undefined'&&currentUserEmail) reacInit(); }catch(e){}
     el.style.display='block';
   }
   window.cierreMesRender=go;
@@ -1226,6 +1228,7 @@ function saveCreditos(){
 var filtVend="";
 
 function go(n,el){
+  try{ if(typeof toroTab==='function'&&typeof currentUserEmail!=='undefined'&&currentUserEmail) toroTab(n); }catch(e){}
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
   document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});
   document.getElementById('page-'+n).classList.add('on');
@@ -6246,46 +6249,74 @@ function exData(){
   return {K:K,f:f,H:H,HK:HK,mesAnt:mesAnt,cats:cats,mix:mix,tasa:tasa,nCli:nCli,nCliO:nCliO,perd:perd,rec:rec,vend:vend,PN:PN,
     rit:sd&&ad&&tA?((tS/sd)/(tA/ad)-1)*100:null,sd:sd,ad:ad,pk:K.kg?K.fact*1e6/K.kg:0,o_pk:HK.kg?HK.fact*1e6/HK.kg:0};
 }
+function exP(x){var a=Math.abs(x);return exS(x,a<1?1:0)+'%';}
 function exCards(X){
-  var K=X.K,HK=X.HK,ma=X.mesAnt.toLowerCase(),dr=K.dias_restantes,C=[];
+  var K=X.K,HK=X.HK,ma=X.mesAnt.toLowerCase(),dr=K.dias_restantes,cerr=!dr,C=[];
+  var mesAct=(['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'])[+String(K.fecha).slice(3,5)-1]||'el mes';
   var row=function(l,v,c){return '<div class="ex-dr"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b></div>';};
-  var G='#2E7D32',R='#C62828';
+  var G='#2E7D32',R='#C62828',nm=function(n){return String(n).split(' ')[0];};
+  var pf=K.proy_f,pm=K.proy_m,pk=K.proy_k;
+  var lblF=cerr?'Cierre':'Proyección al cierre';
   // 1 venta
-  var pf=K.proy_f,okF=pf>=K.meta_fact;
-  C.push({t:okF?'g':'r',ic:'💵',h:(K.avance_f>=100?'Meta de venta cumplida':'Venta al '+exN(K.avance_f,0)+'% de la meta')+(dr?' a '+dr+' día'+(dr>1?'s':'')+' del cierre':''),
-    s:'Cerramos en ~$'+exN(pf)+' MM ('+exN(pf/K.meta_fact*100,0)+'% de meta, '+exS((pf/HK.fact-1)*100,0)+'% vs '+ma+')',
-    d:row('Acumulado','$'+exN(K.fact)+' MM')+row('Meta','$'+exN(K.meta_fact)+' MM')+row('Proyección cierre','$'+exN(pf)+' MM',okF?G:R)+row(X.mesAnt+' cerrado','$'+exN(HK.fact,1)+' MM')+(X.rit!=null?row('Ritmo últimos '+X.sd+' días',exS(X.rit,0)+'% vs días previos',X.rit>=0?G:R):'')});
+  var okF=pf>=K.meta_fact, dF=HK.fact?(pf/HK.fact-1)*100:null;
+  C.push({t:okF?'g':'r',ic:'💵',
+    h:cerr?(okF?'Cumplimos la meta de venta: '+exN(pf/K.meta_fact*100,1)+'%':'Venta al '+exN(pf/K.meta_fact*100,1)+'% de la meta')
+          :(okF?'Vamos a cumplir la meta de venta ('+exN(pf/K.meta_fact*100,0)+'% proyectado)':'La venta proyecta '+exN(pf/K.meta_fact*100,0)+'% de la meta'),
+    s:(cerr?'Facturamos ':'Proyectamos cerrar en ')+'$'+exN(pf)+' MM, '+exS(pf-K.meta_fact)+' MM '+(pf>=K.meta_fact?'sobre':'bajo')+' la meta'+(dF!=null?' y '+exP(dF)+' vs '+ma:''),
+    d:row(cerr?'Facturación del mes':'Acumulado','$'+exN(K.fact)+' MM')+row('Meta','$'+exN(K.meta_fact)+' MM')+(cerr?'':row(lblF,'$'+exN(pf)+' MM',okF?G:R))+row(X.mesAnt,'$'+exN(HK.fact,1)+' MM')
+      +(X.rit!=null&&!cerr?row('Ritmo últimos '+X.sd+' días',exP(X.rit)+' de venta diaria vs los '+X.ad+' días previos',X.rit>=0?G:R):'')});
   // 2 margen
-  var dm=HK.margen_pct!=null?K.margen_pct-HK.margen_pct:0;
-  var vi=X.cats.filter(function(c){return c.cat==='VACUNO IMPORTADO';})[0];
-  C.push({t:dm>=0?'g':'r',ic:'💰',h:'Margen '+exN(K.margen_pct,1)+'%: '+exS(K.margen_pct-K.meta_mg_pct,1)+' pts sobre meta'+(dm<0?', pero '+exS(dm,1)+' vs '+ma:''),
-    s:dm<0?'La mitad es mix ('+exS(X.mix,1)+' pts) y la mitad precio/costo ('+exS(X.tasa,1)+' pts)':'Sube por mix ('+exS(X.mix,1)+') y precio/costo ('+exS(X.tasa,1)+')',
-    d:row('Margen $','$'+exN(K.margen)+' MM → proy. $'+exN(K.proy_m)+' MM')+row('Efecto mix',exS(X.mix,1)+' pts',X.mix>=0?G:R)+row('Efecto precio/costo',exS(X.tasa,1)+' pts',X.tasa>=0?G:R)
-      +(vi?row('Vacuno importado','mix '+exN(vi.pct,0)+'% (antes '+exN(vi.o_pct,0)+'%) · margen '+exN(vi.mg,1)+'% ('+exS(vi.d_mg,1)+' pts)',vi.d_mg>=0?G:R):'')+row('Resultado operacional','$'+exN(K.ro,1)+' MM ('+exN(K.avance_ro,0)+'% meta) → proy. $'+exN(K.proy_ro,1)+' MM',K.avance_ro>=100?G:R)});
+  var dm=HK.margen_pct!=null?K.margen_pct-HK.margen_pct:0, avgO=HK.margen_pct||0;
+  var Cs=X.cats.filter(function(c){return c.o_fact>5;});
+  var mixD=Cs.slice().sort(function(a,b){return (a.pct-a.o_pct)*(a.o_mg-avgO)-(b.pct-b.o_pct)*(b.o_mg-avgO);})[0];
+  var tasD=Cs.slice().sort(function(a,b){return a.pct*(a.mg-a.o_mg)-b.pct*(b.mg-b.o_mg);})[0];
+  var dMM=HK.margen?pm-HK.margen:null;
+  var porq=[];
+  var mixL=Cs.map(function(c){return {c:c,v:(c.pct-c.o_pct)/100*(c.o_mg-avgO)};}).filter(function(o){return X.mix<0?o.v<-0.1:o.v>0.1;}).sort(function(a,b){return X.mix<0?a.v-b.v:b.v-a.v;}).slice(0,2);
+  if(Math.abs(X.mix)>=0.3&&mixL.length) porq.push('mix '+exS(X.mix,1)+' pts por '+mixL.map(function(o){return (o.c.pct>o.c.o_pct?'más ':'menos ')+exCat(o.c.cat).toLowerCase()+' ('+exN(o.c.o_mg,0)+'% mg)';}).join(' y '));
+  if(Math.abs(X.tasa)>=0.3&&tasD) porq.push('precio/costo '+exS(X.tasa,1)+' pts ('+(X.tasa<0?'cae el margen de ':'mejora ')+exCat(tasD.cat).toLowerCase()+')');
+  C.push({t:K.margen_pct>=K.meta_mg_pct?(dm>=0?'g':'n'):'r',ic:'💰',
+    h:'Margen '+exN(K.margen_pct,1)+'%: '+exS(K.margen_pct-K.meta_mg_pct,1)+' pts vs la meta ('+exN(K.meta_mg_pct,1)+'%)'+(HK.margen_pct!=null?' y '+exS(dm,1)+' pts vs '+ma:''),
+    s:'Margen bruto $'+exN(pm)+' MM'+(dMM!=null?', '+exS(dMM)+' MM vs '+ma:'')+(porq.length?'. Por qué: '+porq.join('; '):''),
+    d:row('Margen bruto $','$'+exN(pm)+' MM (meta $'+exN(K.meta_mg)+' MM)',pm>=K.meta_mg?G:R)+row(X.mesAnt,'$'+exN(HK.margen,1)+' MM · '+exN(avgO,1)+'%')
+      +row('Efecto mix (cambio de participación)',exS(X.mix,1)+' pts',X.mix>=0?G:R)+row('Efecto precio/costo (margen dentro de cada categoría)',exS(X.tasa,1)+' pts',X.tasa>=0?G:R)
+      +row('Resultado operacional','$'+exN(K.proy_ro,1)+' MM ('+exN(K.proy_ro/K.meta_ro*100,0)+'% de la meta)',K.proy_ro>=K.meta_ro?G:R)});
   // 3 categorias
-  var Cs=X.cats.filter(function(c){return c.o_fact>5;}),dd=function(c){return c.proy-c.o_fact;};
-  var up=Cs.slice().sort(function(a,b){return dd(b)-dd(a);})[0],dn=Cs.slice().sort(function(a,b){return dd(a)-dd(b);})[0];
-  if(up&&dn)C.push({t:'n',ic:'🥩',h:exCat(up.cat)+' '+exS(up.d_fact,0)+'% · '+exCat(dn.cat)+' '+exS(dn.d_fact,0)+'%',
-    s:'Proyección vs '+ma+': '+exS(dd(up),0)+' MM y '+exS(dd(dn),0)+' MM',
-    d:Cs.slice().sort(function(a,b){return dd(b)-dd(a);}).map(function(c){return row(exCat(c.cat),exS(dd(c),0)+' MM ('+exS(c.d_fact,0)+'%) · mg '+exN(c.mg,1)+'%',dd(c)>=0?G:R);}).join('')});
+  var dd=function(c){return c.proy-c.o_fact;};
+  var srt=Cs.slice().sort(function(a,b){return dd(b)-dd(a);}),up=srt[0],dn=srt[srt.length-1];
+  if(up&&dn&&up!==dn)C.push({t:'n',ic:'🥩',
+    h:exCat(up.cat)+' '+(dd(up)>=0?'sube':'baja')+' $'+exN(Math.abs(dd(up)))+' MM y '+exCat(dn.cat)+' '+(dd(dn)>=0?'sube':'baja')+' $'+exN(Math.abs(dd(dn)))+' MM vs '+ma,
+    s:exCat(up.cat)+' pasa a '+exN(up.pct,0)+'% de la venta (antes '+exN(up.o_pct,0)+'%) con margen '+exN(up.mg,1)+'%; '+exCat(dn.cat)+' deja '+exN(dn.o_pct-dn.pct,0)+' pts del mix con margen '+exN(dn.mg,1)+'%',
+    d:srt.map(function(c){return row(exCat(c.cat),'$'+exN(c.proy,0)+' MM · '+exS(dd(c),0)+' MM ('+exP(c.d_fact)+') · mg '+exN(c.mg,1)+'%',dd(c)>=0?G:R);}).join('')});
   // 4 kilos
-  var okK=K.proy_k>=K.meta_k;
-  C.push({t:okK?'g':'r',ic:'⚖️',h:'Kilos al '+exN(K.proy_k/K.meta_k*100,0)+'% de la meta al cierre',
-    s:(okK?'':'Faltarían ~'+exN(K.meta_k-K.proy_k)+' kg · ')+'precio promedio '+exS((X.pk/X.o_pk-1)*100,1)+'% vs '+ma,
-    d:row('Acumulado',exN(K.kg)+' kg')+row('Proyección',exN(K.proy_k)+' kg',okK?G:R)+row('Meta',exN(K.meta_k)+' kg')+row('Precio promedio','$'+exN(X.pk)+'/kg (antes $'+exN(X.o_pk)+')')
-      +(X.PN.oct||X.PN.nov?row('Posta negra Brasil','proy. '+exN(X.PN.nov*X.f)+' kg vs '+exN(X.PN.oct)+' kg en '+ma,X.PN.nov*X.f>=X.PN.oct?G:R):'')});
+  var okK=pk>=K.meta_k, dK=HK.kg?(pk/HK.kg-1)*100:null, dP=X.o_pk?(X.pk/X.o_pk-1)*100:null;
+  C.push({t:okK?'g':'r',ic:'⚖️',
+    h:cerr?('Kilos al '+exN(pk/K.meta_k*100,1)+'% de la meta: '+(okK?'cumplida':'faltaron '+exN(K.meta_k-pk)+' kg'))
+          :('Kilos proyectan '+exN(pk/K.meta_k*100,0)+'% de la meta'+(okK?'':' (faltarían '+exN(K.meta_k-pk)+' kg)')),
+    s:(dK!=null?exN(pk)+' kg, '+exP(dK)+' vs '+ma:exN(pk)+' kg')+(dP!=null?'; el $/kg promedio sube '+exP(dP)+' ($'+exN(X.pk)+'/kg): crecemos más en pesos que en volumen':''),
+    d:row(cerr?'Kilos del mes':'Acumulado',exN(K.kg)+' kg')+(cerr?'':row('Proyección',exN(pk)+' kg',okK?G:R))+row('Meta',exN(K.meta_k)+' kg')+row(X.mesAnt,exN(HK.kg)+' kg')
+      +row('Precio promedio','$'+exN(X.pk)+'/kg ('+X.mesAnt+' $'+exN(X.o_pk)+')')
+      +(X.PN.oct||X.PN.nov?row('Posta negra Brasil',exN(X.PN.nov*X.f)+' kg vs '+exN(X.PN.oct)+' kg en '+ma,X.PN.nov*X.f>=X.PN.oct?G:R):'')});
   // 5 cartera
-  var pf_=X.perd.reduce(function(a,c){return a+c.fact_ant;},0),byV={};X.perd.forEach(function(c){var v=String(c.vend||'—').split(' ')[0];byV[v]=byV[v]||{n:0,f:0};byV[v].n++;byV[v].f+=c.fact_ant;});
-  C.push({t:X.perd.length?'r':'g',ic:'📞',h:X.perd.length+' clientes de '+ma+' aún sin compra',
-    s:'$'+exN(pf_,1)+' MM en riesgo · '+X.nCli+' clientes activos (antes '+X.nCliO+') · '+X.rec+' recuperados',
-    d:Object.keys(byV).sort(function(a,b){return byV[b].f-byV[a].f;}).map(function(v){return row(v,byV[v].n+' clientes · $'+exN(byV[v].f,1)+' MM');}).join('')
-      +'<div class="ex-sub">Mayores: '+repE(X.perd.slice(0,4).map(function(c){return c.cli+' ($'+exN(c.fact_ant,1)+')';}).join(' · '))+'</div>'});
-  // 6 equipo + stock
-  var bajo=X.vend.filter(function(v){return v.obj&&v.mg<v.obj;}),S=D.stats||{};
-  C.push({t:bajo.length?'r':'g',ic:'👥',h:bajo.length+' de '+X.vend.filter(function(v){return v.obj;}).length+' vendedores bajo su margen objetivo',
-    s:'Stock crítico '+exN(S.pct_rojo,1)+'% ('+exN(S.kg_rojo)+' kg)',
-    d:X.vend.slice().sort(function(a,b){return b.proy-a.proy;}).map(function(v){return row(v.n.split(' ')[0],'proy. $'+exN(v.proy,0)+' MM ('+exS(v.d,0)+'%) · mg '+exN(v.mg,1)+'%'+(v.obj?' / '+exN(v.obj,0)+'%':''),v.obj&&v.mg<v.obj?R:G);}).join('')
-      +row('Stock libre',exN(S.total_kg)+' kg · '+exN(S.cajas_criticas)+' cajas críticas')});
+  var pf_=X.perd.reduce(function(a,c){return a+c.fact_ant;},0),byV={};X.perd.forEach(function(c){var v=nm(c.vend||'—');byV[v]=byV[v]||{n:0,f:0};byV[v].n++;byV[v].f+=c.fact_ant;});
+  C.push({t:X.perd.length?'r':'g',ic:'📞',
+    h:X.perd.length+' clientes que compraron en '+ma+(cerr?' no compraron en '+mesAct:' aún no compran este mes'),
+    s:'En '+ma+' sumaron $'+exN(pf_,1)+' MM. Clientes con compra: '+X.nCli+' ('+ma+' '+X.nCliO+') · '+X.rec+' recuperados',
+    d:Object.keys(byV).sort(function(a,b){return byV[b].f-byV[a].f;}).map(function(v){return row(v,byV[v].n+' clientes · $'+exN(byV[v].f,1)+' MM en '+ma);}).join('')
+      +'<div class="ex-sub">Los de mayor venta: '+repE(X.perd.slice(0,4).map(function(c){return c.cli+' ($'+exN(c.fact_ant,1)+' MM)';}).join(' · '))+'</div>'});
+  // 6 equipo
+  var conObj=X.vend.filter(function(v){return v.obj;}),bajo=conObj.filter(function(v){return v.mg<v.obj;}).sort(function(a,b){return (a.mg-a.obj)-(b.mg-b.obj);});
+  var V=X.vend.slice().sort(function(a,b){return b.d-a.d;});
+  C.push({t:bajo.length?'r':'g',ic:'👥',
+    h:bajo.length?(bajo.length+' de '+conObj.length+' vendedores no llegan a su margen objetivo'):'Todos los vendedores sobre su margen objetivo',
+    s:bajo.length?bajo.map(function(v){return nm(v.n)+' '+exN(v.mg,1)+'% (obj. '+exN(v.obj,0)+'%)';}).join(' · '):('Mayor alza vs '+ma+': '+nm(V[0].n)+' '+exP(V[0].d)),
+    d:X.vend.slice().sort(function(a,b){return b.proy-a.proy;}).map(function(v){return row(nm(v.n),'$'+exN(v.proy,0)+' MM ('+exP(v.d)+' vs '+ma.slice(0,3)+') · mg '+exN(v.mg,1)+'%'+(v.obj?' / obj. '+exN(v.obj,0)+'%':''),v.obj&&v.mg<v.obj?R:G);}).join('')});
+  // 7 inventario
+  var S=D.stats||{};
+  if(S.total_kg) C.push({t:S.pct_rojo>8?'r':'n',ic:'📦',
+    h:'Inventario: '+exN(S.total_kg/1000,1)+' t libres, '+exN(S.pct_rojo,1)+'% en estadía crítica',
+    s:exN(S.kg_rojo)+' kg y '+exN(S.cajas_criticas)+' cajas a gestionar · '+exN(S.pct_amarillo,1)+'% en alerta',
+    d:row('OK',exN(S.kg_verde)+' kg ('+exN(S.pct_verde,1)+'%)',G)+row('Alerta',exN(S.kg_amarillo)+' kg ('+exN(S.pct_amarillo,1)+'%)','#B26A00')+row('Crítico',exN(S.kg_rojo)+' kg ('+exN(S.pct_rojo,1)+'%)',R)+row('Cajas urgentes',exN(S.cajas_urgente))});
   return C;
 }
 var EX_CSS='<style>.ex-w{background:linear-gradient(180deg,#0F2A44,#1F4E79);border-radius:16px;padding:16px;margin:12px 0;color:#fff;box-shadow:0 8px 24px rgba(15,42,68,.25)}'
@@ -6310,16 +6341,16 @@ function renderExecIns(){
   var X=exData(),K=X.K,HK=X.HK,ma=X.mesAnt.toLowerCase(),Cd=exCards(X);
   var tile=function(l,v,p,sub,vs){var c=p>=100?'#66BB6A':p>=90?'#FFCA28':'#EF5350';
     return '<div class="ex-kc"><div class="ex-kl">'+l+'</div><div class="ex-kv">'+v+'</div><div class="ex-kb"><i style="width:'+Math.min(p,100)+'%;background:'+c+'"></i></div>'
-      +'<div class="ex-ks">'+sub+(vs!=null?'<span class="ex-chip" style="background:'+(vs>=0?'#2E7D32':'#C62828')+'">'+exS(vs,0)+'% vs '+ma.slice(0,3)+'</span>':'')+'</div></div>';};
-  var h=EX_CSS+'<div class="ex-w"><div class="ex-hd"><div><div class="ex-t">&#128188; Resumen de la zona para gerencia</div><div class="ex-st">Solo tú &middot; día '+K.dias_trabajados+' de '+K.dias_totales+' ('+repE(K.fecha)+') &middot; toca cada punto para ver el detalle</div></div>'
+      +'<div class="ex-ks">'+sub+(vs!=null?'<span class="ex-chip" style="background:'+(vs>=0?'#2E7D32':'#C62828')+'">'+exP(vs)+' vs '+ma.slice(0,3)+'</span>':'')+'</div></div>';};
+  var h=EX_CSS+'<div class="ex-w"><div class="ex-hd"><div><div class="ex-t">&#128188; Resumen ejecutivo</div><div class="ex-st">Solo tú &middot; '+(K.dias_restantes?'día '+K.dias_trabajados+' de '+K.dias_totales+' ('+repE(K.fecha)+') &middot; cifras proyectadas al cierre':'mes cerrado ('+K.dias_totales+' días hábiles) &middot; cifras reales')+' &middot; toca cada punto para ver el detalle</div></div>'
     +'<button class="ex-cp" onclick="exCopy()">&#128203; Copiar resumen</button></div><div class="ex-k">'
-    +tile('Facturación','$'+exN(K.proy_f)+' MM',K.proy_f/K.meta_fact*100,exN(K.proy_f/K.meta_fact*100,0)+'% meta al cierre',HK.fact?(K.proy_f/HK.fact-1)*100:null)
-    +tile('Margen bruto','$'+exN(K.proy_m)+' MM',K.proy_m/K.meta_mg*100,exN(K.margen_pct,1)+'% · '+exN(K.proy_m/K.meta_mg*100,0)+'% meta',HK.margen?(K.proy_m/HK.margen-1)*100:null)
-    +tile('Resultado op.','$'+exN(K.proy_ro,1)+' MM',K.proy_ro/K.meta_ro*100,exN(K.proy_ro/K.meta_ro*100,0)+'% meta al cierre',null)
-    +tile('Kilos',exN(K.proy_k/1000,1)+' t',K.proy_k/K.meta_k*100,exN(K.proy_k/K.meta_k*100,0)+'% meta al cierre',HK.kg?(K.proy_k/HK.kg-1)*100:null)
+    +tile('Facturación','$'+exN(K.proy_f)+' MM',K.proy_f/K.meta_fact*100,exN(K.proy_f/K.meta_fact*100,1)+'% de la meta',HK.fact?(K.proy_f/HK.fact-1)*100:null)
+    +tile('Margen bruto','$'+exN(K.proy_m)+' MM',K.proy_m/K.meta_mg*100,exN(K.margen_pct,1)+'% · '+exN(K.proy_m/K.meta_mg*100,1)+'% de la meta',HK.margen?(K.proy_m/HK.margen-1)*100:null)
+    +tile('Resultado op.','$'+exN(K.proy_ro,1)+' MM',K.proy_ro/K.meta_ro*100,exN(K.proy_ro/K.meta_ro*100,1)+'% de la meta',null)
+    +tile('Kilos',exN(K.proy_k/1000,1)+' t',K.proy_k/K.meta_k*100,exN(K.proy_k/K.meta_k*100,1)+'% de la meta',HK.kg?(K.proy_k/HK.kg-1)*100:null)
     +'</div><div class="ex-cards">';
-  Cd.forEach(function(c){h+='<div class="ex-c '+c.t+'" onclick="this.classList.toggle(\'on\')"><div class="ex-ch"><span class="ex-ic">'+c.ic+'</span><div><div class="ex-h">'+repE(c.h)+'</div><div class="ex-s">'+repE(c.s)+'</div></div><span class="ex-ar">&#9654;</span></div><div class="ex-d">'+c.d+'</div></div>';});
-  h+='</div><details class="ex-cat"><summary>&#128202; Categorías: proyección al cierre vs '+repE(ma)+'</summary>';
+  Cd.forEach(function(c,ci){h+='<div class="ex-c '+c.t+'"'+(ci===Cd.length-1&&Cd.length%2?' style="grid-column:1/-1"':'')+' onclick="this.classList.toggle(\'on\')"><div class="ex-ch"><span class="ex-ic">'+c.ic+'</span><div><div class="ex-h">'+repE(c.h)+'</div><div class="ex-s">'+repE(c.s)+'</div></div><span class="ex-ar">&#9654;</span></div><div class="ex-d">'+c.d+'</div></div>';});
+  h+='</div><details class="ex-cat"><summary>&#128202; Categorías: '+(K.dias_restantes?'proyección al cierre':'cierre')+' vs '+repE(ma)+'</summary>';
   var mx=Math.max.apply(null,X.cats.map(function(c){return Math.max(c.proy,c.o_fact);}))||1;
   h+='<div class="ex-cr" style="font-size:9.5px;color:#999;font-weight:700"><span>Categoría</span><span>Proyección $MM (línea = '+repE(ma)+')</span><span style="text-align:right">vs '+repE(ma.slice(0,3))+'</span><span style="text-align:right">Margen</span></div>';
   X.cats.forEach(function(c){var w=c.proy/mx*100,o=c.o_fact/mx*100,d=c.d_fact;
@@ -6332,7 +6363,7 @@ function renderExecIns(){
   el._txt=Cd.map(function(c){return '• '+c.h+'. '+c.s+'.';}).join('\n');
 }
 function exCopy(){
-  var el=document.getElementById('exec-ins'),t='FT Foods Antofagasta – Resumen zona ('+D.kpis.fecha+')\n\n'+(el&&el._txt||'');
+  var el=document.getElementById('exec-ins'),t='FT Foods Antofagasta – Resumen ejecutivo ('+D.kpis.fecha+')\n\n'+(el&&el._txt||'');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){alert('Resumen copiado.');},function(){window.prompt('Copia el resumen:',t);});
 }
 
@@ -7731,6 +7762,81 @@ function renderAccesos(){
   });
 }
 
+</script>
+<style>
+#toro{position:fixed;bottom:14px;right:-260px;z-index:9999;pointer-events:none;display:flex;align-items:flex-end;gap:6px;transition:right 1.5s linear}
+#toro.in{right:22px}#toro.fast{transition:right .9s linear}
+#toro .tb{pointer-events:auto;max-width:300px;background:#fff;color:#241F1F;border:2px solid #9C1C1C;border-radius:14px;padding:9px 12px;font:600 12px/1.4 Inter,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18);position:relative;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;margin-bottom:40px}
+#toro .tb:after{content:'';position:absolute;right:-9px;bottom:14px;border:8px solid transparent;border-left-color:#9C1C1C}
+#toro .tb b{color:#9C1C1C}#toro.talk .tb{opacity:1;transform:none}
+#toro .tb .tx{position:absolute;top:2px;right:7px;cursor:pointer;color:#999;font-size:13px;font-weight:700}
+#toro svg{width:118px;height:86px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18))}
+#toro.walk svg{animation:toroBob .32s ease-in-out infinite alternate}
+#toro.walk .tl1,#toro.walk .tl4{animation:toroLeg .32s ease-in-out infinite alternate}
+#toro.walk .tl2,#toro.walk .tl3{animation:toroLeg .32s ease-in-out infinite alternate-reverse}
+#toro .tl1,#toro .tl2,#toro .tl3,#toro .tl4{transform-box:fill-box;transform-origin:50% 0}
+#toro .tcola{transform-box:fill-box;transform-origin:0 0;animation:toroCola 1.2s ease-in-out infinite alternate}
+@keyframes toroBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes toroLeg{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes toroCola{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.reac-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;margin-top:2px}
+.reac-b{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:18px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer;transition:transform .12s,background .15s}
+.reac-b:hover{transform:translateY(-1px);background:rgba(255,255,255,.2)}.reac-b.on{background:#fff;color:#9C1C1C;border-color:#fff}
+.reac-b small{font-weight:800;opacity:.85;margin-left:3px}
+</style>
+<div id="toro" aria-hidden="true"><div class="tb"><span class="tx" onclick="toroBye()">&#215;</span><div id="toro-msg"></div></div>
+<svg viewBox="0 0 120 86"><!-- toro FT (ilustracion propia) -->
+ <path class="tcola" d="M98 34 q12 4 10 22" stroke="#4A2214" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <rect class="tl3" x="80" y="50" width="8" height="26" rx="3" fill="#4A2214"/><rect class="tl4" x="40" y="50" width="8" height="26" rx="3" fill="#4A2214"/>
+ <ellipse cx="68" cy="42" rx="34" ry="20" fill="#6B3420"/>
+ <rect class="tl1" x="88" y="50" width="9" height="28" rx="3" fill="#5B2A1A"/><rect class="tl2" x="48" y="50" width="9" height="28" rx="3" fill="#5B2A1A"/>
+ <rect x="47" y="74" width="11" height="5" rx="2" fill="#241F1F"/><rect x="87" y="75" width="11" height="5" rx="2" fill="#241F1F" opacity=".9"/>
+ <path d="M34 38 q6 14 18 10 l-2 -10z" fill="#9C1C1C"/><circle cx="42" cy="47" r="2" fill="#F5D547"/>
+ <path d="M30 18 q-12 -10 -20 -4 q8 0 14 8z" fill="#F3E6C8"/><path d="M44 16 q10 -12 20 -6 q-9 0 -14 8z" fill="#F3E6C8"/>
+ <ellipse cx="36" cy="32" rx="17" ry="15" fill="#6B3420"/>
+ <ellipse cx="22" cy="26" rx="6" ry="3.5" fill="#5B2A1A" transform="rotate(-25 22 26)"/>
+ <ellipse cx="28" cy="40" rx="11" ry="8" fill="#E8B79A"/><circle cx="24" cy="40" r="1.6" fill="#5B2A1A"/><circle cx="31" cy="40" r="1.6" fill="#5B2A1A"/>
+ <circle cx="32" cy="28" r="3" fill="#fff"/><circle cx="31.4" cy="28.4" r="1.7" fill="#241F1F"/>
+ <path d="M28 23 l7 -1" stroke="#3A1A10" stroke-width="1.6" stroke-linecap="round"/>
+</svg></div>
+<script>
+var toroT=null;
+function toroShow(html,ms,rapido){
+  var t=document.getElementById('toro'); if(!t) return; clearTimeout(toroT);
+  document.getElementById('toro-msg').innerHTML=html;
+  t.classList.remove('talk'); t.classList.toggle('fast',!!rapido); t.classList.add('walk');
+  requestAnimationFrame(function(){ t.classList.add('in'); });
+  toroT=setTimeout(function(){ t.classList.remove('walk'); t.classList.add('talk');
+    toroT=setTimeout(toroBye,ms||5200); },rapido?900:1500);
+}
+function toroBye(){ var t=document.getElementById('toro'); if(!t) return; clearTimeout(toroT);
+  t.classList.remove('talk'); t.classList.add('walk'); t.classList.remove('in');
+  toroT=setTimeout(function(){ t.classList.remove('walk'); },1500); }
+function toroNombre(){ var v=(typeof repVendOf==='function')?repVendOf(currentUserEmail):null;
+  if(v&&v!=='Todos') return v.split(' ')[0]; var e=(currentUserEmail||'').split('@')[0].split('.')[0]; return e?e.charAt(0).toUpperCase()+e.slice(1):''; }
+// aparece al cargar una pestana
+var TORO_TABS={inicio:'Inicio',metas:'Metas',vendedores:'Vendedores',clientes:'Clientes',categorias:'Categorías',stock:'Stock',precios:'Precios',bono:'Bono',creditos:'Créditos',admin:'Administración',ops:'Operaciones',logistica:'Logística',gastos:'Gastos',historico:'Histórico',seguridad:'Seguridad',reportes:'Reportes'};
+var toroUlt='';
+function toroTab(n){ if(!TORO_TABS[n]||n===toroUlt) return; toroUlt=n;
+  var t=document.getElementById('toro'); if(t&&t.classList.contains('talk')&&/reac/.test(t.dataset.k||'')) return;
+  if(t) t.dataset.k='tab'; toroShow('Cargando <b>'+TORO_TABS[n]+'</b>…',1300,true); }
+// reacciones al cierre de mes
+var REAC_OPS=[['fuerza','💪','Con todo'],['fuego','🔥','Vamos'],['aplauso','👏','Bien equipo'],['meta','🎯','Foco']];
+var REAC={u:{}}, reacSub=null;
+function reacKey(){ var f=(D.kpis.fecha||''); return 'reac_'+f.slice(6,10)+'_'+f.slice(3,5); }
+function reacInit(){ if(reacSub||!fsDB) return; try{ reacSub=fsDB.collection('panel').doc(reacKey()).onSnapshot(function(d){ REAC=(d&&d.exists&&d.data())||{u:{}}; REAC.u=REAC.u||{}; reacPaint(); },function(){}); }catch(e){} }
+function reacHtml(){ var cnt={}, me=(currentUserEmail||'').replace(/\./g,'_'), mine=(REAC.u||{})[me];
+  Object.keys(REAC.u||{}).forEach(function(k){ var r=REAC.u[k]; cnt[r]=(cnt[r]||0)+1; });
+  return REAC_OPS.map(function(o){ return '<button class="reac-b'+(mine===o[0]?' on':'')+'" onclick="reacSet(\''+o[0]+'\')">'+o[1]+' '+o[2]+(cnt[o[0]]?'<small>'+cnt[o[0]]+'</small>':'')+'</button>'; }).join(''); }
+function reacPaint(){ var el=document.getElementById('reac-row'); if(el) el.innerHTML=reacHtml(); }
+function reacSet(k){
+  var me=(currentUserEmail||'anon').replace(/\./g,'_'); REAC.u=REAC.u||{}; REAC.u[me]=k; reacPaint();
+  if(fsDB){ var o={u:{}}; o.u[me]=k; fsDB.collection('panel').doc(reacKey()).set(o,{merge:true}).catch(function(){}); }
+  var K=D.kpis, MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], m=+String(K.fecha).slice(3,5)-1;
+  var n=toroNombre(), sig=MES[(m+1)%12];
+  var t=document.getElementById('toro'); if(t) t.dataset.k='reac';
+  toroShow((n?'<b>¡Gracias, '+n+'!</b> ':'<b>¡Gracias!</b> ')+'Recibimos tu energía.<br>Cerramos '+MES[m]+' con el <b>'+Number(K.avance_f).toLocaleString('es-CL',{maximumFractionDigits:1})+'%</b> de la meta de venta. Ahora vamos por '+sig+' con el mismo compromiso. 🐂',6500);
+}
 </script>
 </body>
 </html>
