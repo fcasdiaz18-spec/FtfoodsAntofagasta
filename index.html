@@ -6699,7 +6699,7 @@ var EERR={y:['2023','2024','2025','2026','PPTO 2026'],nota:{10:'Octubre se infor
 9:{ing:[1048442,1039632,1124931,1145813,1056819],mb:[104384,139352,168523,208013,149000],gv:[-72932,-83336,-80826,-81009,-70684],gf:[-37013,-32825,-33722,-39766,-37272],ro:[-5561,23192,53975,87238,41043],rno:[-115,-270,-128,-574,-143],re:[-5675,22922,53848,86664,40900]},
 10:{ing:[1247393,1173617,1145320,1163432,1031975],mb:[148600,165080,157988,206213,146083],gv:[-109565,-75430,-66604,-83741,-69861],gf:[-38998,-31040,-39690,-40043,-36106],ro:[37,58609,51693,82430,40117],rno:[-88,-267,-113,-564,-143],re:[-51,58342,51581,81866,39974]}
 }};
-var EERR_SEL='acum', EERR_CH=null;
+var EERR_SEL='acum', EERR_CH=null, EERR_CH2=null, EERR_CMP='4';
 var EERR_MN=['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 function eerrMeses(){ return Object.keys(EERR.m).map(Number).sort(function(a,b){return a-b;}); }
 function eerrSum(ms){ var o={}; ['ing','mb','gv','gf','ro','rno','re'].forEach(function(k){ o[k]=[0,0,0,0,0]; ms.forEach(function(m){ EERR.m[m][k].forEach(function(v,i){o[k][i]+=v;}); }); });
@@ -6751,20 +6751,34 @@ function renderEerr(){
         +'<td>'+eerrPct(x.ro[3]/x.ing[3]*100)+'</td><td>'+eerrPct(x.mb[3]/x.ing[3]*100)+'</td><td>'+eerrMM(acR)+'</td><td>'+eerrMM(acP)+'</td><td>'+eerrCum(acR,acP)+'</td></tr>'; }).join('')
     +(function(){var T=eerrSum(MS);return '<tr class="ee-ro"><td>Total '+EERR_MN[MS[0]]+'–'+EERR_MN[last]+'</td>'+[0,1,2].map(function(i){return '<td>'+eerrMM(T.ro[i])+'</td>';}).join('')+'<td>'+eerrMM(T.ro[3])+'</td><td>'+eerrMM(T.ro[4])+'</td><td>'+eerrCum(T.ro[3],T.ro[4])+'</td><td>'+eerrPct(T.ro[3]/T.ing[3]*100)+'</td><td>'+eerrPct(T.mb[3]/T.ing[3]*100)+'</td><td>'+eerrMM(T.ro[3])+'</td><td>'+eerrMM(T.ro[4])+'</td><td>'+eerrCum(T.ro[3],T.ro[4])+'</td></tr>';})()
     +'</table></div>'+(Object.keys(EERR.nota).length?'<div class="ee-n">* '+Object.keys(EERR.nota).map(function(k){return EERR.nota[k];}).join(' ')+' Noviembre se agrega cuando llegue el cierre contable.</div>':'');
-  h+='<div class="card" style="padding:10px;margin-top:10px"><div class="ee-kl" style="margin-bottom:6px">ROP mensual ($MM) · 2026 vs PPTO y años anteriores</div><div style="position:relative;height:230px"><canvas id="ee-ch"></canvas></div></div>';
+  var CMPN={'4':'PPTO 2026','2':'2025','1':'2024','0':'2023'};
+  h+='<div class="g2" style="margin-top:10px"><div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px"><div class="ee-kl">ROP mensual 2026 vs '+CMPN[EERR_CMP]+' ($MM)</div>'
+    +'<div class="ee-chips">'+['4','2','1','0'].map(function(k){return '<button class="osb'+(EERR_CMP===k?' on':'')+'" style="padding:2px 8px;font-size:10.5px" onclick="EERR_CMP=\''+k+'\';renderEerr()">'+CMPN[k]+'</button>';}).join('')+'</div></div>'
+    +'<div style="position:relative;height:240px"><canvas id="ee-ch"></canvas></div><div class="ee-n">Sobre cada barra: diferencia de 2026 vs '+CMPN[EERR_CMP]+'. Clic en un mes para abrirlo.</div></div>'
+    +'<div class="card" style="padding:10px 12px"><div class="ee-kl" style="margin-bottom:6px">ROP acumulado del año ($MM)</div><div style="position:relative;height:240px"><canvas id="ee-ch2"></canvas></div><div class="ee-n">Cada línea suma el ROP mes a mes; 2026 en rojo, PPTO punteado.</div></div></div>';
   if(String(currentUserEmail).toLowerCase()==='felipe.castillo@ftfoods.cl') h+=eerrInsights();
   box.innerHTML=h+'</div>';
-  try{ if(EERR_CH) EERR_CH.destroy(); var lb=MS.map(function(m){return EERR_MN[m];});
+  try{ if(EERR_CH) EERR_CH.destroy(); if(EERR_CH2) EERR_CH2.destroy(); var lb=MS.map(function(m){return EERR_MN[m];}), ci=+EERR_CMP;
+    var a26=MS.map(function(m){return EERR.m[m].ro[3]/1000;}), aC=MS.map(function(m){return EERR.m[m].ro[ci]/1000;});
+    var lab={id:'eeLab',afterDatasetsDraw:function(ch){ var ctx=ch.ctx, me=ch.getDatasetMeta(0), mc=ch.getDatasetMeta(1); ctx.save(); ctx.font='700 10px Inter,Arial'; ctx.textAlign='center';
+      me.data.forEach(function(b,i){ var d=a26[i]-aC[i], top=Math.min(b.y,mc.data[i].y); ctx.fillStyle=d>=0?'#2E7D32':'#C62828'; var dr=Math.round(d); ctx.fillStyle=dr===0?'#8A8079':ctx.fillStyle; ctx.fillText(dr===0?'≈':(dr>0?'+':'')+dr.toLocaleString('es-CL'),(b.x+mc.data[i].x)/2,top-5); }); ctx.restore(); }};
     EERR_CH=new Chart(document.getElementById('ee-ch'),{type:'bar',data:{labels:lb,datasets:[
-      {label:'ROP 2026',data:MS.map(function(m){return EERR.m[m].ro[3]/1000;}),backgroundColor:MS.map(function(m){return EERR.m[m].ro[3]>=EERR.m[m].ro[4]?'#2E7D32':'#C9A227';}),borderRadius:5,order:2},
-      {label:'PPTO 2026',type:'line',data:MS.map(function(m){return EERR.m[m].ro[4]/1000;}),borderColor:'#241F1F',borderDash:[5,4],pointRadius:3,borderWidth:2,fill:false,order:1},
-      {label:'2025',type:'line',data:MS.map(function(m){return EERR.m[m].ro[2]/1000;}),borderColor:'#9C1C1C',pointRadius:2,borderWidth:1.5,fill:false,order:1},
-      {label:'2024',type:'line',data:MS.map(function(m){return EERR.m[m].ro[1]/1000;}),borderColor:'#B9AFA6',pointRadius:2,borderWidth:1.5,fill:false,order:1,hidden:true},
-      {label:'2023',type:'line',data:MS.map(function(m){return EERR.m[m].ro[0]/1000;}),borderColor:'#D8CFC6',pointRadius:2,borderWidth:1.5,fill:false,order:1,hidden:true}]},
-      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';},
-        footer:function(it){var m=MS[it[0].dataIndex],x=EERR.m[m];return 'Cumplimiento: '+Math.round(x.ro[3]/x.ro[4]*100)+'%';}}}},
+      {label:'2026',data:a26,backgroundColor:'#9C1C1C',borderRadius:4,categoryPercentage:.7,barPercentage:.9},
+      {label:CMPN[EERR_CMP],data:aC,backgroundColor:'#D8CFC6',borderRadius:4,categoryPercentage:.7,barPercentage:.9}]},plugins:[lab],
+      options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';},
+        footer:function(it){var i=it[0].dataIndex; return aC[i]?(ci===4?'Cumplimiento: ':'Variación: ')+(ci===4?Math.round(a26[i]/aC[i]*100)+'%':((a26[i]-aC[i])>=0?'+':'')+Math.round((a26[i]-aC[i])/Math.abs(aC[i])*100)+'%'):'';}}}},
         onClick:function(e,el){ if(el&&el.length) eerrSet(String(MS[el[0].index])); },
-        scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
+        scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}});
+    var cum=function(i){var t=0;return MS.map(function(m){t+=EERR.m[m].ro[i]/1000;return Math.round(t*10)/10;});};
+    EERR_CH2=new Chart(document.getElementById('ee-ch2'),{type:'line',data:{labels:lb,datasets:[
+      {label:'2026',data:cum(3),borderColor:'#9C1C1C',borderWidth:3,pointRadius:0,pointHoverRadius:5,fill:false,_ftg:false},
+      {label:'PPTO 2026',data:cum(4),borderColor:'#241F1F',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false},
+      {label:'2025',data:cum(2),borderColor:'#8A8079',borderWidth:1.6,pointRadius:0,fill:false},
+      {label:'2024',data:cum(1),borderColor:'#B9AFA6',borderWidth:1.4,pointRadius:0,fill:false},
+      {label:'2023',data:cum(0),borderColor:'#DCD3CA',borderWidth:1.4,pointRadius:0,fill:false}]},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{itemSort:function(a,b){return b.parsed.y-a.parsed.y;},callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},
+        scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}});
+  }catch(e){ console.error(e); }
 }
 function eerrInsights(){
   var MS=eerrMeses(), T=eerrSum(MS), f=function(v){return eerrMM(v);}, pc=function(k,i){return T[k][i]/T.ing[i]*100;}, fp=eerrPct, out=[];
