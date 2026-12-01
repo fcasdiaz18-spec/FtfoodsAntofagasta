@@ -5832,123 +5832,74 @@ function repArrow(a,b,inv){
 function repPts(a,b){if(b==null) return '';var d=a-b,c=d>=0?'#2E7D32':'#C62828';return '<span style="color:'+c+';font-weight:700;font-size:11px">'+(d>=0?'▲ +':'▼ ')+repN(d,1)+' pts</span>';}
 function repMgc(m){return m<6?'#C62828':m<12?'#B26A00':'#2E7D32';}
 function repG(v,todos){return todos&&v?' <span class="rp-g">'+repE(String(v).split(' ')[0])+'</span>':'';}
+var wkTab='res';
+function wkSet(t){ wkTab=t; var b=document.getElementById('rep-ov-b'); if(b&&repHTML._v!=null){ b.innerHTML=repHTML(repHTML._v); b.scrollTop=0; } }
 function repHTML(v){
   if(!D||!D.kpis) return '<div style="padding:20px;color:#888">Sin reporte.</div>';
-  var R=repBuild(v),s=R.sem,a=R.ant,m=R.mes,st=repSt(v),todos=(v==='Todos'),K=D.kpis;
-  var h='<div class="rp">';
-  h+='<div class="rp-hero"><div class="rp-k">REPORTE SEMANAL &middot; '+repE(REP_SEM.titulo.toUpperCase())+'</div>'
-    +'<div class="rp-hi">Hola '+repE(repNomV(v))+' &#128075;</div>'
-    +'<div class="rp-sub">'+(todos?'Resumen de toda la zona: cómo vamos, dónde se pierde venta y qué liquidar.':'Tu ruta en números y lo que tienes que gestionar esta semana para cerrar '+repE(REP_SEM.mes)+'.')+'</div></div>';
-  if(st.nota) h+='<div class="rp-nota"><b>&#128221; Mensaje de Felipe:</b><br>'+repE(st.nota).replace(/\n/g,'<br>')+'</div>';
-  // plan de la semana
-  h+='<div class="rp-sec">&#9989; Tu plan para esta semana</div><div class="rp-ins">';
-  R.ins.forEach(function(x){h+='<div class="rp-i '+x.t+'"><span>'+(x.t==='up'?'✔':x.t==='down'?'⚠':'•')+'</span>'+repE(x.m)+'</div>';});
-  h+='</div>';
-  // mes
-  h+='<div class="rp-sec">&#128198; Mes de '+repE(REP_SEM.mes)+' <span>(día '+m.dias+' de '+m.dtot+(K.dias_restantes!=null?' &middot; quedan '+K.dias_restantes:'')+')</span></div><div class="rp-kp">'
-    +'<div><span>Acumulado</span><b>$'+repN(m.fact,1)+' MM</b><i>'+repN(m.kg)+' kg</i></div>'
-    +'<div><span>Proyección cierre</span><b>$'+repN(m.proy,1)+' MM</b>'+(m.fact_ant?repArrow(m.proy,m.fact_ant):'')+'<i>'+(m.fact_ant?repE(REP_SEM.mes_ant)+': $'+repN(m.fact_ant,1)+' MM':'&nbsp;')+'</i></div>'
-    +'<div><span>Margen mes</span><b style="color:'+repMgc(m.mgp)+'">'+repN(m.mgp,1)+'%</b>'+(m.mgp_ant!=null?repPts(m.mgp,m.mgp_ant):'')+'<i>'+(R.mg_obj?'objetivo '+repN(R.mg_obj,1)+'%':(m.mgp_ant!=null?repE(REP_SEM.mes_ant)+' '+repN(m.mgp_ant,1)+'%':'&nbsp;'))+'</i></div>'
-    +'<div><span>Clientes</span><b>'+repN(m.n_cli)+'</b><i>'+(m.ncli_ant!=null?repE(REP_SEM.mes_ant)+': '+m.ncli_ant:'&nbsp;')+'</i></div></div>';
-  // focos
-  if(R.focos.length){
-    h+='<div class="rp-sec rp-foc">&#127919; Productos foco <span>(avance del mes y ritmo que necesitas)</span></div><div class="rp-fl">';
-    R.focos.forEach(function(f){var kgu=f.un==='kg',d=kgu?0:1,u=kgu?' kg':' MM',p=Math.min(100,Math.round(f.pct)),c=f.val>=f.meta?'#2E7D32':f.ok?'#C9A227':'#C62828';
-      h+='<div class="rp-f'+(f.ok?'':' critico')+'"><div class="rp-fh"><b>'+repE(f.lbl)+'</b><em style="background:'+c+'">'+repN(f.pct,0)+'%</em></div>'
-        +'<div class="rp-fq">'+(kgu?'':'$')+repN(f.val,d)+u+' de '+(kgu?'':'$')+repN(f.meta,d)+u+(f.falta>0?' &middot; faltan <b>'+repN(f.falta,d)+u+'</b>'+(K.dias_restantes?' ('+repN(f.dia,d)+u+'/día)':''):' &middot; ✔ cumplida')+'</div>'
-        +'<div class="rp-pb"><i style="width:'+p+'%;background:'+c+'"></i></div>'
-        +(f.ofrecer.length?'<div class="rp-fc" style="margin-top:5px">&#128073; Lo compraban y este mes no: '+repE(f.ofrecer.join(' · '))+'</div>':'')+'</div>';});
-    h+='</div>';
+  if(repHTML._v!==v){ repHTML._v=v; wkTab='res'; }
+  var R=repBuild(v),s=R.sem,a=R.ant,m=R.mes,st=repSt(v),todos=(v==='Todos'),K=D.kpis,ma=String(REP_SEM.mes_ant||''),me=String(REP_SEM.mes||'');
+  var nI=function(x,d){return repN(x,d||0);}, more=function(L,n){return L.length>n?'<div style="font-size:10.5px;color:#888;margin-top:4px">+ '+(L.length-n)+' más</div>':'';};
+  var lst=function(t,c,L,f,n){ return '<div class="cm-card"><h4 style="color:'+c+'">'+t+'</h4>'+(L.length?L.slice(0,n||6).map(f).join('')+more(L,n||6):'<div style="font-size:11.5px;color:#888">Nada pendiente 👌</div>')+'</div>'; };
+  var row=function(l,r,c){return '<div class="cm-row"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+r+'</b></div>';};
+  var T=[['res','Resumen'],['metas','Metas'],['cli','Clientes'],['prod','Productos']]; if(todos) T.push(['eq','Equipo']);
+  var h='<div style="font-family:Inter,Arial,sans-serif;color:#241F1F">'
+    +'<div class="cm-hd" style="border-radius:14px;margin-bottom:8px"><img src="'+((typeof TORO_P!=='undefined')?TORO_P[0]:'')+'" alt=""><div><h2>Reporte semanal · '+repE(REP_SEM.titulo)+'</h2><small>'+(todos?'Zona completa':'Hola '+repE(repNomV(v))+' 👋 · tu semana en números y qué gestionar para cerrar '+repE(me))+'</small></div>'
+    +'<div class="cm-rk"><b>'+nI(m.mgp,1)+'%</b>margen del mes</div></div>'
+    +'<div class="cm-tabs" style="border-radius:10px 10px 0 0">'+T.map(function(t){return '<button class="'+(wkTab===t[0]?'on':'')+'" onclick="wkSet(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div><div style="padding:12px 2px">';
+  if(st.nota) h+='<div class="cm-card" style="background:#FFF8EC;border-color:#F0DDB8"><b>📝 Mensaje de Felipe:</b><br>'+repE(st.nota).replace(/\n/g,'<br>')+'</div>';
+  if(wkTab==='res'){
+    var dd=a.fact_dia?(s.fact_dia/a.fact_dia-1)*100:null;
+    h+='<div class="cm-k">'
+      +'<div class="cm-kc"><div class="cm-kl">Facturación del mes</div><div class="cm-kv">$'+nI(m.fact,1)+' MM</div><div class="cm-ks">'+(K.dias_restantes?'proyección $'+nI(m.proy,1)+' MM ':'')+(m.fact_ant?repArrow(m.proy,m.fact_ant)+' vs '+repE(ma.toLowerCase()):'')+'</div></div>'
+      +'<div class="cm-kc"><div class="cm-kl">Últimos '+s.dias+' días hábiles</div><div class="cm-kv">$'+nI(s.fact_dia,1)+' MM/día</div><div class="cm-ks">'+repArrow(s.fact_dia,a.fact_dia)+' vs los '+a.dias+' días previos</div></div>'
+      +'<div class="cm-kc"><div class="cm-kl">Margen del mes</div><div class="cm-kv" style="color:'+(R.mg_obj?(m.mgp>=R.mg_obj?'#2E7D32':'#C62828'):repMgc(m.mgp))+'">'+nI(m.mgp,1)+'%</div><div class="cm-ks">'+(R.mg_obj?'objetivo '+nI(R.mg_obj,1)+'% · ':'')+(m.mgp_ant!=null?repPts(m.mgp,m.mgp_ant)+' vs '+repE(ma.toLowerCase()):'')+'</div></div>'
+      +'<div class="cm-kc"><div class="cm-kl">Clientes con compra</div><div class="cm-kv">'+nI(m.n_cli)+'</div><div class="cm-ks">'+(m.ncli_ant!=null?repE(ma)+': '+m.ncli_ant:'')+'</div></div></div>';
+    var ic={up:'🟢',down:'🔴',eq:'🟡'};
+    h+='<div class="cm-card"><h4>Lo principal de la semana</h4>'+(R.ins||[]).slice(0,6).map(function(i){return '<div class="cm-ins"><span>'+ic[i.t]+'</span><span>'+repE(i.m)+'</span></div>';}).join('')+'</div>';
+    if(R.serie.length){ var mx=Math.max.apply(null,R.serie.map(function(x){return x.fact_dia;}))||1;
+      h+='<div class="cm-card"><h4>Tendencia 6 semanas · $MM por día hábil y margen</h4><div style="display:flex;gap:8px;align-items:flex-end;height:120px">'
+        +R.serie.map(function(x,i){var last=i===R.serie.length-1;return '<div style="flex:1;text-align:center;font-size:10px"><div style="font-weight:700">$'+nI(x.fact_dia,1)+'</div><div style="height:70px;display:flex;align-items:flex-end;justify-content:center"><div style="width:70%;height:'+Math.max(6,Math.round(x.fact_dia/mx*100))+'%;background:'+(last?'#9C1C1C':'#D8C8BC')+';border-radius:5px 5px 0 0"></div></div><div style="color:'+repMgc(x.mgp)+';font-weight:700">'+nI(x.mgp,1)+'%</div><div style="color:#888">'+x.lbl+(last?'*':'')+'</div></div>';}).join('')+'</div></div>'; }
   }
-  // estadias criticas
-  if(!todos){
-    var T=repTasksFor(v);
-    if(T.length){
-      h+='<div class="rp-sec rp-red">&#9203; Estadías críticas asignadas por Felipe <span>('+T.length+' producto'+(T.length>1?'s':'')+' &middot; registra lo gestionado en "Mis acciones")</span></div><div class="rp-fl">';
-      T.forEach(function(t){h+='<div class="rp-f critico"><div class="rp-fh"><b>'+repE(nomCorto(t.s.desc))+'</b><em>'+t.est+' días</em></div>'
-        +'<div class="rp-fq">'+repN(t.cj)+' cjs &middot; '+repN(t.kg,1)+' kg &middot; gestionadas '+repN(t.a.cj||0)+' cjs</div>'+urgCompHTML(t.mat,v,4,false)+'</div>';});
-      h+='</div>';
-    }
-  } else {
-    var C=(D.criticos||[]).slice(0,10);
-    if(C.length){
-      h+='<div class="rp-sec rp-red">&#9203; Estadías críticas en bodega <span>(solo tú &middot; asígnalas desde Ops)</span></div><div class="rp-fl">';
-      C.forEach(function(g){var A=gAsig((opsGest||{})[g.mat]||{}),on=Object.keys(A).filter(function(k){return A[k].on;});
-        h+='<div class="rp-f critico"><div class="rp-fh"><b>'+repE(nomCorto(g.desc))+'</b><em>'+g.est_max+' días'+(g.urgente?' ⚠':'')+'</em></div>'
-          +'<div class="rp-fq">'+repN(g.total_cajas)+' cjs &middot; '+repN(g.total_kg,1)+' kg &middot; '+(on.length?'asignado a '+repE(on.map(function(x){return x.split(' ')[0];}).join(', ')):'<b style="color:#C62828">sin asignar</b>')+'</div>'+urgCompHTML(g.mat,null,3,true)+'</div>';});
-      h+='</div>';
-    }
+  if(wkTab==='metas'){
+    if(R.focos.length){ h+='<div class="cm-card"><h4>🎯 Metas del bono · avance y ritmo necesario</h4>';
+      R.focos.forEach(function(f){var kgu=f.un==='kg',dg=kgu?0:1,u=kgu?' kg':' MM',p=Math.min(100,Math.round(f.pct)),c=f.val>=f.meta?'#2E7D32':f.ok?'#C9A227':'#C62828';
+        h+='<div style="padding:7px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+(f.val>=f.meta?'✅ ':'')+repE(f.lbl)+'</b><span>'+(kgu?'':'$')+nI(f.val,dg)+' / '+(kgu?'':'$')+nI(f.meta,dg)+u+' · <b style="color:'+c+'">'+nI(f.pct,0)+'%</b></span></div>'
+          +'<div class="cm-bar"><i style="width:'+p+'%;background:'+c+'"></i></div><div style="font-size:11px;color:#666">'+(f.falta>0?'Faltan <b>'+nI(f.falta,dg)+u+'</b>'+(K.dias_restantes?' · '+nI(f.dia,dg)+u+' por día':''):'Meta cumplida')+'</div>'
+          +(f.ofrecer.length?'<div style="font-size:11px;margin-top:3px">👉 Lo compraban y este mes no: '+repE(f.ofrecer.join(' · '))+'</div>':'')+'</div>';});
+      h+='</div>'; } else if(!todos) h+='<div class="cm-card" style="font-size:12px;color:#888">Sin metas de bono cargadas.</div>';
+    if(!todos){ var TK=repTasksFor(v); if(TK.length){ h+='<div class="cm-card"><h4 style="color:#C62828">⏳ Estadías críticas asignadas ('+TK.length+')</h4>';
+      TK.forEach(function(t){h+='<div style="padding:6px 0;border-bottom:1px dashed #EEE"><div style="display:flex;justify-content:space-between;font-size:12px"><b>'+repE(nomCorto(t.s.desc))+'</b><span style="color:#C62828;font-weight:700">'+t.est+' días</span></div><div style="font-size:11px;color:#666">'+nI(t.cj)+' cjs · '+nI(t.kg,1)+' kg · gestionadas '+nI(t.a.cj||0)+' cjs</div>'+urgCompHTML(t.mat,v,4,false)+'</div>';});
+      h+='</div>'; } }
+    else { var CR=(D.criticos||[]).slice(0,8); if(CR.length) h+=lst('⏳ Estadías críticas en bodega','#C62828',CR,function(g){var A=gAsig((opsGest||{})[g.mat]||{}),on=Object.keys(A).filter(function(k){return A[k].on;});return row(repE(nomCorto(g.desc))+' · '+g.est_max+'d',on.length?'asignado a '+repE(on.map(function(x){return x.split(' ')[0];}).join(', ')):'sin asignar',on.length?'':'#C62828');},8); }
   }
-  // perdidas de venta
-  var perdF=R.perdidos.reduce(function(x,c){return x+c.fact_ant;},0);
-  if(R.perdidos.length){
-    h+='<div class="rp-sec rp-red">&#128222; Pérdida de venta: compraron en '+repE(REP_SEM.mes_ant)+' y aún no en '+repE(REP_SEM.mes)+' <span>('+R.perdidos.length+' clientes &middot; $'+repN(perdF,1)+' MM en '+repE(REP_SEM.mes_ant)+')</span></div><div class="rp-tw"><table class="rp-t"><tr><th>Cliente</th><th>'+repE(REP_SEM.mes_ant)+' $MM</th><th>Prom. 3m $MM</th><th>Kg '+repE(REP_SEM.mes_ant)+'</th></tr>';
-    R.perdidos.slice(0,12).forEach(function(c){h+='<tr><td>'+repE(c.cli)+repG(c.vend,todos)+'</td><td>'+repN(c.fact_ant,1)+'</td><td>'+repN(c.prom,1)+'</td><td>'+repN(c.kg_ant)+'</td></tr>';});
-    h+='</table></div>'+(R.perdidos.length>12?'<div class="rp-ft" style="margin:4px 0;text-align:left">+ '+(R.perdidos.length-12)+' clientes más</div>':'');
+  if(wkTab==='cli'){
+    var pf=R.perdidos.reduce(function(x,c){return x+c.fact_ant;},0), gp=R.noconc.reduce(function(x,c){return x+c.gap;},0);
+    h+='<div class="cm-k">'
+      +'<div class="cm-kc"><div class="cm-kl">Sin compra este mes</div><div class="cm-kv" style="color:#C62828">'+R.perdidos.length+'</div><div class="cm-ks">$'+nI(pf,1)+' MM en '+repE(ma.toLowerCase())+'</div></div>'
+      +'<div class="cm-kc"><div class="cm-kl">Habituales sin compra</div><div class="cm-kv" style="color:#B26A00">'+R.habit.length+'</div><div class="cm-ks">últimos '+s.dias+' días hábiles</div></div>'
+      +'<div class="cm-kc"><div class="cm-kl">Volumen no concretado</div><div class="cm-kv" style="color:#C62828">$'+nI(gp,1)+' MM</div><div class="cm-ks">'+R.noconc.length+' clientes bajo su promedio</div></div></div>';
+    h+=lst('📞 Compraron en '+repE(ma.toLowerCase())+' y aún no en '+repE(me.toLowerCase()),'#9C1C1C',R.perdidos,function(c){return row(repE(c.cli)+repG(c.vend,todos),'$'+nI(c.fact_ant,1)+'M en '+repE(ma.slice(0,3).toLowerCase()));},8)
+      +'<div class="cm-g2">'+lst('📅 Habituales sin compra','#B26A00',R.habit,function(c){return row(repE(c.cli)+repG(c.vend,todos),c.sem+'/'+c.de+' sem'+(c.prom?' · $'+nI(c.prom,1)+'M/mes':''));},6)
+      +lst('📉 Bajo su promedio (faltan $MM)','#C62828',R.noconc,function(c){return row(repE(c.cli)+repG(c.vend,todos),'$'+nI(Math.max(c.falta,0),1)+'M','#C62828');},6)+'</div>'
+      +lst('🚫 Productos que dejaron de llevar','#5C2A1A',R.dejaron,function(x){return row(repE(x.cli)+repG(x.vend,todos)+' · <span style="color:#666">'+repE(x.prod)+'</span>','$'+nI(x.prom,1)+'M/mes');},6);
   }
-  if(R.habit.length){
-    h+='<div class="rp-sec">&#128197; Habituales sin compra en los últimos '+s.dias+' días hábiles <span>(compraban casi todas las semanas)</span></div><div class="rp-cl">';
-    R.habit.slice(0,12).forEach(function(c){h+='<div><span>'+repE(c.cli)+repG(c.vend,todos)+'</span><b>'+c.sem+'/'+c.de+' sem.'+(c.prom?' &middot; $'+repN(c.prom,1)+' MM/mes':'')+'</b></div>';});
-    h+='</div>';
+  if(wkTab==='prod'){
+    var pr=function(p){return row(repE(p.prod)+repG(p.vend,todos),nI(p.kg)+' kg · $'+nI(p.fact,1)+'M · <span style="color:'+repMgc(p.mgp)+'">'+nI(p.mgp,1)+'%</span>');};
+    h+='<div class="cm-g2">'+lst('🏆 Más vendidos · últimos '+s.dias+' días','#1F4E79',R.top_sem,pr,6)+lst('🏆 Más vendidos · mes','#1F4E79',R.top_mes,pr,6)+'</div>';
+    var ch=function(x,up){return row(repE(x.prod),nI(x.kg_dia_ant)+' → '+nI(x.kg_dia)+' kg/día'+(x['var']!=null?' ('+(x['var']>0?'+':'')+x['var']+'%)':' (nuevo)'),up?'#2E7D32':'#C62828');};
+    h+='<div class="cm-g2">'+lst('⬆ Suben vs días previos','#2E7D32',R.sube,function(x){return ch(x,1);},5)+lst('⬇ Bajan vs días previos','#C62828',R.baja,function(x){return ch(x,0);},5)+'</div>';
+    h+=lst('📦 Sin stock hoy: ofrece alternativa','#C62828',R.quiebres,function(x){return row(repE(x.prod)+repG(x.vend,todos),nI(x.kg_sem)+' kg/sem · $'+nI(x.fact_sem,1)+'M/sem');},6);
+    h+=lst('⚠️ Margen bajo 6% en el mes: revisa precio','#C62828',R.ojo,function(p){return row(repE(p.prod)+(todos&&p.vend&&liqNoInfRaw(p.vend,p.cod,p.mgp)?LIQ_TAG:'')+repG(p.vend,todos),'$'+nI(p.fact,1)+'M · '+nI(p.mgp,1)+'%','#C62828');},6);
+    if(isAdmin&&!todos&&m.ex.L.length) h+=lst('🔒 Liquidaciones excluidas del informe de '+repE(repNomV(v))+' (solo tú)','#1F4E79',m.ex.L.sort(function(a,b){return b.fact-a.fact;}),function(p){return row(repE(p.prod)+LIQ_TAG,nI(p.kg)+' kg · $'+nI(p.fact,1)+'M · '+nI(p.mgp,1)+'%');},8);
   }
-  if(R.dejaron.length){
-    h+='<div class="rp-sec">&#128683; Productos que tus clientes dejaron de llevar <span>(compraban en '+repE(REP_SEM.mes_ant)+' y meses previos, este mes no)</span></div><div class="rp-tw"><table class="rp-t"><tr><th>Cliente</th><th>Producto</th><th>Prom. mes $MM</th><th>Meses</th></tr>';
-    R.dejaron.slice(0,12).forEach(function(x){h+='<tr><td>'+repE(x.cli)+repG(x.vend,todos)+'</td><td>'+repE(x.prod)+'</td><td>'+repN(x.prom,1)+'</td><td>'+repE(x.meses.join('·'))+'</td></tr>';});
-    h+='</table></div>';
+  if(wkTab==='eq'&&todos&&R.tabla){
+    h+='<div class="cm-card"><h4>👥 Equipo</h4><div style="overflow-x:auto"><table style="width:100%;font-size:11.5px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Vendedor</th><th>$MM/día últ. días</th><th>vs antes</th><th>Mes $MM</th><th>Mg / obj.</th><th>Metas atrasadas</th><th>Sin compra $MM</th><th>No concretado $MM</th></tr>'
+      +R.tabla.slice().sort(function(x,y){return y.mes.fact-x.mes.fact;}).map(function(t){return '<tr style="border-top:1px solid #F0ECE7;text-align:right"><td style="text-align:left;padding:5px 0"><b>'+repE(t.vend)+'</b></td><td>'+nI(t.sem.fact_dia,1)+'</td><td>'+repArrow(t.sem.fact_dia,t.ant.fact_dia)+'</td><td>'+nI(t.mes.fact,1)+'</td><td style="font-weight:700;color:'+(t.mg_obj&&t.mes.mgp<t.mg_obj?'#C62828':'#2E7D32')+'">'+nI(t.mes.mgp,1)+'%'+(t.mg_obj?' / '+nI(t.mg_obj,0)+'%':'')+'</td><td>'+t.focos+'</td><td>'+nI(t.perd_f,1)+'</td><td>'+nI(t.noc,1)+'</td></tr>';}).join('')+'</table></div></div>';
   }
-  if(R.quiebres.length){
-    h+='<div class="rp-sec rp-red">&#128230; Sin stock hoy: venta en riesgo <span>(ofrece alternativa)</span></div><div class="rp-tw"><table class="rp-t"><tr><th>Producto</th><th>Kg/sem habitual</th><th>$MM/sem</th></tr>';
-    R.quiebres.slice(0,8).forEach(function(x){h+='<tr><td>'+repE(x.prod)+repG(x.vend,todos)+'</td><td>'+repN(x.kg_sem)+'</td><td>'+repN(x.fact_sem,1)+'</td></tr>';});
-    h+='</table></div>';
-  }
-  // volumen no concretado
-  if(R.noconc.length){
-    var g=R.noconc.reduce(function(x,c){return x+c.gap;},0);
-    h+='<div class="rp-sec rp-red">&#128201; Volumen no concretado <span>(clientes que proyectan menos del 80% de su promedio 3 meses &middot; $'+repN(g,1)+' MM por recuperar)</span></div><div class="rp-tw"><table class="rp-t"><tr><th>Cliente</th><th>Mes $MM</th><th>Proy. $MM</th><th>Prom. 3m $MM</th><th>Faltan $MM</th><th>Kg por recuperar</th></tr>';
-    R.noconc.slice(0,12).forEach(function(c){h+='<tr><td>'+repE(c.cli)+repG(c.vend,todos)+'</td><td>'+repN(c.fact,1)+'</td><td>'+repN(c.proy,1)+'</td><td>'+repN(c.prom,1)+'</td><td style="color:#C62828;font-weight:700">'+repN(Math.max(c.falta,0),1)+'</td><td>'+repN(c.kg_gap)+'</td></tr>';});
-    h+='</table></div>';
-  }
-  // ultimos dias
-  h+='<div class="rp-sec">&#128197; Últimos '+s.dias+' días hábiles <span>('+repE(REP_SEM.vent)+' vs '+repE(REP_SEM.vent_ant)+', comparado por día)</span></div><div class="rp-kp">'
-    +'<div><span>Facturación</span><b>$'+repN(s.fact,1)+' MM</b>'+repArrow(s.fact_dia,a.fact_dia)+'<i>$'+repN(s.fact_dia,1)+' MM/día</i></div>'
-    +'<div><span>Kilos</span><b>'+repN(s.kg)+' kg</b>'+repArrow(s.kg_dia,a.kg_dia)+'<i>'+repN(s.kg_dia)+' kg/día</i></div>'
-    +'<div><span>Margen</span><b style="color:'+repMgc(s.mgp)+'">'+repN(s.mgp,1)+'%</b>'+repPts(s.mgp,a.mgp)+'<i>antes '+repN(a.mgp,1)+'%</i></div>'
-    +'<div><span>Clientes con compra</span><b>'+repN(s.n_cli)+'</b><i>antes '+repN(a.n_cli)+'</i></div></div>';
-  if(R.serie.length){var mx=Math.max.apply(null,R.serie.map(function(x){return x.fact_dia;}))||1;
-    h+='<div class="rp-sec">&#128200; Tendencia 6 semanas <span>(facturación por día hábil y margen &middot; semana ISO)</span></div><div class="rp-tr">';
-    R.serie.forEach(function(x,i){var last=(i===R.serie.length-1);
-      h+='<div class="rp-bc"><div class="rp-bv">$'+repN(x.fact_dia,1)+'</div><div class="rp-bw"><div class="rp-b'+(last?' on':'')+'" style="height:'+Math.max(6,Math.round(x.fact_dia/mx*100))+'%"></div></div>'
-        +'<div class="rp-bm" style="color:'+repMgc(x.mgp)+'">'+repN(x.mgp,1)+'%</div><div class="rp-bl">'+x.lbl+(last?' *':'')+'</div></div>';});
-    h+='</div>';}
-  if(todos&&R.tabla){
-    h+='<div class="rp-sec">&#128101; Equipo</div><div class="rp-tw"><table class="rp-t"><tr><th>Vendedor</th><th>Últ. días $MM/día</th><th>vs antes</th><th>Mes $MM</th><th>Mg mes / obj.</th><th>Focos atrasados</th><th>Perdidos $MM</th><th>No concretado $MM</th></tr>';
-    R.tabla.slice().sort(function(x,y){return y.mes.fact-x.mes.fact;}).forEach(function(t){
-      h+='<tr><td><b>'+repE(t.vend)+'</b></td><td>'+repN(t.sem.fact_dia,1)+'</td><td>'+repArrow(t.sem.fact_dia,t.ant.fact_dia)+'</td><td>'+repN(t.mes.fact,1)+'</td>'
-        +'<td style="font-weight:700;color:'+(t.mg_obj&&t.mes.mgp<t.mg_obj?'#C62828':'#2E7D32')+'">'+repN(t.mes.mgp,1)+'%'+(t.mg_obj?' / '+repN(t.mg_obj,1)+'%':'')+'</td><td>'+t.focos+'</td><td>'+repN(t.perd_f,1)+'</td><td>'+repN(t.noc,1)+'</td></tr>';});
-    h+='</table></div>';
-  }
-  var ptab=function(L,tit){var x='<div class="rp-col"><div class="rp-st">'+tit+'</div><table class="rp-t"><tr><th>Producto</th><th>Kg</th><th>$MM</th><th>Mg</th></tr>';
-    L.forEach(function(p){x+='<tr><td>'+repE(p.prod)+repG(p.vend,todos)+'</td><td>'+repN(p.kg)+'</td><td>'+repN(p.fact,1)+'</td><td style="color:'+repMgc(p.mgp)+';font-weight:700">'+repN(p.mgp,1)+'%</td></tr>';});
-    if(!L.length) x+='<tr><td colspan="4" style="color:#999">Sin ventas</td></tr>';return x+'</table></div>';};
-  h+='<div class="rp-sec">&#127942; Productos más vendidos</div><div class="rp-2">'+ptab(R.top_sem,'Últimos '+s.dias+' días')+ptab(R.top_mes,'En el mes')+'</div>';
-  if(R.sube.length||R.baja.length){
-    var cl=function(L,up){return L.map(function(x){return '<div class="rp-ch"><span>'+repE(x.prod)+'</span><b style="color:'+(up?'#2E7D32':'#C62828')+'">'+repN(x.kg_dia_ant)+' → '+repN(x.kg_dia)+' kg/día'+(x['var']!=null?' ('+(x['var']>0?'+':'')+x['var']+'%)':' (nuevo)')+'</b></div>';}).join('')||'<div style="color:#999;font-size:11px">—</div>';};
-    h+='<div class="rp-2"><div class="rp-col"><div class="rp-st">&#11014; Suben vs días anteriores</div>'+cl(R.sube,true)+'</div><div class="rp-col"><div class="rp-st">&#11015; Bajan vs días anteriores</div>'+cl(R.baja,false)+'</div></div>';
-  }
-  if(R.ojo.length){
-    h+='<div class="rp-sec rp-red">&#9888;&#65039; Margen bajo en el mes <span>(bajo 6%: revisar precio antes de repetir)</span></div><table class="rp-t"><tr><th>Producto</th><th>Kg</th><th>$MM</th><th>Mg</th></tr>';
-    R.ojo.forEach(function(p){h+='<tr><td>'+repE(p.prod)+(todos&&p.vend&&liqNoInfRaw(p.vend,p.cod,p.mgp)?LIQ_TAG:'')+repG(p.vend,todos)+'</td><td>'+repN(p.kg)+'</td><td>'+repN(p.fact,1)+'</td><td style="color:#C62828;font-weight:800">'+repN(p.mgp,1)+'%</td></tr>';});
-    h+='</table>';
-  }
-  // solo Felipe: liquidaciones excluidas del informe del vendedor
-  if(isAdmin&&!todos&&m.ex.L.length){
-    h+='<div class="rp-sec rp-foc">&#128274; Liquidaciones excluidas del informe de '+repE(repNomV(v))+' <span>(solo tú &middot; '+repE(repNomV(v))+' no las ve y no suman en sus cifras)</span></div><table class="rp-t"><tr><th>Producto</th><th>Kg</th><th>$MM</th><th>Mg</th></tr>';
-    m.ex.L.sort(function(a,b){return b.fact-a.fact;}).forEach(function(p){h+='<tr><td>'+repE(p.prod)+LIQ_TAG+'</td><td>'+repN(p.kg)+'</td><td>'+repN(p.fact,1)+'</td><td style="color:#C62828;font-weight:800">'+repN(p.mgp,1)+'%</td></tr>';});
-    h+='<tr style="font-weight:700"><td>Total excluido</td><td>'+repN(m.ex.kg)+'</td><td>'+repN(m.ex.fact/1e6,1)+'</td><td>'+repN(m.ex.fact?m.ex.mg/m.ex.fact*100:0,1)+'%</td></tr></table>';
-  }
-  h+='<div class="rp-ft">Datos al '+repE(REP_SEM.fin)+' &middot; se genera solo con cada actualización del panel &middot; FT Foods Antofagasta</div></div>';
+  h+='<div style="font-size:10px;color:#999;text-align:center;margin-top:6px">Datos al '+repE(REP_SEM.fin)+' · se genera solo con cada actualización del panel</div></div></div>';
   return h;
 }
+
 function repOpen(v,mode){
   var o=document.getElementById('rep-ov'); if(!o) return;
   document.getElementById('rep-ov-b').innerHTML=repHTML(v);
