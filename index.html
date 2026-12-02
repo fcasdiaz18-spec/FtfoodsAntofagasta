@@ -1236,6 +1236,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="sec">&#128340; Hist&#243;rico &#8212; Meses anteriores</div>
 <div id="eerr-box"></div>
 <div id="p27-box"></div>
+<div id="ana27-box"></div>
 <div style="background:#EFF4FF;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#1F4E79;">Resumen de KPIs y vendedores por mes cerrado. </div>
 <div id="hist-graf" style="display:none;margin-bottom:16px;">
   <div class="sec" style="font-size:13px;">&#128200; Acumulado del a&#241;o &#8212; Presupuesto vs Real</div>
@@ -6890,9 +6891,12 @@ function renderP27(){
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+(c.parsed.y||0).toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
 }
 
+function renderAna27(){}
+
 function renderHist(){
   try{ renderEerr(); }catch(e){ console.error(e); }
   try{ renderP27(); }catch(e){ console.error(e); }
+  try{ renderAna27(); }catch(e){ console.error(e); }
   var box=document.getElementById('hist-body');
   var fb=document.getElementById('fb-hist');
   if(!box) return;
