@@ -8790,6 +8790,7 @@ function reacSet(k){
 #tq input{flex:1;border:1px solid #DDD;border-radius:18px;padding:8px 12px;font-size:12px;outline:none}
 #tq form button{border:none;background:#9C1C1C;color:#fff;border-radius:18px;padding:0 14px;font-weight:700;cursor:pointer}
 @media (max-width:700px){#tq-btn span{display:none}#tq-btn{padding:5px}}
+#tq-btn{touch-action:none;user-select:none}#tq-btn.drag{cursor:grabbing;opacity:.85;box-shadow:0 10px 26px rgba(0,0,0,.35)}#tq-btn img{pointer-events:none}
 </style>
 <button id="tq-btn" onclick="tqTog()" style="display:none"><img id="tq-ico" alt=""><span>¿Te ayudo?</span></button>
 <div id="tq"><div class="tq-h"><img id="tq-ico2" alt=""><div><b>¿Te ayudo?</b><small id="tq-scope"></small></div><button class="tq-x" onclick="tqTog()">&#215;</button></div>
@@ -8806,7 +8807,32 @@ function tqInit(){
   var b=document.getElementById('tq-btn'); if(!b||typeof currentUserEmail==='undefined'||!currentUserEmail) return;
   var src=(typeof TORO_P!=='undefined')?TORO_P[0]:''; document.getElementById('tq-ico').src=src; document.getElementById('tq-ico2').src=src; b.style.display='';
 }
-function tqTog(){ var p=document.getElementById('tq'), on=!p.classList.contains('on'); p.classList.toggle('on',on);
+// arrastrar el boton "Te ayudo" a cualquier parte de la pagina (posicion guardada por usuario/dispositivo)
+(function(){
+  var b, st=null, moved=false;
+  function clamp(x,y){ var w=b.offsetWidth||50,h=b.offsetHeight||48; return [Math.max(4,Math.min(window.innerWidth-w-4,x)),Math.max(4,Math.min(window.innerHeight-h-4,y))]; }
+  function put(x,y){ var p=clamp(x,y); b.style.left=p[0]+'px'; b.style.top=p[1]+'px'; b.style.bottom='auto'; b.style.right='auto'; return p; }
+  function tqPanelPos(){ var p=document.getElementById('tq'); if(!p||!b||!b.style.top) return; var r=b.getBoundingClientRect(), pw=Math.min(370,window.innerWidth-32), ph=Math.min(520,window.innerHeight-100);
+    var x=Math.max(8,Math.min(window.innerWidth-pw-8,r.left)), y=r.top-ph-8; if(y<8) y=Math.min(window.innerHeight-ph-8,r.bottom+8);
+    p.style.left=x+'px'; p.style.top=Math.max(8,y)+'px'; p.style.bottom='auto'; }
+  window.tqPanelPos=tqPanelPos;
+  function init(){
+    b=document.getElementById('tq-btn'); if(!b||b._drag) return; b._drag=1;
+    try{ var sv=JSON.parse(localStorage.getItem('tq_pos')||'null'); if(sv) setTimeout(function(){ put(sv[0]*window.innerWidth,sv[1]*window.innerHeight); },0); }catch(e){}
+    b.addEventListener('pointerdown',function(e){ var r=b.getBoundingClientRect(); st={x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top}; moved=false; try{b.setPointerCapture(e.pointerId);}catch(_){} });
+    b.addEventListener('pointermove',function(e){ if(!st) return; if(!moved&&Math.abs(e.clientX-st.x)+Math.abs(e.clientY-st.y)<6) return;
+      moved=true; b.classList.add('drag'); put(e.clientX-st.dx,e.clientY-st.dy); tqPanelPos(); });
+    b.addEventListener('pointerup',function(e){ if(!st) return; st=null; b.classList.remove('drag');
+      if(moved){ var r=b.getBoundingClientRect(); try{localStorage.setItem('tq_pos',JSON.stringify([r.left/window.innerWidth,r.top/window.innerHeight]));}catch(_){} } });
+    b.addEventListener('click',function(e){ if(moved){ e.stopImmediatePropagation(); e.preventDefault(); moved=false; } },true);
+    b.addEventListener('dblclick',function(){ try{localStorage.removeItem('tq_pos');}catch(_){} b.style.left='';b.style.top='';b.style.bottom='';var p=document.getElementById('tq'); if(p){p.style.left='';p.style.top='';p.style.bottom='';} });
+    window.addEventListener('resize',function(){ if(b.style.top){ var r=b.getBoundingClientRect(); put(r.left,r.top); tqPanelPos(); } });
+    b.title='Arrastra para moverlo · doble clic para volver a su lugar';
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+  setTimeout(init,1500);
+})();
+function tqTog(){ var p=document.getElementById('tq'), on=!p.classList.contains('on'); p.classList.toggle('on',on); if(on&&window.tqPanelPos) tqPanelPos();
   if(on&&!document.getElementById('tq-m').children.length){ var n=(typeof toroNombre==='function')?toroNombre():'';
     tqSay('<b>¡Hola'+(n?', '+n:'')+'!</b> ¿Te ayudo? 🐂 Pregúntame lo que necesites: '+(tqScope().v||tqScope().adm?'cómo vas, una estrategia para la semana, el RUT o la compra de un cliente, ':'')+'stock o precios. Datos al '+D.kpis.fecha+'.'); tqChips(); }
   if(on) setTimeout(function(){document.getElementById('tq-in').focus();},50); }
