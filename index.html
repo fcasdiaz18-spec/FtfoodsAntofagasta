@@ -7594,7 +7594,7 @@ function kpiRender(){
   // rechazo
   if(nc) h+=tile('nc','TASA DE RECHAZO · NOTAS DE CRÉDITO',(V?'2%':'5%')+' o menos',nc.x.p,ncp?ncp.x.p:null,kpiM(nc.x.nc)+' netos en '+nc.x.n+' NC sobre '+kpiM(nc.x.venta||0)+' vendidos en '+mlab(nc.m).toLowerCase(),
     row('Acumulado año ('+NCc.length+' mes'+(NCc.length>1?'es':'')+')',nAcV?nAcN/nAcV*100:null,'nc',kpiM(nAcN))+(ncur?row('Mes en curso (NC al '+ncur.corte.split('-').reverse().slice(0,2).join('-')+')',ncur.p,'nc',kpiM(ncur.nc)):row('Mes en curso','—'==='x'?0:null,'nc','se actualiza con la carga semanal de NC',true)),
-    'Notas de crédito del mes (sin IVA) ÷ venta neta del mes. Meta por vendedor: 2% o menos; sucursal: 5% o menos.');
+    'Notas de crédito del mes (sin IVA) ÷ venta neta del mes. Meta vendedor: 2% o menos; sucursal: 5% o menos. Sobre la meta = demasiadas devoluciones: revisar modalidad de pago, precios, productos y errores del pedido.');
   h+='</div>';
   // ---------- evolucion mensual del alcance
   var meses=Rc.map(function(x){return x.mes;});
