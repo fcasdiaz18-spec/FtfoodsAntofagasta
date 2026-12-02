@@ -778,7 +778,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <div class="fbtns" id="cflu-v" style="margin:0 0 6px"></div>
   <div id="cflu-kpi" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
   <div style="position:relative;height:300px"><canvas id="cflu-c"></canvas></div>
-  <div style="font-size:10.5px;color:#666;margin-top:6px;line-height:1.5"><b>Sobre la línea, clientes ganados:</b> <b style="color:#7B3FA8">Nuevos</b> (primera compra registrada) · <b style="color:#3D7CC9">Reactivados</b> (vuelven tras 1 o 2 meses sin compra) · <b style="color:#00897B">Recuperados</b> (vuelven tras 3 meses o más). <b>Bajo la línea:</b> <b style="color:#C62828">Sin recompra</b> (compraron el mes anterior y este mes no). La burbuja es el saldo neto y la línea dorada el total de clientes con compra. Clic en un mes para ver los nombres.</div>
+  <div style="font-size:10.5px;color:#666;margin-top:6px;line-height:1.5"><b>Sobre la línea, clientes ganados:</b> <b style="color:#7B3FA8">Nuevos</b> (primera compra registrada) · <b style="color:#3D7CC9">Reactivados</b> (vuelven tras 1 o 2 meses sin compra) · <b style="color:#00897B">Recuperados</b> (vuelven tras 3 meses o más). <b>Bajo la línea:</b> <b style="color:#C62828">Sin recompra</b> (compraron el mes anterior y este mes no). La burbuja es el saldo neto y la línea dorada el total de clientes con compra. En el mes en curso (*) solo se cuentan los clientes ganados; la línea dorada, la sin recompra y el saldo se cierran al terminar el mes. Clic en un mes para ver los nombres.</div>
   <div id="cflu-det" style="margin-top:8px"></div>
 </div>
 <div class="card" id="ret-card" style="padding:12px 14px;margin-bottom:14px;display:none">
@@ -3080,10 +3080,12 @@ function renderClientesHist(){
       +'<td style="font-size:10px">'+ritmoTxt+'</td></tr>';
   });
 
-  var totJulio=0;
-  D.vendedores.forEach(function(v){totJulio+=v.n_cli||0;});
+  // total sucursal = clientes UNICOS (un cliente atendido por 2 vendedores cuenta una vez), igual que el grafico de movimiento
+  var _u={}; (D.clientes||[]).forEach(function(c){ if((c.fact||0)>0) _u[c.cod_cli]=1; }); var totJulio=Object.keys(_u).length;
+  var _hk=Object.keys(typeof HIST_CLIENTES_ACTIVOS!=='undefined'?HIST_CLIENTES_ACTIVOS:{});
   var totMesesCols=mesesHist.map(function(m){
-    var t=0; Object.keys(CLIENTES_HIST[m]).forEach(function(n){t+=CLIENTES_HIST[m][n];});
+    var k=_hk.filter(function(x){return x.split(' ')[0]===m;}).sort().pop();
+    var t=0; if(k) t=Object.keys(HIST_CLIENTES_ACTIVOS[k]).length; else Object.keys(CLIENTES_HIST[m]).forEach(function(n){t+=CLIENTES_HIST[m][n];});
     return {mes:m,total:t};
   });
   var totUltimoMes=totMesesCols[totMesesCols.length-1].total;
@@ -3102,6 +3104,7 @@ function renderClientesHist(){
     +'<td style="text-align:center">'+totJulio+'</td>'
     +'<td>'+fmtVs(totVsMesAnt)+'</td>'
     +'<td style="font-size:10px">'+totRitmoPct+'% del promedio (esperado ~'+esperadoPct+'%)</td></tr>';
+  h+='<tr><td colspan="20" style="font-size:10px;color:#888;padding:6px 10px">El total sucursal cuenta clientes únicos: si un cliente compró a 2 vendedores, suma en la fila de cada uno pero una sola vez en el total.</td></tr>';
   tbl.innerHTML=h;
 
   var box=document.getElementById('vend-insights-box');
@@ -3901,12 +3904,14 @@ function cfluRender(){
     +kp('SALDO NETO',((u.nue.length+u.vue.length-u.per.length)>=0?'+':'')+(u.nue.length+u.vue.length-u.per.length),'ganados menos sin recompra · '+fmt(u.act)+' clientes con compra','#8A6D0B')
     +kp('RETENCIÓN',rete+'%','de los clientes del mes anterior volvió a comprar','#1F4E79');
   var labels=L.map(function(o){var p=o.mes.split(' ');return p[0].slice(0,3)+' '+p[1].slice(2)+(o.cur&&D.kpis.dias_restantes!==0?'*':'');});
-  var nue=L.map(function(o){return o.nue.length;}), vue=L.map(function(o){return o.vue.length;}), per=L.map(function(o){return -o.per.length;}), act=L.map(function(o){return o.act;});
+  var parc=function(o){return o.cur&&D.kpis.dias_restantes!==0;};
+  var nue=L.map(function(o){return o.nue.length;}), vue=L.map(function(o){return o.vue.length;}), per=L.map(function(o){return parc(o)?0:-o.per.length;}), act=L.map(function(o){return o.act;});
   var net=L.map(function(o){return o.nue.length+o.vue.length-o.per.length;});
   var el=document.getElementById('cflu-c'); if(!el||typeof Chart==='undefined') return;
   if(cfluChart){ try{cfluChart.destroy();}catch(e){} }
-  var mx=Math.max.apply(null,L.map(function(o){return Math.max(o.nue.length+o.vue.length,o.per.length);}).concat([5]));
-  var amin=Math.min.apply(null,act), amax=Math.max.apply(null,act), rg=Math.max(amax-amin,10);
+  var mx=Math.max.apply(null,L.map(function(o){return Math.max(o.nue.length+o.vue.length,parc(o)?0:o.per.length);}).concat([5]));
+  var actC=L.filter(function(o){return !parc(o);}).map(function(o){return o.act;}); if(!actC.length) actC=act;
+  var amin=Math.min.apply(null,actC), amax=Math.max.apply(null,actC), rg=Math.max(amax-amin,10);
   var plug={id:'cfluLbl',afterDatasetsDraw:function(ch){ var cx=ch.ctx; cx.save(); cx.textAlign='center'; cx.font='bold 10px Inter,Arial,sans-serif';
     var m0=ch.getDatasetMeta(0), m1=ch.getDatasetMeta(2), m2=ch.getDatasetMeta(3), y0=ch.scales.y.getPixelForValue(0);
     // eje cero
@@ -3914,6 +3919,7 @@ function cfluRender(){
     L.forEach(function(o,i){ var b=m1.data[i]||m0.data[i]; if(!b) return; var x=b.x;
       var up=o.nue.length+o.vue.length, dn=o.per.length;
       if(up){ cx.fillStyle='#2E7D32'; cx.textBaseline='bottom'; cx.fillText('+'+up,x,Math.min(m0.data[i].y,ch.getDatasetMeta(1).data[i].y,m1.data[i].y)-2); }
+      if(parc(o)){ cx.fillStyle='#8A8079'; cx.textBaseline='top'; cx.font='600 9.5px Inter,Arial,sans-serif'; cx.fillText('mes en curso',x,y0+6); cx.fillText(dn+' aún sin comprar',x,y0+18); cx.font='bold 10px Inter,Arial,sans-serif'; return; }
       if(dn){ cx.fillStyle='#C62828'; cx.textBaseline='top'; cx.fillText('−'+dn,x,m2.data[i].y+2); }
       // burbuja de saldo sobre el eje
       var t=(net[i]>=0?'+':'')+net[i], w=cx.measureText(t).width+10, c=net[i]>=0?'#2E7D32':'#C62828';
@@ -3922,21 +3928,21 @@ function cfluRender(){
       if(cfluSel===i){ cx.strokeStyle='#9C1C1C'; cx.setLineDash([4,3]); cx.lineWidth=1.5; cx.strokeRect(b.x-b.width/2-5,ch.chartArea.top+2,b.width+10,ch.chartArea.bottom-ch.chartArea.top-4); cx.setLineDash([]); }
     });
     var lm=ch.getDatasetMeta(4); cx.font='bold 10px Inter,Arial,sans-serif'; cx.textBaseline='bottom';
-    lm.data.forEach(function(p,i){ var t=fmt(act[i]), w=cx.measureText(t).width+8, x=p.x, y=p.y-13; cx.fillStyle='rgba(255,255,255,.95)'; cx.strokeStyle='#C9A227'; cx.lineWidth=1; cx.beginPath(); if(cx.roundRect) cx.roundRect(x-w/2,y-8,w,15,4); else cx.rect(x-w/2,y-8,w,15); cx.fill(); cx.stroke(); cx.fillStyle='#8A6D0B'; cx.textBaseline='middle'; cx.fillText(t,x,y); });
+    lm.data.forEach(function(p,i){ if(parc(L[i])) return; var t=fmt(act[i]), w=cx.measureText(t).width+8, x=p.x, y=p.y-13; cx.fillStyle='rgba(255,255,255,.95)'; cx.strokeStyle='#C9A227'; cx.lineWidth=1; cx.beginPath(); if(cx.roundRect) cx.roundRect(x-w/2,y-8,w,15,4); else cx.rect(x-w/2,y-8,w,15); cx.fill(); cx.stroke(); cx.fillStyle='#8A6D0B'; cx.textBaseline='middle'; cx.fillText(t,x,y); });
     cx.restore(); }};
   cfluChart=new Chart(el.getContext('2d'),{type:'bar',plugins:[plug],data:{labels:labels,datasets:[
     {label:'Nuevos',data:nue,backgroundColor:'#7B3FA8',stack:'s',barPercentage:.55},
     {label:'Reactivados',data:L.map(function(o){return o.rea.length;}),backgroundColor:'#3D7CC9',stack:'s',barPercentage:.55},
     {label:'Recuperados',data:L.map(function(o){return o.rcp.length;}),backgroundColor:'#00897B',stack:'s',borderRadius:{topLeft:6,topRight:6},barPercentage:.55},
     {label:'Sin recompra',data:per,backgroundColor:'#D9534F',stack:'s',borderRadius:{bottomLeft:6,bottomRight:6},barPercentage:.55},
-    {type:'line',label:'Clientes con compra',data:act,yAxisID:'y2',borderColor:'#C9A227',backgroundColor:'rgba(201,162,39,.12)',fill:false,borderWidth:3,tension:.35,pointRadius:5,pointBackgroundColor:'#fff',pointBorderColor:'#C9A227',pointBorderWidth:2.5}]},
+    {type:'line',label:'Clientes con compra',data:L.map(function(o){return parc(o)?null:o.act;}),spanGaps:false,yAxisID:'y2',borderColor:'#C9A227',backgroundColor:'rgba(201,162,39,.12)',fill:false,borderWidth:3,tension:.35,pointRadius:5,pointBackgroundColor:'#fff',pointBorderColor:'#C9A227',pointBorderWidth:2.5}]},
     options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:22,bottom:4}},interaction:{mode:'index',intersect:false},
       onClick:function(e,els){ if(els&&els.length){ cfluSel=(cfluSel===els[0].index)?null:els[0].index; cfluChart.update('none'); cfluDet(L,verNombres,v); } },
       onHover:function(e,els){ var t=e&&e.native&&e.native.target; if(t) t.style.cursor=(els&&els.length)?'pointer':'default'; },
       plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:10}}},tooltip:{callbacks:{
         title:function(it){var o=L[it[0].dataIndex];return o.mes+(o.cur&&D.kpis.dias_restantes!==0?' (en curso)':'');},
-        label:function(c){ if(c.datasetIndex===4) return 'Clientes con compra: '+fmt(c.parsed.y); return c.dataset.label+': '+Math.abs(c.parsed.y); },
-        footer:function(it){var i=it[0].dataIndex,b=L[i].ret+L[i].per.length;return 'Saldo neto: '+(net[i]>=0?'+':'')+net[i]+' · Retención '+(b?Math.round(L[i].ret/b*100):0)+'% ('+L[i].ret+' de '+b+')';}}}},
+        label:function(c){ var o=L[c.dataIndex]; if(c.datasetIndex===4) return 'Clientes con compra: '+fmt(c.parsed.y); if(c.datasetIndex===3&&parc(o)) return 'Aún sin comprar este mes: '+o.per.length+' (compraron el mes anterior)'; return c.dataset.label+': '+Math.abs(c.parsed.y); },
+        footer:function(it){var i=it[0].dataIndex; if(parc(L[i])) return 'Clientes con compra al día '+D.kpis.dias_trabajados+': '+fmt(act[i])+' · el saldo se calcula al cerrar el mes';b=L[i].ret+L[i].per.length;return 'Saldo neto: '+(net[i]>=0?'+':'')+net[i]+' · Retención '+(b?Math.round(L[i].ret/b*100):0)+'% ('+L[i].ret+' de '+b+')';}}}},
       scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:10,weight:'bold'}}},
         y:{stacked:true,min:-Math.ceil(mx*1.35/25)*25,max:Math.ceil(mx*1.35/25)*25,grid:{color:function(c){return c.tick.value===0?'transparent':'#F0ECE7';}},ticks:{font:{size:9},callback:function(x){return x>0?'+'+x:x<0?'−'+(-x):'0';}},title:{display:true,text:'clientes que entran / salen',font:{size:9}}},
         y2:{position:'right',min:Math.max(0,Math.floor(amin-rg*7)),max:Math.ceil(amax+rg*.45),grid:{display:false},ticks:{display:false},title:{display:true,text:'clientes con compra',font:{size:9},color:'#8A6D0B'}}}}});
