@@ -1236,6 +1236,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="sec">&#128340; Hist&#243;rico &#8212; Meses anteriores</div>
 <div id="eerr-box"></div>
 <div id="p27-box"></div>
+<div id="ana27-box"></div>
 <div style="background:#EFF4FF;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#1F4E79;">Resumen de KPIs y vendedores por mes cerrado. </div>
 <div id="hist-graf" style="display:none;margin-bottom:16px;">
   <div class="sec" style="font-size:13px;">&#128200; Acumulado del a&#241;o &#8212; Presupuesto vs Real</div>
@@ -6890,9 +6891,74 @@ function renderP27(){
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+(c.parsed.y||0).toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
 }
 
+// ===== Analisis PPTO 2027 vs desempeno 2025-2026 (solo Felipe) =====
+var ANA_CH=null;
+function ana27Data(){
+  var cap=function(x){return Math.max(0,Math.min(x,1.4));}, R=[];
+  for(var m=1;m<=10;m++){ var e=EERR.m[m], q=P27.mes[m-1]; if(!e||!q) continue;
+    var r={m:m,f26:e.ing[3]/1000,fp:e.ing[4]/1000,f27:q[1],mb26:e.mb[3]/1000,mbp:e.mb[4]/1000,mb27:q[2],ro26:e.ro[3]/1000,rop:e.ro[4]/1000,ro27:q[3]};
+    r.g27=r.ro27-r.mb27; r.ros=r.mb26+r.g27;
+    r.c26=[r.f26/r.fp,r.mb26/r.mbp,r.ro26/r.rop]; r.c27=[r.f26/r.f27,r.mb26/r.mb27,r.ros/r.ro27];
+    r.i26=(cap(r.c26[0])+cap(r.c26[1])+cap(r.c26[2]))/3; r.i27=(cap(r.c27[0])+cap(r.c27[1])+cap(r.c27[2]))/3; R.push(r); }
+  var avg=function(ms,f){var L=R.filter(function(r){return ms.indexOf(r.m)>-1;});return L.reduce(function(a,r){return a+f(r);},0)/L.length;};
+  var S1=[1,2,3,4,5,6], ALL=R.map(function(r){return r.m;});
+  var idx=function(ms,fn){return avg(ms,function(r){var c=fn(r);return (cap(c[0])+cap(c[1])+cap(c[2]))/3;});};
+  var T={}; ['f27','mb27','ro27','f26','mb26','ros'].forEach(function(k){T[k]=R.reduce(function(a,r){return a+r[k];},0);});
+  var sc=[
+    ['Base: repito 2026 con el PPTO 2027 propuesto',function(r){return r.c27;}],
+    ['A · Mismo total anual, pero con la estacionalidad real 2026',function(r){return [r.f26/(T.f27*r.f26/T.f26),r.mb26/(T.mb27*r.mb26/T.mb26),r.ros/(T.ro27*r.ros/T.ros)];}],
+    ['B · PPTO 2027 = real 2026 + 5%',function(r){return [1/1.05,1/1.05,1/1.05];}],
+    ['C · ROP medido sin reasignación de fletes T1 e incobrables',function(r){return [r.c27[0],r.c27[1],(r.ros+138.4/12)/r.ro27];}]
+  ].map(function(x){return {n:x[0],s1:idx(S1,x[1]),all:idx(ALL,x[1])};});
+  var K=[1,1.05,1.10,1.15,1.20,1.25].map(function(k){return {k:k,s1:avg(S1,function(r){return (cap(r.f26*k/r.f27)+cap(r.mb26*k/r.mb27)+cap((r.mb26*k+r.g27)/r.ro27))/3;})};});
+  return {R:R,S1:S1,ALL:ALL,avg:avg,sc:sc,K:K,i26s1:avg(S1,function(r){return r.i26;}),i27s1:avg(S1,function(r){return r.i27;}),i26:avg(ALL,function(r){return r.i26;}),i27:avg(ALL,function(r){return r.i27;}),
+    i26s2:avg([7,8,9,10],function(r){return r.i26;}),i27s2:avg([7,8,9,10],function(r){return r.i27;})};
+}
+function renderAna27(){
+  var box=document.getElementById('ana27-box'); if(!box) return;
+  if(String(currentUserEmail).toLowerCase()!=='felipe.castillo@ftfoods.cl'){ box.innerHTML=''; return; }
+  var X=ana27Data(), R=X.R, MN=EERR_MN, pc=function(x){return Math.round(x*100)+'%';}, f=function(v,d){return (v<0?'-$':'$')+Math.abs(v).toLocaleString('es-CL',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d});};
+  var cc=function(x){var c=x>=1?'#2E7D32':x>=.9?'#B26A00':'#C62828';return '<span style="color:'+c+';font-weight:700">'+Math.round(x*100)+'%</span>'+(x>1.4?'<span style="color:#999;font-size:9px"> tope</span>':'');};
+  var kc=function(l,v,s){return '<div class="ee-k"><div class="ee-kl">'+l+'</div><div class="ee-kv">'+v+'</div><div class="ee-ks">'+s+'</div></div>';};
+  // trayectoria
+  var MS=eerrMeses(), S=eerrSum(MS), Y=[0,1,2,3], mm=function(k,i){return S[k][i]/1000;};
+  var h='<div class="ee-wrap" style="border-left:4px solid #9C1C1C"><div class="ee-hd"><div><div class="ee-tt">&#127919; PPTO 2027 vs mi desempeño · impacto en renta variable</div><div class="ee-st">Solo administración · variable pagado por cumplimiento de facturación, margen bruto y ROP con tope 140% · comparación ene–oct</div></div></div>';
+  h+='<div class="ee-ks-row">'
+    +kc('Índice de pago 2026',pc(X.i26),'promedio mensual del cumplimiento de los 3 KPI con tope 140% · ene–oct')
+    +kc('Si repito 2026 en 2027',pc(X.i27),'<b style="color:#C62828">'+Math.round((X.i27/X.i26-1)*100)+'%</b> de variable vs 2026')
+    +kc('1er semestre',pc(X.i26s1)+' → '+pc(X.i27s1),'<b style="color:#C62828">'+Math.round((X.i27s1/X.i26s1-1)*100)+'%</b> de variable ene–jun')
+    +kc('Jul–oct',pc(X.i26s2)+' → '+pc(X.i27s2),Math.round((X.i27s2/X.i26s2-1)*100)+'% de variable')
+    +kc('ROP 2026 con costos 2027',f(X.avg(X.ALL,function(r){return r.ros;})*X.R.length,0),'vs '+f(S.ro[3]/1000,0)+' real 2026 · mismo margen, gasto PPTO 2027')+'</div>';
+  // desempeno desde 2025
+  var rws=[['Facturación','ing',0],['Margen bruto','mb',0],['Margen bruto %','mb',1],['Gastos totales','gt',0],['ROP','ro',0],['ROP %','ro',1]];
+  h+='<div class="ee-sub">Mi desempeño desde que asumí la sucursal (ene–oct)</div><div class="ee-scroll"><table class="ee-t"><tr><th>Métrica</th><th>2024 (antes)</th><th>2025 (1er año)</th><th>2026</th><th>2026 vs 2024</th><th>2026 vs 2025</th></tr>'
+    +rws.map(function(r){var k=r[1]; if(r[2]){var p=function(i){return S[k][i]/S.ing[i]*100;}; return '<tr class="ee-pc"><td>'+r[0]+'</td><td>'+eerrPct(p(1))+'</td><td>'+eerrPct(p(2))+'</td><td class="ee-26">'+eerrPct(p(3))+'</td><td>'+((p(3)-p(1))>=0?'+':'')+eerrPct(p(3)-p(1)).replace('%',' pts')+'</td><td>'+((p(3)-p(2))>=0?'+':'')+eerrPct(p(3)-p(2)).replace('%',' pts')+'</td></tr>';}
+      var g=k==='gt'; return '<tr'+(k==='ro'?' class="ee-ro"':'')+'><td>'+r[0]+'</td><td>'+f(mm(k,1),0)+'</td><td>'+f(mm(k,2),0)+'</td><td'+(k!=='ro'?' class="ee-26"':'')+'>'+f(mm(k,3),0)+'</td><td>'+(g?eerrG(S[k][3],S[k][1]):eerrVar(S[k][3],S[k][1]))+'</td><td>'+(g?eerrG(S[k][3],S[k][2]):eerrVar(S[k][3],S[k][2]))+'</td></tr>';}).join('')+'</table></div>';
+  // mensual
+  h+='<div class="ee-sub">Cumplimiento mes a mes · 2026 real vs PPTO 2026 y simulado contra PPTO 2027</div><div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>Fact. 26</th><th>MB 26</th><th>ROP 26</th><th>Índice 26</th><th style="background:#5C4033">Fact. vs 27</th><th style="background:#5C4033">MB vs 27</th><th style="background:#5C4033">ROP vs 27*</th><th style="background:#5C4033">Índice 27</th><th>Diferencia</th></tr>'
+    +R.map(function(r){var d=r.i27-r.i26; return '<tr'+(r.m<=6?'':' style="color:#666"')+'><td><b>'+MN[r.m]+'</b>'+(r.m<=6?' <span style="font-size:9px;color:#9C1C1C">S1</span>':'')+'</td>'+r.c26.map(cc).map(function(x){return '<td>'+x+'</td>';}).join('')+'<td class="ee-26">'+pc(r.i26)+'</td>'+r.c27.map(cc).map(function(x){return '<td>'+x+'</td>';}).join('')+'<td class="ee-26">'+pc(r.i27)+'</td><td><b style="color:'+(d<0?'#C62828':'#2E7D32')+'">'+(d>=0?'+':'')+Math.round(d*100)+' pts</b></td></tr>';}).join('')
+    +'</table></div><div class="ee-n">Índice = promedio del cumplimiento de facturación, margen bruto y ROP, cada uno con tope 140%. * ROP 2027 simulado = margen bruto real 2026 menos el gasto mensual del PPTO 2027 (fletes T1, comisiones e incobrables con la nueva asignación).</div>';
+  h+='<div class="card" style="padding:10px 12px;margin-top:10px"><div class="ee-kl" style="margin-bottom:6px">Índice de pago mensual · 2026 real vs 2027 repitiendo 2026</div><div style="position:relative;height:230px"><canvas id="ana-ch"></canvas></div></div>';
+  // escenarios y sensibilidad
+  h+='<div class="g2" style="margin-top:6px"><div><div class="ee-sub">Alternativas para proponer</div><table class="ee-t"><tr><th>Escenario</th><th>Índice S1</th><th>Índice ene–oct</th></tr>'
+    +'<tr><td>Referencia 2026 (real vs PPTO 2026)</td><td>'+pc(X.i26s1)+'</td><td>'+pc(X.i26)+'</td></tr>'
+    +X.sc.map(function(s,i){return '<tr'+(i===0?' style="background:#FBEDED"':'')+'><td style="white-space:normal">'+s.n+'</td><td><b>'+pc(s.s1)+'</b></td><td>'+pc(s.all)+'</td></tr>';}).join('')+'</table>'
+    +'<div class="ee-n">Cada escenario supone que en 2027 repito exactamente lo hecho en 2026.</div></div>'
+    +'<div><div class="ee-sub">Cuánto tendría que crecer para no perder renta en el S1</div><table class="ee-t"><tr><th>Crecimiento sobre 2026 (fact. y margen)</th><th>Índice S1 2027</th><th>vs S1 2026</th></tr>'
+    +X.K.map(function(k){var d=k.s1/X.i26s1-1;return '<tr><td>+'+Math.round((k.k-1)*100)+'%</td><td><b>'+pc(k.s1)+'</b></td><td style="color:'+(d<0?'#C62828':'#2E7D32')+';font-weight:700">'+(d>=0?'+':'')+Math.round(d*100)+'%</td></tr>';}).join('')+'</table>'
+    +'<div class="ee-n">Para cobrar en el 1er semestre lo mismo que en 2026, la venta y el margen tendrían que crecer cerca de 19% sobre mi mejor año.</div></div></div>';
+  box.innerHTML=h+'</div>';
+  try{ if(ANA_CH) ANA_CH.destroy(); ANA_CH=new Chart(document.getElementById('ana-ch'),{type:'bar',data:{labels:R.map(function(r){return MN[r.m];}),datasets:[
+      {label:'2026 real',data:R.map(function(r){return Math.round(r.i26*100);}),backgroundColor:'#D8CFC6',borderRadius:4},
+      {label:'2027 si repito 2026',data:R.map(function(r){return Math.round(r.i27*100);}),backgroundColor:'#9C1C1C',borderRadius:4},
+      {label:'100%',type:'line',data:R.map(function(){return 100;}),borderColor:'#241F1F',borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false}]},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+c.parsed.y+'%';}}}},scales:{y:{min:0,max:140,ticks:{callback:function(v){return v+'%';}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
+}
+
 function renderHist(){
   try{ renderEerr(); }catch(e){ console.error(e); }
   try{ renderP27(); }catch(e){ console.error(e); }
+  try{ renderAna27(); }catch(e){ console.error(e); }
   var box=document.getElementById('hist-body');
   var fb=document.getElementById('fb-hist');
   if(!box) return;
