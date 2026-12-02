@@ -7027,20 +7027,37 @@ function r27Gestion(){
     +'<tr><td>Peor mes de ROP</td>'+A.map(function(y){return '<td>'+r27f(H[y].worst,0)+'</td>';}).join('')+'<td class="r27av"></td>'+B.map(function(y){return '<td>'+r27f(H[y].worst,0)+'</td>';}).join('')+'<td class="r27av"></td><td></td></tr></table>';
   return h;
 }
-function r27Exig(){
-  var M=REP27.mes, S=function(k,ms){var t=0,ok=true;ms.forEach(function(i){ if(M[i][k]==null) ok=false; else t+=M[i][k];});return ok?t:null;}, T=[0,1,2,3,4,5,6,7,8,9,10,11];
-  var h=r27Sec('2','Qué me piden en el PPTO 2027','Comparación contra lo que me pidieron en 2026 (PPTO 26) y contra lo que logré (real 26) · $MM');
-  var rw=[['Facturación','f27','fp','f26'],['Margen bruto','mb27','mbp','mb26'],['Gastos totales','g27','gp','g26'],['ROP','ro27','rop','ro26']];
+function r27Exig(full){
+  var M=REP27.mes, PR=REP27.prop['15'], S=function(k,ms){var t=0,ok=true;ms.forEach(function(i){ var v=M[i][k]; if(v==null) ok=false; else t+=v;});return ok?t:null;}, T=[0,1,2,3,4,5,6,7,8,9,10,11];
+  M.forEach(function(x,i){ x.fpr=PR.F[i]; x.mbpr=PR.MB[i]; x.gpr=PR.G[i]; x.ropr=PR.MB[i]+PR.G[i]; });
+  var h=r27Sec('2','Qué me piden en el PPTO 2027'+(full?' y ajuste que propongo':''),'Comparación contra lo que me pidieron en 2026 (PPTO 26) y contra lo que logré (real 26)'+(full?' · propuesta: mismo total anual, re-faseado S1 → S2':'')+' · $MM');
+  var rw=[['Facturación','f27','fp','f26','fpr'],['Margen bruto','mb27','mbp','mb26','mbpr'],['Gastos totales','g27','gp','g26','gpr'],['ROP','ro27','rop','ro26','ropr']];
   h+='<div class="ee-sub">Resumen del año (noviembre 2026: cierre del panel · diciembre 2026: estimado)</div><table class="ee-t r27"><tr><th>Indicador</th><th>PPTO 2026</th><th>Real 2026</th><th>PPTO 2027</th><th>PPTO 27 vs PPTO 26</th><th>PPTO 27 vs real 26</th></tr>'
     +rw.map(function(r){var g=r[1]==='g27', a=S(r[1],T), b=S(r[2],T), c=S(r[3],T);return '<tr'+(r[1]==='ro27'?' class="ee-ro"':'')+'><td>'+r[0]+'</td><td>'+r27f(b,0)+'</td><td>'+r27f(c,0)+'</td><td class="ee-26">'+r27f(a,0)+'</td><td>'+r27p(a,b,g)+'</td><td>'+r27p(a,c,g)+'</td></tr>';}).join('')
     +'<tr class="ee-pc"><td>Margen bruto %</td><td>'+r27pct(S('mbp',T)/S('fp',T)*100)+'</td><td>'+r27pct(S('mb26',T)/S('f26',T)*100)+'</td><td class="ee-26">'+r27pct(S('mb27',T)/S('f27',T)*100)+'</td><td></td><td></td></tr></table>';
-  var blk=function(tit,k27,kp,k26,g){
-    var o='<div class="r27-blk"><div class="ee-sub">'+tit+'</div><table class="ee-t r27"><tr><th>Mes</th><th>PPTO 26</th><th>Real 26</th><th>PPTO 27</th><th>vs PPTO 26</th><th>vs real 26</th></tr>';
-    M.forEach(function(x,i){ o+='<tr><td><b>'+x.m+'</b>'+(x.est&&i>9?'<span class="r27-est">'+(i===10?'real*':'est.')+'</span>':'')+'</td><td>'+r27f(x[kp])+'</td><td>'+r27f(x[k26])+'</td><td class="ee-26">'+r27f(x[k27])+'</td><td>'+r27p(x[k27],x[kp],g)+'</td><td>'+r27p(x[k27],x[k26],g)+'</td></tr>';
-      if(i===5||i===11){ var ms=i===5?[0,1,2,3,4,5]:[6,7,8,9,10,11]; o+='<tr class="r27-sub"><td>'+(i===5?'1er semestre':'2º semestre')+'</td><td>'+r27f(S(kp,ms),0)+'</td><td>'+r27f(S(k26,ms),0)+'</td><td>'+r27f(S(k27,ms),0)+'</td><td>'+r27p(S(k27,ms),S(kp,ms),g)+'</td><td>'+r27p(S(k27,ms),S(k26,ms),g)+'</td></tr>'; } });
+  var mk=function(i){return '<td><b>'+M[i].m+'</b>'+(M[i].est&&i>9?'<span class="r27-est">'+(i===10?'real*':'est.')+'</span>':'')+'</td>';};
+  var blk=function(tit,k27,kp,k26,kpr,g){
+    var o='<div class="r27-blk"><div class="ee-sub">'+tit+'</div><table class="ee-t r27"><tr><th>Mes</th><th>PPTO 26</th><th>Real 26</th><th>PPTO 27</th><th>vs PPTO 26</th><th>vs real 26</th>'+(full?'<th class="g-b">Propuesta 27</th><th class="g-b">Ajuste vs PPTO 27</th>':'')+'</tr>';
+    var line=function(lab,ms,cls){var a=S(k27,ms), pr=S(kpr,ms); return '<tr class="'+cls+'"><td>'+lab+'</td><td>'+r27f(S(kp,ms),0)+'</td><td>'+r27f(S(k26,ms),0)+'</td><td>'+r27f(a,0)+'</td><td>'+r27p(a,S(kp,ms),g)+'</td><td>'+r27p(a,S(k26,ms),g)+'</td>'+(full?'<td>'+r27f(pr,0)+'</td><td>'+r27f(pr-a,0)+' '+r27Pp(a?(Math.abs(pr)/Math.abs(a)-1)*100:0,g?false:true)+'</td>':'')+'</tr>';};
+    M.forEach(function(x,i){ o+='<tr>'+mk(i)+'<td>'+r27f(x[kp])+'</td><td>'+r27f(x[k26])+'</td><td class="ee-26">'+r27f(x[k27])+'</td><td>'+r27p(x[k27],x[kp],g)+'</td><td>'+r27p(x[k27],x[k26],g)+'</td>'
+        +(full?'<td class="ee-26"><b>'+r27f(x[kpr])+'</b></td><td>'+r27f(x[kpr]-x[k27])+' '+r27Pp((Math.abs(x[kpr])/Math.abs(x[k27])-1)*100,g?false:true)+'</td>':'')+'</tr>';
+      if(i===5) o+=line('1er semestre',[0,1,2,3,4,5],'r27-sub');
+      if(i===11){ o+=line('2º semestre',[6,7,8,9,10,11],'r27-sub'); o+=line('Total año',T,'ee-ro'); } });
     return o+'</table></div>'; };
-  h+='<div class="r27-g2">'+blk('Facturación','f27','fp','f26')+blk('Margen bruto','mb27','mbp','mb26')+'</div><div class="r27-g2">'+blk('ROP (resultado operacional)','ro27','rop','ro26')+blk('Gastos totales','g27','gp','g26',true)+'</div>';
-  h+='<div class="ee-n">Rojo: el PPTO 2027 pide más de 15% sobre la referencia (en gastos: más de 5% de gasto adicional). Ámbar 5–15%. Verde: menos de 5% o menor. * Noviembre 2026: facturación y margen del cierre del panel; gasto y ROP estimados con el gasto promedio 2026 ($'+Math.abs(REP27.gavg).toLocaleString('es-CL')+' MM/mes), se reemplaza con el real. Diciembre 2026: estimado (venta promedio sep–nov y gasto promedio). PPTO 2026 de nov y dic según las metas del panel. El ROP 2027 mensual se armó con el margen del libro menos el gasto mensual del detalle de gastos.</div>';
+  var blkP=function(){
+    var pc=function(a,b){return a!=null&&b?a/b*100:null;}, fp=function(v){return v==null?'—':r27pct(v);}, dp=function(a,b){if(a==null||b==null) return '—'; var d=a-b; return '<b style="color:'+(d>0.05?'#C62828':d<-0.05?'#2E7D32':'#999')+'">'+(d>=0?'+':'')+r27pct(d).replace('%',' pts')+'</b>';};
+    var o='<div class="r27-blk"><div class="ee-sub">Margen bruto %</div><table class="ee-t r27"><tr><th>Mes</th><th>PPTO 26</th><th>Real 26</th><th>PPTO 27</th><th>vs PPTO 26</th><th>vs real 26</th>'+(full?'<th class="g-b">Propuesta 27</th><th class="g-b">Ajuste vs PPTO 27</th>':'')+'</tr>';
+    var line=function(lab,ms,cls){var a=pc(S('mb27',ms),S('f27',ms)), b=pc(S('mbp',ms),S('fp',ms)), c=pc(S('mb26',ms),S('f26',ms)), pr=pc(S('mbpr',ms),S('fpr',ms));
+      return '<tr class="'+cls+'"><td>'+lab+'</td><td>'+fp(b)+'</td><td>'+fp(c)+'</td><td>'+fp(a)+'</td><td>'+dp(a,b)+'</td><td>'+dp(a,c)+'</td>'+(full?'<td>'+fp(pr)+'</td><td>'+dp(pr,a).replace('#C62828','#B26A00')+'</td>':'')+'</tr>';};
+    M.forEach(function(x,i){ var a=pc(x.mb27,x.f27), b=pc(x.mbp,x.fp), c=pc(x.mb26,x.f26), pr=pc(x.mbpr,x.fpr);
+      o+='<tr>'+mk(i)+'<td>'+fp(b)+'</td><td>'+fp(c)+'</td><td class="ee-26">'+fp(a)+'</td><td>'+dp(a,b)+'</td><td>'+dp(a,c)+'</td>'+(full?'<td class="ee-26"><b>'+fp(pr)+'</b></td><td>'+dp(pr,a).replace('#C62828','#B26A00')+'</td>':'')+'</tr>';
+      if(i===5) o+=line('1er semestre',[0,1,2,3,4,5],'r27-sub');
+      if(i===11){ o+=line('2º semestre',[6,7,8,9,10,11],'r27-sub'); o+=line('Total año',T,'ee-ro'); } });
+    return o+'</table></div>'; };
+  var B=[blk('Facturación','f27','fp','f26','fpr'),blk('Margen bruto','mb27','mbp','mb26','mbpr'),blkP(),blk('Gastos totales','g27','gp','g26','gpr',true),blk('ROP (resultado operacional)','ro27','rop','ro26','ropr')];
+  if(full) h+=B.join('');
+  else h+='<div class="r27-g2">'+B[0]+B[1]+'</div><div class="r27-g2">'+B[2]+B[3]+'</div>'+B[4];
+  h+='<div class="ee-n">Rojo: el PPTO 2027 pide más de 15% sobre la referencia (en gastos: más de 5% de gasto adicional; en margen %: más puntos). Ámbar 5–15%. Verde: menos de 5% o menor.'+(full?' Propuesta 27: mismo total anual que el PPTO 2027 en cada línea, re-faseado del 1er al 2º semestre (máx. 15% por mes); (%) en verde = me piden menos ese mes, en ámbar/rojo = me piden más. ROP propuesto = margen propuesto − gasto propuesto.':'')+' * Noviembre 2026: facturación y margen del cierre del panel; gasto y ROP estimados con el gasto promedio 2026 ($'+Math.abs(REP27.gavg).toLocaleString('es-CL')+' MM/mes), se reemplaza con el real. Diciembre 2026: estimado (venta promedio sep–nov y gasto promedio). PPTO 2026 de nov y dic según las metas del panel. El ROP 2027 mensual se armó con el margen del libro menos el gasto mensual del detalle de gastos.</div>';
   return h;
 }
 function r27Libro(){
@@ -7113,7 +7130,7 @@ function r27Css(){ return '<style>.r27-sec{display:flex;gap:10px;align-items:cen
   +'.r27 th.g-a{background:#6B625C!important}.r27 th.g-b{background:#9C1C1C!important}.r27 td.r27av{background:#F4EFEA;font-weight:700}.r27 tr.r27-sub td{background:#F4EFEA!important;font-weight:800}.r27-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.r27-g2>div{min-width:0}'
   +'.r27-est{font-size:8.5px;color:#B26A00;margin-left:4px;font-weight:600}.r27-dl{font-size:8.5px;font-weight:700;margin-left:4px}.r27-ul{margin:4px 0 6px;padding-left:18px;font-size:11.5px;line-height:1.6}.r27 th{text-align:center!important}.r27 th:first-child{text-align:left!important}'
   +'@media (max-width:900px){.r27-g2{grid-template-columns:1fr}}</style>'; }
-function rep27Html(full){ return r27Css()+(full?r27Resumen():'')+r27Gestion()+r27Exig()+r27Libro()+(full?r27Renta()+r27Refaseo()+r27Tope()+r27Comb()+'<div class="ee-n" style="margin-top:12px">Supuestos: pozos 2027 iguales a 2026 ($1.240.000 + $1.240.000); el PPTO 2027 baja la cuenta de bonos de producción, así que conviene confirmar los pozos. Real 2026 de enero a octubre según Resumen EERR; noviembre según el panel y diciembre estimado. El pago 2026 calculado con el modelo da $3.431.237 en julio vs $3.355.270 pagado (2% de diferencia por la fuente del margen).</div>':''); }
+function rep27Html(full){ return r27Css()+(full?r27Resumen():'')+r27Gestion()+r27Exig(full)+r27Libro()+(full?r27Renta()+r27Refaseo()+r27Tope()+r27Comb()+'<div class="ee-n" style="margin-top:12px">Supuestos: pozos 2027 iguales a 2026 ($1.240.000 + $1.240.000); el PPTO 2027 baja la cuenta de bonos de producción, así que conviene confirmar los pozos. Real 2026 de enero a octubre según Resumen EERR; noviembre según el panel y diciembre estimado. El pago 2026 calculado con el modelo da $3.431.237 en julio vs $3.355.270 pagado (2% de diferencia por la fuente del margen).</div>':''); }
 
 function hMM(v,d){ v=+v||0; return (v<0?'-$':'$')+Math.abs(v).toLocaleString('es-CL',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d})+' MM'; }
 function hP(v){ return (+v||0).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'; }
