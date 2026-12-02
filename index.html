@@ -851,7 +851,8 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="acc" id="acc-trend" style="display:none;"><div class="acc-h" onclick="togAcc('acc-trend')"><span class="acc-t" style="color:#7030A0;">&#128200; Insights y comparativo semanal</span><span class="acc-s" id="acc-trend-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="stock-trend-box" style="display:none;"></div></div></div>
 <div id="costo-resumen" class="costo-col" style="display:none;margin:8px 0 12px;"></div>
 <div class="sec" style="margin-top:14px;">&#128203; Stock disponible <span style="font-weight:400;color:#888;text-transform:none;letter-spacing:0;">&#8212; clic en un producto para ver sus lotes</span></div>
-<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;"><input class="sb" id="sb-s" placeholder="Buscar..." style="flex:1;min-width:180px;margin:0"><button class="fbtn on" id="fs-a" onclick="filtS('')">Todo</button><button class="fbtn" id="fs-u" onclick="filtS('u')" style="color:#C00000;font-weight:700;">&#9888; Urgente</button><button class="fbtn" id="fs-r" onclick="filtS('r')">Cr&#237;tico</button><button class="fbtn" id="fs-y" onclick="filtS('y')">Alerta</button><button class="fbtn" id="fs-g" onclick="filtS('g')">OK</button><button class="fbtn" id="fs-tr" onclick="togTransito()" style="display:none;color:#1F4E79;font-weight:700;border-color:#1F4E79;">&#128667; Tr&#225;nsito</button><button class="fbtn" id="fs-tot" onclick="togStkTot()" style="display:none;color:#7030A0;font-weight:700;border-color:#7030A0;">&#128230; Libre + Tr&#225;nsito</button><button class="fbtn" id="fs-clr" onclick="limpiarStock()" title="Quitar todos los filtros" style="color:#555;font-weight:700;border-style:dashed;">&#8634; Limpiar</button></div><div id="transito-box" style="display:none;margin-bottom:14px;"></div><div id="stktot-box" style="display:none;margin-bottom:14px;"></div><div class="fbtns" id="fb-stock-cat" style="margin-bottom:10px;"></div><table id="ts"></table></div></div>
+<div id="stk-cols" style="display:none;margin:-2px 0 10px;padding:8px 10px;background:#FBF9F7;border:1px solid #EAE3DC;border-radius:10px;font-size:11px"></div>
+<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;"><input class="sb" id="sb-s" placeholder="Buscar..." style="flex:1;min-width:180px;margin:0"><button class="fbtn on" id="fs-a" onclick="filtS('')">Todo</button><button class="fbtn" id="fs-u" onclick="filtS('u')" style="color:#C00000;font-weight:700;">&#9888; Urgente</button><button class="fbtn" id="fs-r" onclick="filtS('r')">Cr&#237;tico</button><button class="fbtn" id="fs-y" onclick="filtS('y')">Alerta</button><button class="fbtn" id="fs-g" onclick="filtS('g')">OK</button><button class="fbtn" id="fs-tr" onclick="togTransito()" style="display:none;color:#1F4E79;font-weight:700;border-color:#1F4E79;">&#128667; Tr&#225;nsito</button><button class="fbtn" id="fs-tot" onclick="togStkTot()" style="display:none;color:#7030A0;font-weight:700;border-color:#7030A0;">&#128230; Libre + Tr&#225;nsito</button><button class="fbtn" id="fs-clr" onclick="limpiarStock()" title="Quitar todos los filtros" style="color:#555;font-weight:700;border-style:dashed;">&#8634; Limpiar</button><button class="fbtn" id="stk-cols-btn" onclick="stkColsTog()" title="Elegir qué columnas mostrar (por ejemplo, ocultar costos para una foto)">&#128065; Columnas</button></div><div id="transito-box" style="display:none;margin-bottom:14px;"></div><div id="stktot-box" style="display:none;margin-bottom:14px;"></div><div class="fbtns" id="fb-stock-cat" style="margin-bottom:10px;"></div><table id="ts"></table></div></div>
 <div class="page" id="page-precios"><div class="pi"><div class="sec">&#128181; Listas de precios</div><div class="pvig"><span>&#128197;</span><span id="precios-vig"></span></div><div style="background:#FFF2CC;border:.5px solid #C9A227;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#7D6608;font-weight:600;">Precios netos $/Kg &#183; Verificar stock antes de ofrecer &#183; <span style="font-weight:500;">La etiqueta roja indica cu&#225;nto m&#225;s barata es la lista Volumen.</span></div><input class="sb" id="sb-p" placeholder="Buscar producto..."><div class="fbtns" id="fb-precios-cat" style="margin:8px 0;"></div><div id="precios"></div></div></div>
 <div class="page" id="page-bono"><div class="pi"><div class="sec" id="tit-bono">Bono de Gesti&#243;n &#8212; Julio 2026</div><div id="foco-bono-box" style="background:#E2EFDA;border:.5px solid #97C459;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#375623;font-weight:600;"></div><div class="fbtns" id="fb-bono"></div><div id="bono" class="bono-grid"></div></div></div>
 <div class="page" id="page-creditos"><div class="pi">
@@ -2030,11 +2031,29 @@ function lotePrecio(mat){
   return lotePrecio._m[String(mat)]||null;
 }
 function costoDe(mat){ try{ return (D.costos&&D.costos[String(mat)])||0; }catch(e){ return 0; } }
+var STK_COLS=['Código','Descripción','Costo $/Kg','Valor $','Categoría','Cajas','Kg','Lotes / estadía','Estado'], STK_HID={};
+try{ STK_HID=JSON.parse(localStorage.getItem('stk_hid')||'{}')||{}; }catch(e){ STK_HID={}; }
+function stkColsTog(){ var b=document.getElementById('stk-cols'); if(!b) return; b.style.display=b.style.display==='none'?'':'none'; stkColsUI(); }
+function stkColsUI(){ var b=document.getElementById('stk-cols'); if(!b) return; var adm=(typeof isAdmin!=='undefined')&&isAdmin;
+  b.innerHTML='<b style="margin-right:6px">Columnas visibles:</b>'+STK_COLS.map(function(n,i){ if((i===2||i===3)&&!adm) return ''; var on=!STK_HID[i];
+    return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;cursor:pointer;white-space:nowrap"><input type="checkbox"'+(on?' checked':'')+' onchange="stkColSet('+i+',!this.checked)">'+n+'</label>'; }).join('')
+    +(adm?'<button class="fbtn" style="margin-left:6px;padding:3px 9px" onclick="STK_HID[2]=1;STK_HID[3]=1;stkColSave()">&#128247; Sin costos (para foto)</button>':'')
+    +'<button class="fbtn" style="margin-left:4px;padding:3px 9px" onclick="STK_HID={};stkColSave()">Mostrar todas</button>'; }
+function stkColSet(i,h){ if(h) STK_HID[i]=1; else delete STK_HID[i]; stkColSave(); }
+function stkColSave(){ try{ localStorage.setItem('stk_hid',JSON.stringify(STK_HID)); }catch(e){} stkColsApply(); stkColsUI(); var c=document.getElementById('stk-cols-btn'); if(c) c.classList.toggle('on',Object.keys(STK_HID).length>0); }
+function stkColsApply(){ var t=document.getElementById('ts'); if(!t) return; var adm=(typeof isAdmin!=='undefined')&&isAdmin;
+  var hid=function(c){ return !!STK_HID[c]||((c===2||c===3)&&!adm); };
+  [].forEach.call(t.querySelectorAll('tr'),function(tr){ var c=0;
+    [].forEach.call(tr.cells,function(td){ var sp=+(td.getAttribute('data-sp')||td.colSpan||1); td.setAttribute('data-sp',sp); var vis=0; for(var k=c;k<c+sp;k++) if(!hid(k)) vis++;
+      if(sp>=9){ c+=sp; return; }
+      if(vis===0){ td.style.setProperty('display','none','important'); } else { td.style.removeProperty('display'); if(sp>1) td.colSpan=vis; if(td.classList.contains('costo-col')&&!adm) td.style.display='none'; }
+      c+=sp; }); }); }
 function aplicarVisibilidadCosto(){
   var ver = (typeof isAdmin!=='undefined') && isAdmin;
   var els = document.querySelectorAll('.costo-col');
   for(var i=0;i<els.length;i++){ els[i].style.display = ver ? '' : 'none'; }
   var bx=document.getElementById('costo-resumen'); if(bx) bx.style.display = ver ? '' : 'none';
+  try{ stkColsApply(); var cb=document.getElementById('stk-cols-btn'); if(cb) cb.classList.toggle('on',Object.keys(STK_HID).length>0); }catch(e){}
 }
 function actualizarTitulosMes(){
   var k=(typeof D!=='undefined'&&D.kpis)?D.kpis:{}; 
