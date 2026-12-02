@@ -6891,6 +6891,41 @@ function renderP27(){
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+(c.parsed.y||0).toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
 }
 
+// Modelo de renta variable jefe zonal (planilla RRHH): V1 = pozo x (40% cumpl. facturación + 60% cumpl. MB), V2 = pozo x cumpl. ROP; cada KPI tope 200%; total tope 140% de los pozos; pago mensual
+var RENTA={p1:1240000,p2:1240000};
+function rentaCum(real,ppto){ if(ppto===0) return 1; if(ppto>0&&real<0) return 0; return ppto>0?real/ppto:1+(real-ppto)/Math.abs(ppto); }
+function rentaPago(f,fp,mb,mbp,ro,rop){ var cf=f*fp>0?f/fp:0, cm=mb*mbp>0?mb/mbp:0, cr=rentaCum(ro,rop), c2=function(x){return Math.max(0,Math.min(x,2));};
+  var v1=RENTA.p1*(0.4*c2(cf)+0.6*c2(cm)), v2=RENTA.p2*c2(cr); return {p:Math.min(v1+v2,(RENTA.p1+RENTA.p2)*1.4),cf:cf,cm:cm,cr:cr}; }
+function rentaHtml(X){
+  var R=X.R, adj=138.4/12, $=function(v){return '$'+Math.round(v).toLocaleString('es-CL');}, M=function(v){return (v<0?'-$':'$')+(Math.abs(v)/1e6).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})+' MM';};
+  var sc={
+    r26:function(r){return rentaPago(r.f26,r.fp,r.mb26,r.mbp,r.ro26,r.rop);},
+    base:function(r){return rentaPago(r.f26,r.f27,r.mb26,r.mb27,r.ros,r.ro27);},
+    cost26:function(r){return rentaPago(r.f26,r.f27,r.mb26,r.mb27,r.ro26,r.ro27);},
+    C:function(r){return rentaPago(r.f26,r.f27,r.mb26,r.mb27,r.ros+adj,r.ro27);},
+    E:function(r){ var q2=r.m>=4&&r.m<=6; return rentaPago(r.f26,q2?r.f26*1.05:r.f27,r.mb26,q2?r.mb26*1.05:r.mb27,r.ros,q2?r.ros*1.05:r.ro27);},
+    EC:function(r){ var q2=r.m>=4&&r.m<=6; return rentaPago(r.f26,q2?r.f26*1.05:r.f27,r.mb26,q2?r.mb26*1.05:r.mb27,r.ros+adj,q2?(r.ros+adj)*1.05:r.ro27);}
+  };
+  var sum=function(k,ms){return R.filter(function(r){return ms.indexOf(r.m)>-1;}).reduce(function(a,r){return a+sc[k](r).p;},0);};
+  var S1=[1,2,3,4,5,6], S2=[7,8,9,10], AL=S1.concat(S2), b26=sum('r26',S1), a26=sum('r26',AL);
+  var d=function(v,ref){var x=(v/ref-1)*100;return '<b style="color:'+(x<0?'#C62828':'#2E7D32')+'">'+(x>=0?'+':'')+Math.round(x)+'%</b>';};
+  var kc=function(l,v,s){return '<div class="ee-k"><div class="ee-kl">'+l+'</div><div class="ee-kv">'+v+'</div><div class="ee-ks">'+s+'</div></div>';};
+  var h='<div class="ee-sub" style="margin-top:16px">Renta variable con el modelo de pago real (pozos $1.240.000 + $1.240.000, tope 140%)</div>';
+  h+='<div class="ee-ks-row">'+kc('Variable 2026 ene–oct',M(a26),'promedio '+$(a26/10)+'/mes')
+    +kc('2027 si repito 2026',M(sum('base',AL)),d(sum('base',AL),a26)+' · '+M(sum('base',AL)-a26)+' en 10 meses')
+    +kc('1er semestre',M(b26)+' → '+M(sum('base',S1)),d(sum('base',S1),b26)+' · '+M(sum('base',S1)-b26))
+    +kc('Jul–oct',M(sum('r26',S2))+' → '+M(sum('base',S2)),d(sum('base',S2),sum('r26',S2)))+'</div>';
+  h+='<div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>Pago 2026</th><th>Cumpl. F / MB / ROP 26</th><th style="background:#5C4033">Pago 2027 repitiendo 2026</th><th style="background:#5C4033">Cumpl. F / MB / ROP vs 27</th><th>Diferencia</th></tr>'
+    +R.map(function(r){var a=sc.r26(r), b=sc.base(r), c3=function(o){return [o.cf,o.cm,o.cr].map(function(x){return Math.round(x*100)+'%';}).join(' / ');};
+      return '<tr><td><b>'+EERR_MN[r.m]+'</b></td><td>'+$(a.p)+(a.p>=3471999?' <span style="font-size:9px;color:#999">tope</span>':'')+'</td><td style="color:#666">'+c3(a)+'</td><td class="ee-26">'+$(b.p)+'</td><td style="color:#666">'+c3(b)+'</td><td><b style="color:'+(b.p<a.p?'#C62828':'#2E7D32')+'">'+(b.p-a.p>=0?'+':'-')+$(Math.abs(b.p-a.p)).slice(1).replace(/^/,'$')+'</b></td></tr>';}).join('')
+    +'<tr class="ee-ro"><td>Total ene–oct</td><td>'+$(a26)+'</td><td></td><td>'+$(sum('base',AL))+'</td><td></td><td>-$'+Math.round(a26-sum('base',AL)).toLocaleString('es-CL')+'</td></tr></table></div>';
+  var L=[['Referencia: 2026 real vs PPTO 2026','r26'],['PPTO 2027 tal como viene','base'],['Si el gasto fuera el de 2026 (sin alza de fletes, comisiones ni incobrables)','cost26'],['C · ROP medido sin reasignación de fletes T1 e incobrables','C'],['E · Abril–junio con meta = real 2026 + 5%','E'],['E + C (propuesta combinada)','EC']];
+  h+='<div class="ee-sub">Escenarios en pesos (repitiendo 2026)</div><div class="ee-scroll"><table class="ee-t"><tr><th>Escenario</th><th>1er semestre</th><th>vs 2026</th><th>Jul–oct</th><th>Ene–oct</th><th>vs 2026</th></tr>'
+    +L.map(function(x,i){var s1=sum(x[1],S1), al=sum(x[1],AL);return '<tr'+(i===1?' style="background:#FBEDED"':i===5?' style="background:#EEF6EF"':'')+'><td style="white-space:normal">'+x[0]+'</td><td><b>'+M(s1)+'</b></td><td>'+(i?d(s1,b26):'—')+'</td><td>'+M(sum(x[1],S2))+'</td><td><b>'+M(al)+'</b></td><td>'+(i?d(al,a26):'—')+'</td></tr>';}).join('')+'</table></div>'
+    +'<div class="ee-n">Calculado con la planilla de pago (julio 2026): con los datos del EERR, julio da $3.431.000 contra $3.355.270 pagado (diferencia de 2% por la fuente del margen). Supone pozos iguales a 2026; el PPTO 2027 baja la cuenta de bonos de producción, así que conviene confirmar el pozo 2027.</div>';
+  return h;
+}
+
 // ===== Analisis PPTO 2027 vs desempeno 2025-2026 (solo Felipe) =====
 var ANA_CH=null;
 function ana27Data(){
@@ -6947,6 +6982,7 @@ function renderAna27(){
     +'<div><div class="ee-sub">Cuánto tendría que crecer para no perder renta en el S1</div><table class="ee-t"><tr><th>Crecimiento sobre 2026 (fact. y margen)</th><th>Índice S1 2027</th><th>vs S1 2026</th></tr>'
     +X.K.map(function(k){var d=k.s1/X.i26s1-1;return '<tr><td>+'+Math.round((k.k-1)*100)+'%</td><td><b>'+pc(k.s1)+'</b></td><td style="color:'+(d<0?'#C62828':'#2E7D32')+';font-weight:700">'+(d>=0?'+':'')+Math.round(d*100)+'%</td></tr>';}).join('')+'</table>'
     +'<div class="ee-n">Para cobrar en el 1er semestre lo mismo que en 2026, la venta y el margen tendrían que crecer cerca de 19% sobre mi mejor año.</div></div></div>';
+  try{ h+=rentaHtml(X); }catch(e){ console.error(e); }
   box.innerHTML=h+'</div>';
   try{ if(ANA_CH) ANA_CH.destroy(); ANA_CH=new Chart(document.getElementById('ana-ch'),{type:'bar',data:{labels:R.map(function(r){return MN[r.m];}),datasets:[
       {label:'2026 real',data:R.map(function(r){return Math.round(r.i26*100);}),backgroundColor:'#D8CFC6',borderRadius:4},
