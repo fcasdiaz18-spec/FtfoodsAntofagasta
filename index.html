@@ -6763,28 +6763,37 @@ function renderEerr(){
   h+='<div class="g2" style="margin-top:10px"><div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px"><div class="ee-kl">ROP mensual 2026 vs '+CMPN[EERR_CMP]+' ($MM)</div>'
     +'<div class="ee-chips">'+['4','2','1','0'].map(function(k){return '<button class="osb'+(EERR_CMP===k?' on':'')+'" style="padding:2px 8px;font-size:10.5px" onclick="EERR_CMP=\''+k+'\';renderEerr()">'+CMPN[k]+'</button>';}).join('')+'</div></div>'
     +'<div style="position:relative;height:240px"><canvas id="ee-ch"></canvas></div><div class="ee-n">Sobre cada barra: diferencia de 2026 vs '+CMPN[EERR_CMP]+'. Clic en un mes para abrirlo.</div></div>'
-    +'<div class="card" style="padding:10px 12px"><div class="ee-kl" style="margin-bottom:6px">ROP acumulado del año ($MM)</div><div style="position:relative;height:240px"><canvas id="ee-ch2"></canvas></div><div class="ee-n">Cada línea suma el ROP mes a mes; 2026 en rojo, PPTO punteado.</div></div></div>';
+    +'<div class="card" style="padding:10px 12px"><div class="ee-kl" style="margin-bottom:6px">ROP acumulado del año ($MM)</div><div style="position:relative;height:240px"><canvas id="ee-ch2"></canvas></div><div class="ee-n">Cada línea suma el ROP mes a mes, con su total al final. Noviembre y diciembre se completan al llegar las capturas del EERR; 2026 en rojo, PPTO punteado.</div></div></div>';
   if(String(currentUserEmail).toLowerCase()==='felipe.castillo@ftfoods.cl') h+=eerrInsights();
   box.innerHTML=h+'</div>';
-  try{ if(EERR_CH) EERR_CH.destroy(); if(EERR_CH2) EERR_CH2.destroy(); var lb=MS.map(function(m){return EERR_MN[m];}), ci=+EERR_CMP;
-    var a26=MS.map(function(m){return EERR.m[m].ro[3]/1000;}), aC=MS.map(function(m){return EERR.m[m].ro[ci]/1000;});
+  try{ if(EERR_CH) EERR_CH.destroy(); if(EERR_CH2) EERR_CH2.destroy(); var AM=[1,2,3,4,5,6,7,8,9,10,11,12], lb=AM.map(function(m){return EERR_MN[m];}), ci=+EERR_CMP;
+    var gv=function(m,i){return EERR.m[m]?EERR.m[m].ro[i]/1000:null;};
+    var a26=AM.map(function(m){return gv(m,3);}), aC=AM.map(function(m){return gv(m,ci);});
+    var pend={id:'eePend',beforeDatasetsDraw:function(ch){ var xs=ch.scales.x, ca=ch.chartArea, ix=AM.filter(function(m){return !EERR.m[m];}); if(!ix.length) return;
+      var i0=AM.indexOf(ix[0]), w=xs.getPixelForValue(1)-xs.getPixelForValue(0), x0=xs.getPixelForValue(i0)-w/2, ctx=ch.ctx; ctx.save();
+      ctx.fillStyle='rgba(36,31,31,.04)'; ctx.fillRect(x0,ca.top,ca.right-x0,ca.bottom-ca.top); ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(36,31,31,.25)'; ctx.beginPath(); ctx.moveTo(x0,ca.top); ctx.lineTo(x0,ca.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle='#8A8079'; ctx.font='700 10px Inter,Arial'; ctx.textAlign='center'; ctx.fillText('Pendiente',(x0+ca.right)/2,ca.top+14); ctx.font='9.5px Inter,Arial'; ctx.fillText('cierre contable',(x0+ca.right)/2,ca.top+27); ctx.restore(); }};
     var lab={id:'eeLab',afterDatasetsDraw:function(ch){ var ctx=ch.ctx, me=ch.getDatasetMeta(0), mc=ch.getDatasetMeta(1); ctx.save(); ctx.font='700 10px Inter,Arial'; ctx.textAlign='center';
-      me.data.forEach(function(b,i){ var d=a26[i]-aC[i], top=Math.min(b.y,mc.data[i].y); ctx.fillStyle=d>=0?'#2E7D32':'#C62828'; var dr=Math.round(d); ctx.fillStyle=dr===0?'#8A8079':ctx.fillStyle; ctx.fillText(dr===0?'≈':(dr>0?'+':'')+dr.toLocaleString('es-CL'),(b.x+mc.data[i].x)/2,top-5); }); ctx.restore(); }};
+      me.data.forEach(function(b,i){ if(a26[i]==null||aC[i]==null) return; var d=a26[i]-aC[i], top=Math.min(b.y,mc.data[i].y); ctx.fillStyle=d>=0?'#2E7D32':'#C62828'; var dr=Math.round(d); ctx.fillStyle=dr===0?'#8A8079':ctx.fillStyle; ctx.fillText(dr===0?'≈':(dr>0?'+':'')+dr.toLocaleString('es-CL'),(b.x+mc.data[i].x)/2,top-5); }); ctx.restore(); }};
     EERR_CH=new Chart(document.getElementById('ee-ch'),{type:'bar',data:{labels:lb,datasets:[
       {label:'2026',data:a26,backgroundColor:'#9C1C1C',borderRadius:4,categoryPercentage:.7,barPercentage:.9},
-      {label:CMPN[EERR_CMP],data:aC,backgroundColor:'#D8CFC6',borderRadius:4,categoryPercentage:.7,barPercentage:.9}]},plugins:[lab],
-      options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';},
-        footer:function(it){var i=it[0].dataIndex; return aC[i]?(ci===4?'Cumplimiento: ':'Variación: ')+(ci===4?Math.round(a26[i]/aC[i]*100)+'%':((a26[i]-aC[i])>=0?'+':'')+Math.round((a26[i]-aC[i])/Math.abs(aC[i])*100)+'%'):'';}}}},
-        onClick:function(e,el){ if(el&&el.length) eerrSet(String(MS[el[0].index])); },
+      {label:CMPN[EERR_CMP],data:aC,backgroundColor:'#D8CFC6',borderRadius:4,categoryPercentage:.7,barPercentage:.9}]},plugins:[lab,pend],
+      options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return c.parsed.y==null?' '+c.dataset.label+': pendiente':' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';},
+        footer:function(it){var i=it[0].dataIndex; return aC[i]&&a26[i]!=null?(ci===4?'Cumplimiento: ':'Variación: ')+(ci===4?Math.round(a26[i]/aC[i]*100)+'%':((a26[i]-aC[i])>=0?'+':'')+Math.round((a26[i]-aC[i])/Math.abs(aC[i])*100)+'%'):'';}}}},
+        onClick:function(e,el){ if(el&&el.length&&EERR.m[AM[el[0].index]]) eerrSet(String(AM[el[0].index])); },
         scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}});
-    var cum=function(i){var t=0;return MS.map(function(m){t+=EERR.m[m].ro[i]/1000;return Math.round(t*10)/10;});};
+    var cum=function(i){var t=0;return AM.map(function(m){ if(!EERR.m[m]) return null; t+=EERR.m[m].ro[i]/1000;return Math.round(t*10)/10;});};
+    var endLab={id:'eeEnd',afterDatasetsDraw:function(ch){ var ctx=ch.ctx, used=[]; ctx.save(); ctx.font='700 10px Inter,Arial'; ctx.textAlign='left';
+      ch.data.datasets.forEach(function(ds,di){ if(!ch.isDatasetVisible(di)) return; var me=ch.getDatasetMeta(di), k=-1; ds.data.forEach(function(v,i){ if(v!=null) k=i; }); if(k<0) return; var p=me.data[k], y=p.y;
+        used.forEach(function(u){ if(Math.abs(u-y)<12) y=u+(y>=u?12:-12); }); used.push(y); ctx.fillStyle=typeof ds.borderColor==='string'?ds.borderColor:'#241F1F'; if(ds.label==='2023') ctx.fillStyle='#A99E93';
+        ctx.fillText(ds.label.replace('PPTO 2026','PPTO')+' $'+Math.round(ds.data[k]).toLocaleString('es-CL'),p.x+6,y+3); }); ctx.restore(); }};
     EERR_CH2=new Chart(document.getElementById('ee-ch2'),{type:'line',data:{labels:lb,datasets:[
       {label:'2026',data:cum(3),borderColor:'#9C1C1C',borderWidth:3,pointRadius:0,pointHoverRadius:5,fill:false,_ftg:false},
       {label:'PPTO 2026',data:cum(4),borderColor:'#241F1F',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false},
       {label:'2025',data:cum(2),borderColor:'#8A8079',borderWidth:1.6,pointRadius:0,fill:false},
       {label:'2024',data:cum(1),borderColor:'#B9AFA6',borderWidth:1.4,pointRadius:0,fill:false},
-      {label:'2023',data:cum(0),borderColor:'#DCD3CA',borderWidth:1.4,pointRadius:0,fill:false}]},
-      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{itemSort:function(a,b){return b.parsed.y-a.parsed.y;},callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},
+      {label:'2023',data:cum(0),borderColor:'#DCD3CA',borderWidth:1.4,pointRadius:0,fill:false}]},plugins:[pend,endLab],
+      options:{responsive:true,maintainAspectRatio:false,layout:{padding:{right:6}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{itemSort:function(a,b){return b.parsed.y-a.parsed.y;},callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},
         scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}});
   }catch(e){ console.error(e); }
 }
