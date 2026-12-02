@@ -7505,14 +7505,14 @@ function kpiAmpMeses(){ var M={}; if(typeof CLI_CAT!=='undefined') Object.keys(C
 function kpiAmpCalc(m,v){ var A=kpiAmpMes(m), n=0, u=0, L=[];
   Object.keys(A).forEach(function(k){ var o=A[k]; if(v&&!o.v[v]) return; var nc=Object.keys(o.c).length; n++; if(nc===1){u++; L.push({cod:k,cat:Object.keys(o.c)[0]});} });
   return {n:n,u:u,p:n?u/n*100:null,L:L}; }
-function kpiConc(v){ // top10 (sucursal) o top5 (vendedor) por mes: CLI_MES + mes en curso
+function kpiConc(v,p20){ // peso de los 10 mayores, o del 20% mayor de la cartera (p20), por mes: CLI_MES + mes en curso
   var M=(typeof CLI_MES!=='undefined')?CLI_MES:{meses:[],c:{}}, n=M.meses.length, out=[], top=10;
   var CV=(typeof CLI_VEND!=='undefined')?CLI_VEND:{};
   for(var i=0;i<=n;i++){ var arr=[];
     if(i<n) Object.keys(M.c).forEach(function(k){ var x=M.c[k][i]; if(!x||!(x[0]>0)) return; if(v&&CV[k]!==v) return; arr.push({k:k,f:x[0]}); });
     else { var A={}; (D.clientes||[]).forEach(function(c){ if(v&&c.vend!==v) return; var k=String(c.cod_cli); A[k]=(A[k]||0)+(+c.fact||0)*1e6; }); Object.keys(A).forEach(function(k){ if(A[k]>0) arr.push({k:k,f:A[k]}); }); }
-    arr.sort(function(a,b){return b.f-a.f;}); var T=arr.reduce(function(s,x){return s+x.f;},0), t=arr.slice(0,top).reduce(function(s,x){return s+x.f;},0);
-    out.push({mes:i<n?M.meses[i]:cliMesActual().slice(0,3)+'*',p:T?t/T*100:null,top:arr.slice(0,top),T:T,n:arr.length}); }
+    arr.sort(function(a,b){return b.f-a.f;}); if(p20) top=Math.max(1,Math.ceil(arr.length*0.2)); var T=arr.reduce(function(s,x){return s+x.f;},0), t=arr.slice(0,top).reduce(function(s,x){return s+x.f;},0);
+    out.push({mes:i<n?M.meses[i]:cliMesActual().slice(0,3)+'*',p:T?t/T*100:null,top:arr.slice(0,top),T:T,n:arr.length,k:top}); top=10; }
   return out; }
 function kpiMesCorto(m){ var p=m.split(' '); return p[0].slice(0,3); }
 function kpiYM(m){ var MS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'], p=m.split(' '); var i=MS.indexOf(p[0]); return p[1]+'-'+(i<9?'0':'')+(i+1); }
@@ -7555,21 +7555,23 @@ function kpiRender(){
   // evolucion mensual
   var meses=R.slice(0,-1).map(function(x){return x.mes;});
   var cMap={}; C.slice(0,-1).forEach(function(x){cMap[x.mes]=x.p;});
+  var c20={}; kpiConc(null,true).slice(0,-1).forEach(function(x){c20[x.mes]=x;});
   var aMap={}; MAc.forEach(function(m){aMap[m]=kpiAmpCalc(m).p;});
   var cell=function(k,v,t){ if(v==null) return '<td style="text-align:center;color:#bbb;font-size:10px">sin dato</td>'; var g=ok(k,v); return '<td title="'+(t||'')+'" style="text-align:center;font-weight:700;color:'+(g?'#2E7D32':'#C62828')+';background:'+(g?'#E8F5E9':'#FFEBEE')+'">'+Number(v).toLocaleString('es-CL',{maximumFractionDigits:1})+'%</td>'; };
   h+='<div style="background:#fff;border-radius:10px;padding:8px 10px;margin-top:10px;overflow-x:auto"><div style="font-size:10px;font-weight:800;color:#8A8079;margin-bottom:4px">EVOLUCIÓN MENSUAL</div><table style="font-size:11px;width:100%"><tr><th style="text-align:left">Indicador</th><th>Meta</th>'
     +meses.map(function(m){return '<th>'+kpiMesCorto(m)+'</th>';}).join('')+'</tr>'
     +'<tr><td style="text-align:left"><b>Retención</b><div style="font-size:9.5px;color:#888">% de clientes del mes anterior que vuelven a comprar</div></td><td style="text-align:center">85% o más</td>'+R.slice(0,-1).map(function(x){return cell('ret',x.p,x.r+' de '+x.b+' clientes');}).join('')+'</tr>'
     +'<tr><td style="text-align:left"><b>Concentración</b><div style="font-size:9.5px;color:#888">% de la venta en los 10 mayores clientes</div></td><td style="text-align:center">bajo 30%</td>'+meses.map(function(m){return cell('con',cMap[kpiMesCorto(m)]);}).join('')+'</tr>'
+    +'<tr><td style="text-align:left"><b>Peso del 20% mayor de la cartera</b><div style="font-size:9.5px;color:#888">% de la venta en el 20% de clientes más grandes (referencia para comparar vendedores)</div></td><td style="text-align:center;color:#888">referencia</td>'+meses.map(function(m){var v=c20[kpiMesCorto(m)];return v==null?'<td style="text-align:center;color:#bbb;font-size:10px">sin dato</td>':'<td style="text-align:center;font-weight:700;color:#5C4033">'+Number(v.p).toLocaleString('es-CL',{maximumFractionDigits:1})+'%<div style="font-size:9px;font-weight:400;color:#999">'+v.k+' de '+v.n+' clientes</div></td>';}).join('')+'</tr>'
     +'<tr><td style="text-align:left"><b>Amplitud</b><div style="font-size:9.5px;color:#888">% de clientes que compran 1 sola categoría</div></td><td style="text-align:center">bajo 25%</td>'+meses.map(function(m){var x=aMap[kpiYM(m)]!=null?kpiAmpCalc(kpiYM(m)):null;return cell('amp',aMap[kpiYM(m)],x?x.u+' de '+x.n+' clientes':'');}).join('')+'</tr></table>'
     +'<div style="font-size:9.5px;color:#999;margin-top:3px">Verde = cumple la meta · rojo = no cumple · pasa el cursor para ver cuántos clientes. Mayo solo tiene retención: concentración y amplitud parten en junio, el primer mes con venta por cliente guardada (junio con corte al día 20).</div></div>';
   // apertura por vendedor
   var vs=(D.vendedores||[]).map(function(x){return x.nombre;}).filter(function(n){return n!=='Katherine Merino';});
   h+='<div style="background:#fff;border-radius:10px;padding:8px 10px;margin-top:10px;overflow-x:auto"><div style="font-size:10px;font-weight:800;color:#8A8079;margin-bottom:4px">APERTURA POR VENDEDOR · CIERRE '+rc.mes.toUpperCase()+' <span style="font-weight:400">· toca un vendedor para ver a quién recuperar y a quién ofrecerle otra categoría</span></div>'
-    +'<table style="font-size:11px;width:100%"><tr><th rowspan="2" style="text-align:left;vertical-align:bottom">Vendedor</th><th colspan="4" style="text-align:center;border-bottom:1px solid #555">RETENCIÓN · meta 85% o más</th><th style="text-align:center;border-bottom:1px solid #555">CONCENTRACIÓN · bajo 30%</th><th colspan="2" style="text-align:center;border-bottom:1px solid #555">AMPLITUD · bajo 25%</th></tr>'
-    +'<tr><th>% que volvió a comprar</th><th>Cambio vs '+kpiMesCorto(rp.mes).toLowerCase()+'</th><th>No volvieron</th><th>Ya compraron en '+rcur.mes.split(' ')[0].toLowerCase()+'</th><th>Peso de sus 10 mayores clientes</th><th>Clientes con 1 categoría</th><th>% del total</th></tr>';
+    +'<table style="font-size:11px;width:100%"><tr><th rowspan="2" style="text-align:left;vertical-align:bottom">Vendedor</th><th colspan="4" style="text-align:center;border-bottom:1px solid #555">RETENCIÓN · meta 85% o más</th><th style="text-align:center;border-bottom:1px solid #555">CONCENTRACIÓN · vs sucursal</th><th colspan="2" style="text-align:center;border-bottom:1px solid #555">AMPLITUD · bajo 25%</th></tr>'
+    +'<tr><th>% que volvió a comprar</th><th>Cambio vs '+kpiMesCorto(rp.mes).toLowerCase()+'</th><th>No volvieron</th><th>Ya compraron en '+rcur.mes.split(' ')[0].toLowerCase()+'</th><th>Peso del 20% mayor de su cartera</th><th>Clientes con 1 categoría</th><th>% del total</th></tr>';
   vs.concat(['Sucursal']).forEach(function(v){ var suc=v==='Sucursal', Rv=suc?R:retCalc(v), a=Rv[Rv.length-2], b=Rv[Rv.length-3], cu=Rv[Rv.length-1];
-    var Cv=suc?null:kpiConc(v), cv=Cv?Cv[Cv.length-2]:null, Av=kpiAmpCalc(am,suc?null:v), op=KPI.exp===v;
+    var Cv=kpiConc(suc?null:v,true), cv=Cv[Cv.length-2], s20=kpiConc(null,true), s20c=s20[s20.length-2], Av=kpiAmpCalc(am,suc?null:v), op=KPI.exp===v;
     var col=function(p){return p==null?'#888':p>=85?'#2E7D32':p>=75?'#B07A12':'#C62828';};
     h+='<tr style="cursor:pointer;border-top:1px solid #F0ECE7;'+(suc?'font-weight:800;background:#FAF8F5':'')+'" onclick="KPI.exp=KPI.exp===\''+v+'\'?\'\':\''+v+'\';kpiRender()">'
       +'<td style="text-align:left;white-space:nowrap">'+(suc?'':(op?'▾ ':'▸ '))+v+'</td>'
@@ -7577,7 +7579,7 @@ function kpiRender(){
       +'<td style="text-align:center;color:'+(b&&a.p>=b.p?'#2E7D32':'#C62828')+'">'+(b&&b.p!=null?(a.p>=b.p?'+':'')+Number(a.p-b.p).toLocaleString('es-CL',{maximumFractionDigits:1})+' pts':'—')+'</td>'
       +'<td style="text-align:center">'+(a.b-a.r)+' clientes</td>'
       +'<td style="text-align:center;color:#666">'+(cu.p!=null?cu.r+' de '+cu.b+' ('+Math.round(cu.p)+'%)':'—')+'</td>'
-      +(function(){ var p=cv?cv.p:cc.p; return '<td style="text-align:center;font-weight:800;color:'+(p<KPI_META.con?'#2E7D32':'#C62828')+'">'+f1(p)+'</td>'; })()
+      +(function(){ var p=cv.p, ref=s20c.p, c=suc?'#5C4033':(p<=ref?'#2E7D32':p<=ref+5?'#B07A12':'#C62828'); return '<td style="text-align:center;font-weight:800;color:'+c+'">'+f1(p)+' <span style="font-weight:400;color:#888;font-size:10px">('+cv.k+' de '+cv.n+')</span></td>'; })()
       +'<td style="text-align:center">'+Av.u+' de '+Av.n+'</td>'
       +'<td style="text-align:center;font-weight:800;color:'+(Av.p!=null&&Av.p<KPI_META.amp?'#2E7D32':'#C62828')+'">'+f1(Av.p)+'</td></tr>';
     if(op&&!suc){
@@ -7588,11 +7590,11 @@ function kpiRender(){
       h+='<tr><td colspan="8" style="background:#FAF8F5;padding:8px 10px"><div style="display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px">'
         +'<div style="flex:1;min-width:220px"><b style="color:#C62828">No recompraron en '+kpiMesCorto(a.mes).toLowerCase()+' ('+per.length+')</b><div style="max-height:180px;overflow:auto;margin-top:3px">'+(per.length?per.map(function(x){return '• '+x;}).join('<br>'):'Ninguno')+'</div></div>'
         +'<div style="flex:1.3;min-width:260px"><b style="color:#B07A12">Compran 1 sola categoría en '+mlab(am).toLowerCase()+' ('+L1.length+') — ofrecer otra línea</b><div style="max-height:180px;overflow:auto;margin-top:3px">'+(L1.length?L1.map(function(x){return '• '+x.n+' <span style="color:#888">· solo '+x.cat.toLowerCase()+'</span>';}).join('<br>'):'Ninguno')+'</div></div>'
-        +'<div style="flex:1;min-width:200px"><b style="color:#1F4E79">Sus 10 mayores clientes ('+(cv?f1(cv.p):'—')+' de su venta)</b><div style="margin-top:3px">'+top.map(function(x){return '• '+x;}).join('<br>')+'</div></div>'
+        +'<div style="flex:1;min-width:200px"><b style="color:#1F4E79">Su 20% mayor: '+cv.k+' clientes ('+f1(cv.p)+' de su venta)</b><div style="margin-top:3px">'+top.map(function(x){return '• '+x;}).join('<br>')+'</div></div>'
         +'</div></td></tr>';
     }
   });
-  h+='</table><div style="font-size:9.5px;color:#999;margin-top:4px">Retención: verde 85% o más · ámbar 75–85% · rojo bajo 75%. Concentración del vendedor = % de su propia venta que hacen sus 10 mayores clientes (en carteras chicas sale naturalmente más alta). Amplitud: categorías vacuno importado, vacuno nacional, desposte, cerdo, ave, subproductos y elaborados.</div></div>';
+  h+='</table><div style="font-size:9.5px;color:#999;margin-top:4px">Retención: verde 85% o más · ámbar 75–85% · rojo bajo 75%. Concentración del vendedor = % de su venta que hace el 20% de sus clientes más grandes (misma proporción para todos, sin importar el tamaño de la cartera). Verde = igual o menos concentrado que la sucursal · ámbar = hasta 5 pts sobre la sucursal · rojo = más de 5 pts sobre. Amplitud: categorías vacuno importado, vacuno nacional, desposte, cerdo, ave, subproductos y elaborados.</div></div>';
   // top 10 sucursal
   h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;font-weight:700;color:#1F4E79">Ver los 10 clientes que concentran la venta ('+cc.mes+')</summary><div style="background:#fff;border-radius:8px;padding:6px 10px;margin-top:4px;font-size:11px">'
     +cc.top.map(function(t,i){ return (i+1)+'. '+nm(t.k)+' — $'+Number(t.f/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+' MM ('+f1(t.f/cc.T*100)+')'+(typeof CLI_VEND!=='undefined'&&CLI_VEND[t.k]?' <span style="color:#888">· '+CLI_VEND[t.k]+'</span>':''); }).join('<br>')+'</div></details>';
