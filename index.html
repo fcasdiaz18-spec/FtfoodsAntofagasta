@@ -2013,10 +2013,10 @@ function renderHistGraf(){
       function cp(rr,pp){var v=pp?rr/pp*100:0; var c=v>=100?'#375623':v>=90?'#7D6608':'#C00000';
         return '<td style="text-align:right;font-weight:700;color:'+c+'">'+v.toFixed(0)+'%</td>';}
       h+='<tr'+(f.parcial?' style="background:#FDF0F0"':'')+'><td><b>'+f.mes+'</b>'+(f.parcial?' <span style="font-size:8px;color:#8C1717">parcial</span>':'')+'</td>'
-        +'<td style="text-align:right">$'+f.af.toFixed(1)+'M</td><td style="text-align:right;color:#8A8079">$'+f.pf.toFixed(1)+'M</td>'+cp(f.af,f.pf)
-        +'<td style="text-align:right">$'+f.am.toFixed(1)+'M</td><td style="text-align:right;color:#8A8079">$'+f.pm.toFixed(1)+'M</td>'+cp(f.am,f.pm)
+        +'<td style="text-align:right">'+hMM(f.af)+'</td><td style="text-align:right;color:#8A8079">'+hMM(f.pf)+'</td>'+cp(f.af,f.pf)
+        +'<td style="text-align:right">'+hMM(f.am)+'</td><td style="text-align:right;color:#8A8079">'+hMM(f.pm)+'</td>'+cp(f.am,f.pm)
         +'<td style="text-align:right">'+Math.round(f.ak).toLocaleString('es-CL')+'</td><td style="text-align:right;color:#8A8079">'+Math.round(f.pk).toLocaleString('es-CL')+'</td>'+cp(f.ak,f.pk)
-        +'<td style="text-align:right;font-weight:700">'+(f.am/f.af*100).toFixed(1)+'%</td><td style="text-align:right;color:#8A8079">'+(f.pm/f.pf*100).toFixed(1)+'%</td></tr>';
+        +'<td style="text-align:right;font-weight:700">'+hP(f.am/f.af*100)+'</td><td style="text-align:right;color:#8A8079">'+hP(f.pm/f.pf*100)+'</td></tr>';
     });
     t.innerHTML=h;
   }
@@ -6801,7 +6801,7 @@ function renderEerr(){
       ctx.fillStyle='rgba(36,31,31,.04)'; ctx.fillRect(x0,ca.top,ca.right-x0,ca.bottom-ca.top); ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(36,31,31,.25)'; ctx.beginPath(); ctx.moveTo(x0,ca.top); ctx.lineTo(x0,ca.bottom); ctx.stroke();
       ctx.setLineDash([]); ctx.fillStyle='#8A8079'; ctx.font='700 10px Inter,Arial'; ctx.textAlign='center'; ctx.fillText('Pendiente',(x0+ca.right)/2,ca.top+14); ctx.font='9.5px Inter,Arial'; ctx.fillText('cierre contable',(x0+ca.right)/2,ca.top+27); ctx.restore(); }};
     var lab={id:'eeLab',afterDatasetsDraw:function(ch){ var ctx=ch.ctx, me=ch.getDatasetMeta(0), mc=ch.getDatasetMeta(1); ctx.save(); ctx.font='700 10px Inter,Arial'; ctx.textAlign='center';
-      me.data.forEach(function(b,i){ if(a26[i]==null||aC[i]==null) return; var d=a26[i]-aC[i], top=Math.min(b.y,mc.data[i].y); ctx.fillStyle=d>=0?'#2E7D32':'#C62828'; var dr=Math.round(d); ctx.fillStyle=dr===0?'#8A8079':ctx.fillStyle; ctx.fillText(dr===0?'≈':(dr>0?'+':'')+dr.toLocaleString('es-CL'),(b.x+mc.data[i].x)/2,top-5); }); ctx.restore(); }};
+      me.data.forEach(function(b,i){ if(a26[i]==null||aC[i]==null) return; var d=a26[i]-aC[i], top=Math.min(b.y,mc.data[i].y); ctx.fillStyle=d>=0?'#2E7D32':'#C62828'; var dr=Math.abs(d)<1?Math.round(d*10)/10:Math.round(d); if(Math.abs(dr)<0.05) dr=0; ctx.fillStyle=Math.abs(d)<1?'#8A8079':ctx.fillStyle; ctx.fillText(dr===0?'±0':(dr>0?'+':'')+dr.toLocaleString('es-CL'),(b.x+mc.data[i].x)/2,top-5); }); ctx.restore(); }};
     EERR_CH=new Chart(document.getElementById('ee-ch'),{type:'bar',data:{labels:lb,datasets:[
       {label:'2026',data:a26,backgroundColor:'#9C1C1C',borderRadius:4,categoryPercentage:.7,barPercentage:.9},
       {label:CMPN[EERR_CMP],data:aC,backgroundColor:'#D8CFC6',borderRadius:4,categoryPercentage:.7,barPercentage:.9}]},plugins:[lab,pend],
@@ -6812,14 +6812,14 @@ function renderEerr(){
     var cum=function(i){var t=0;return AM.map(function(m){ if(!EERR.m[m]) return null; t+=EERR.m[m].ro[i]/1000;return Math.round(t*10)/10;});};
     var endLab={id:'eeEnd',afterDatasetsDraw:function(ch){ var ctx=ch.ctx, used=[]; ctx.save(); ctx.font='700 10px Inter,Arial'; ctx.textAlign='left';
       ch.data.datasets.forEach(function(ds,di){ if(!ch.isDatasetVisible(di)) return; var me=ch.getDatasetMeta(di), k=-1; ds.data.forEach(function(v,i){ if(v!=null) k=i; }); if(k<0) return; var p=me.data[k], y=p.y;
-        used.forEach(function(u){ if(Math.abs(u-y)<12) y=u+(y>=u?12:-12); }); used.push(y); ctx.fillStyle=typeof ds.borderColor==='string'?ds.borderColor:'#241F1F'; if(ds.label==='2023') ctx.fillStyle='#A99E93';
+        used.forEach(function(u){ if(Math.abs(u-y)<12) y=u+(y>=u?12:-12); }); used.push(y); ctx.fillStyle=typeof ds.borderColor==='string'?ds.borderColor:'#241F1F'; 
         ctx.fillText(ds.label.replace('PPTO 2026','PPTO')+' $'+Math.round(ds.data[k]).toLocaleString('es-CL'),p.x+6,y+3); }); ctx.restore(); }};
     EERR_CH2=new Chart(document.getElementById('ee-ch2'),{type:'line',data:{labels:lb,datasets:[
       {label:'2026',data:cum(3),borderColor:'#9C1C1C',borderWidth:3,pointRadius:0,pointHoverRadius:5,fill:false,_ftg:false},
       {label:'PPTO 2026',data:cum(4),borderColor:'#241F1F',borderDash:[6,4],borderWidth:2,pointRadius:0,fill:false},
-      {label:'2025',data:cum(2),borderColor:'#8A8079',borderWidth:1.6,pointRadius:0,fill:false},
-      {label:'2024',data:cum(1),borderColor:'#B9AFA6',borderWidth:1.4,pointRadius:0,fill:false},
-      {label:'2023',data:cum(0),borderColor:'#DCD3CA',borderWidth:1.4,pointRadius:0,fill:false}]},plugins:[pend,endLab],
+      {label:'2025',data:cum(2),borderColor:'#1F4E79',borderWidth:1.8,pointRadius:0,fill:false},
+      {label:'2024',data:cum(1),borderColor:'#C9A227',borderWidth:1.6,pointRadius:0,fill:false},
+      {label:'2023',data:cum(0),borderColor:'#5B8C5A',borderWidth:1.6,pointRadius:0,fill:false,borderDash:[2,3]}]},plugins:[pend,endLab],
       options:{responsive:true,maintainAspectRatio:false,layout:{padding:{right:6}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{itemSort:function(a,b){return b.parsed.y-a.parsed.y;},callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},
         scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}});
   }catch(e){ console.error(e); }
@@ -7115,6 +7115,8 @@ function r27Css(){ return '<style>.r27-sec{display:flex;gap:10px;align-items:cen
   +'@media (max-width:900px){.r27-g2{grid-template-columns:1fr}}</style>'; }
 function rep27Html(full){ return r27Css()+(full?r27Resumen():'')+r27Gestion()+r27Exig()+r27Libro()+(full?r27Renta()+r27Refaseo()+r27Tope()+r27Comb()+'<div class="ee-n" style="margin-top:12px">Supuestos: pozos 2027 iguales a 2026 ($1.240.000 + $1.240.000); el PPTO 2027 baja la cuenta de bonos de producción, así que conviene confirmar los pozos. Real 2026 de enero a octubre según Resumen EERR; noviembre según el panel y diciembre estimado. El pago 2026 calculado con el modelo da $3.431.237 en julio vs $3.355.270 pagado (2% de diferencia por la fuente del margen).</div>':''); }
 
+function hMM(v,d){ v=+v||0; return (v<0?'-$':'$')+Math.abs(v).toLocaleString('es-CL',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d})+' MM'; }
+function hP(v){ return (+v||0).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'; }
 function renderHist(){
   try{ renderEerr(); }catch(e){ console.error(e); }
   try{ renderP27(); }catch(e){ console.error(e); }
@@ -7138,17 +7140,17 @@ function renderHist(){
     h+='<div class="hist-mes" data-mes="'+m.mes+'">';
     h+='<div class="sec" style="margin-top:10px;">'+m.mes+'</div>';
     h+='<div class="g4" style="margin-bottom:10px;">'
-      +'<div class="card"><div class="lbl">Facturaci\u00f3n</div><div class="val">$'+m.kpis.fact+'M</div></div>'
-      +'<div class="card"><div class="lbl">Margen Bruto</div><div class="val">$'+m.kpis.margen+'M</div></div>'
-      +'<div class="card"><div class="lbl">Margen %</div><div class="val">'+m.kpis.margen_pct+'%</div></div>'
-      +(isAdmin?'<div class="card"><div class="lbl">Kilos</div><div class="val">'+Number(m.kpis.kg).toLocaleString('es-CL')+'</div></div>':'')
+      +'<div class="card"><div class="lbl">Facturaci\u00f3n</div><div class="val">'+hMM(m.kpis.fact)+'</div></div>'
+      +'<div class="card"><div class="lbl">Margen Bruto</div><div class="val">'+hMM(m.kpis.margen)+'</div></div>'
+      +'<div class="card"><div class="lbl">Margen %</div><div class="val">'+hP(m.kpis.margen_pct)+'</div></div>'
+      +(isAdmin?'<div class="card"><div class="lbl">Kilos</div><div class="val">'+Math.round(m.kpis.kg).toLocaleString('es-CL')+' kg</div></div>':'')
       +'</div>';
     h+='<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;"><table style="font-size:11px;width:100%;">'
       +(isAdmin?'<tr><th>Vendedor</th><th>Facturaci\u00f3n</th><th>Kilos</th><th>Margen</th><th>Margen %</th><th>Clientes</th><th>Recuperados</th></tr>':'<tr><th>Vendedor</th><th>Facturaci\u00f3n</th><th>Margen</th><th>Margen %</th></tr>');
     (m.vendedores||[]).forEach(function(v){
       var recN=(m.recuperados&&m.recuperados[v.nombre])?m.recuperados[v.nombre].n:null;
-      if(!isAdmin){ h+='<tr><td>'+v.nombre+'</td><td>$'+v.fact+'M</td><td>$'+v.margen_clp+'M</td><td>'+v.margen_pct+'%</td></tr>'; return; }
-      h+='<tr><td>'+v.nombre+'</td><td>$'+v.fact+'M</td><td>'+Number(v.kg).toLocaleString('es-CL')+'</td><td>$'+v.margen_clp+'M</td><td>'+v.margen_pct+'%</td><td>'+v.n_cli+'</td>'
+      if(!isAdmin){ h+='<tr><td>'+v.nombre+'</td><td>'+hMM(v.fact)+'</td><td>'+hMM(v.margen_clp)+'</td><td>'+hP(v.margen_pct)+'</td></tr>'; return; }
+      h+='<tr><td>'+v.nombre+'</td><td>'+hMM(v.fact)+'</td><td>'+Math.round(v.kg).toLocaleString('es-CL')+'</td><td>'+hMM(v.margen_clp)+'</td><td>'+hP(v.margen_pct)+'</td><td>'+v.n_cli+'</td>'
         +'<td style="text-align:center;font-weight:700;color:'+(recN?'#375623':'#888')+';">'+(recN===null?'\u2014':recN)+'</td></tr>';
     });
     h+='</table></div>';
@@ -7166,7 +7168,7 @@ function renderHist(){
           +'<div class="det-'+gid+'" style="display:none;margin-top:6px;">'
           +(rv.clientes.length?rv.clientes.map(function(c){
               return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:.5px solid #f0f0f0;font-size:10px;">'
-                +'<span>'+c.cli+'</span><span style="color:#888;">$'+c.fact+'M</span></div>';
+                +'<span>'+c.cli+'</span><span style="color:#888;">'+hMM(c.fact)+'</span></div>';
             }).join(''):'<div style="font-size:10px;color:#888;">Sin clientes recuperados.</div>')
           +'</div></div>';
       });
