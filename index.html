@@ -3336,7 +3336,7 @@ function renderVendorInsightDetail(content,vendName,esperadoPct,avgMargen,vendTo
   var rec=D.bono.rec[v.nombre]?D.bono.rec[v.nombre].n:0;
 
   var html='<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">'
-    +'<div class="av" style="background:'+v.color+'22;color:'+v.color+';width:32px;height:32px;font-size:12px;">'+v.nombre.split(' ').slice(0,2).map(function(w){return w[0];}).join('')+'</div>'
+    +'<div class="r27av" style="background:'+v.color+'22;color:'+v.color+';width:32px;height:32px;font-size:12px;">'+v.nombre.split(' ').slice(0,2).map(function(w){return w[0];}).join('')+'</div>'
     +'<div><div style="font-size:13px;font-weight:700;">'+v.nombre+'</div>'
     +'<div style="font-size:10px;color:#888;">$'+v.fact+'M \u00b7 '+partFact+'% de la sucursal \u00b7 '+v.n_cli+' clientes</div></div></div>';
 
@@ -4707,7 +4707,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var ini=v.nombre.split(' ').slice(0,2).map(function(w){return w[0];}).join('');
     vch+='<div class="vc" id="vc-'+v.nombre.replace(/ /g,'_')+'">'
       +'<div class="vh">'
-      +'<div class="av" style="background:'+v.color+'22;color:'+v.color+'">'+ini+'</div>'
+      +'<div class="r27av" style="background:'+v.color+'22;color:'+v.color+'">'+ini+'</div>'
       +'<div style="flex:1"><div style="font-size:13px;font-weight:700">'+v.nombre+'</div>'
       +'<div style="font-size:10px;color:#888">$'+v.fact+'M &middot; '+v.kg.toLocaleString('es-CL')+' Kg &middot; Margen '+v.margen_pct+'%</div></div>'
       +'<button onclick="showV(null)" style="background:none;border:none;font-size:22px;cursor:pointer;color:#888;">&times;</button>'
@@ -4860,7 +4860,7 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
     }
     bn+='<div class="bc" data-vend="'+vn+'">'
       +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:.5px solid #f0f0f0">'
-      +'<div class="av" style="background:'+col+'22;color:'+col+';width:38px;height:38px;font-size:13px">'+ini+'</div>'
+      +'<div class="r27av" style="background:'+col+'22;color:'+col+';width:38px;height:38px;font-size:13px">'+ini+'</div>'
       +'<div style="font-size:15px;font-weight:600">'+vn+'</div>'
       +(isV?'<span style="margin-left:auto;background:#DAEEF3;color:#1F4E79;padding:3px 8px;border-radius:5px;font-size:10px">KPI Binario</span>':'')
       +'</div>';
@@ -6847,6 +6847,7 @@ var P27_CH=null;
 function renderP27(){
   var box=document.getElementById('p27-box'); if(!box) return;
   if(String(currentUserEmail).toLowerCase()!=='felipe.castillo@ftfoods.cl'){ box.innerHTML=''; return; }
+  if(!box._full){ box.innerHTML='<div class="ee-wrap" style="border-left:4px solid #241F1F"><div class="ee-tt">&#128203; Gestión y PPTO 2027 · Zonal Antofagasta</div><div class="ee-st">Solo administración</div>'+rep27Html(false)+'</div>'; return; }
   var R=P27.res, f=function(v,d){return (v<0?'-$':'$')+Math.abs(v).toLocaleString('es-CL',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d});};
   var pc=function(a,b){ if(!b) return '—'; var d=(a/b-1)*100; return (d>=0?'+':'')+d.toLocaleString('es-CL',{maximumFractionDigits:1})+'%'; };
   var pp=function(a){return (a*100).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';};
@@ -6899,6 +6900,63 @@ function renderP27(){
 
 
 function renderAna27(){}
+
+var REP27={"hist": {"2023": {"f": 11113.7, "mb": 1509.9, "g": -1217.1, "ro": 292.9, "neg": 2, "best": 76.261, "worst": -31.086}, "2024": {"f": 11835.2, "mb": 1613.8, "g": -1191.0, "ro": 422.8, "neg": 1, "best": 72.785, "worst": -40.998}, "2025": {"f": 10340.7, "mb": 1501.2, "g": -1115.0, "ro": 386.2, "neg": 1, "best": 78.451, "worst": -53.418}, "2026": {"f": 11472.9, "mb": 1891.1, "g": -1197.6, "ro": 693.5, "neg": 0, "best": 102.585, "worst": 27.716}, "PPTO26": {"f": 11039.0, "mb": 1581.4, "g": -1083.8, "ro": 497.6, "neg": 0, "best": 60.991, "worst": 40.117}}, "mes": [{"m": "Ene", "f27": 1149.8, "mb27": 184.6, "g27": -128.3, "ro27": 56.3, "f26": 1067.0, "mb26": 172.5, "g26": -109.7, "ro26": 62.9, "fp": 1058.3, "mbp": 155.9, "gp": -105.7, "rop": 50.1}, {"m": "Feb", "f27": 1032.9, "mb27": 179.6, "g27": -129.2, "ro27": 50.4, "f26": 1071.3, "mb26": 191.6, "g26": -113.3, "ro26": 78.3, "fp": 1029.4, "mbp": 148.2, "gp": -103.7, "rop": 44.4}, {"m": "Mar", "f27": 1208.3, "mb27": 202.9, "g27": -137.6, "ro27": 65.3, "f26": 1351.5, "mb26": 210.2, "g26": -107.6, "ro26": 102.6, "fp": 1148.8, "mbp": 165.0, "gp": -111.4, "rop": 53.6}, {"m": "Abr", "f27": 1250.2, "mb27": 219.4, "g27": -134.3, "ro27": 85.1, "f26": 1124.1, "mb26": 158.6, "g26": -130.9, "ro26": 27.7, "fp": 1127.8, "mbp": 162.5, "gp": -108.2, "rop": 54.3}, {"m": "May", "f27": 1359.7, "mb27": 232.4, "g27": -139.9, "ro27": 92.5, "f26": 1067.6, "mb26": 146.6, "g26": -114.9, "ro26": 31.7, "fp": 1148.1, "mbp": 167.7, "gp": -110.4, "rop": 57.3}, {"m": "Jun", "f27": 1217.4, "mb27": 211.4, "g27": -133.8, "ro27": 77.6, "f26": 994.7, "mb26": 165.9, "g26": -123.2, "ro26": 42.7, "fp": 1053.9, "mbp": 151.9, "gp": -109.2, "rop": 42.8}, {"m": "Jul", "f27": 1294.5, "mb27": 188.7, "g27": -141.9, "ro27": 46.8, "f26": 1262.1, "mb26": 201.9, "g26": -117.5, "ro26": 84.3, "fp": 1160.6, "mbp": 164.1, "gp": -111.2, "rop": 52.9}, {"m": "Ago", "f27": 1345.7, "mb27": 181.3, "g27": -139.5, "ro27": 41.8, "f26": 1225.3, "mb26": 229.6, "g26": -136.0, "ro26": 93.6, "fp": 1223.3, "mbp": 171.0, "gp": -110.0, "rop": 61.0}, {"m": "Sep", "f27": 1168.9, "mb27": 179.3, "g27": -135.6, "ro27": 43.7, "f26": 1145.8, "mb26": 208.0, "g26": -120.8, "ro26": 87.2, "fp": 1056.8, "mbp": 149.0, "gp": -108.0, "rop": 41.0}, {"m": "Oct", "f27": 1334.9, "mb27": 209.9, "g27": -138.5, "ro27": 71.4, "f26": 1163.4, "mb26": 206.2, "g26": -123.8, "ro26": 82.4, "fp": 1032.0, "mbp": 146.1, "gp": -106.0, "rop": 40.1}, {"m": "Nov", "f27": 1209.2, "mb27": 224.0, "g27": -132.4, "ro27": 91.6, "f26": 1169.8, "mb26": 177.6, "est": "panel"}, {"m": "Dic", "f27": 1231.5, "mb27": 196.4, "g27": -137.4, "ro27": 59.0, "f26": 1159.9, "mb26": 196.7, "est": "estimado"}]};
+// ===== Gestion y PPTO 2027 (datos precalculados en REP27) =====
+function r27f(v,d){ if(v==null) return '—'; return (v<0?'-$':'$')+Math.abs(v).toLocaleString('es-CL',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d}); }
+function r27p(a,b,inv){ if(a==null||b==null||!b) return '—'; var d=(a/b-1)*100; if(inv) d=(Math.abs(a)/Math.abs(b)-1)*100;
+  var c=inv?(d>5?'#C62828':d>0?'#B26A00':'#2E7D32'):(d>15?'#C62828':d>5?'#B26A00':'#2E7D32'); return '<b style="color:'+c+'">'+(d>=0?'+':'')+Math.round(d)+'%</b>'; }
+function r27pct(x){ return (Math.round(x*10)/10).toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'; }
+function r27M(v){ return '$'+(v/1e6).toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2})+' MM'; }
+function r27D(a,b){ var x=(a/b-1)*100; return '<b style="color:'+(x<0?'#C62828':'#2E7D32')+'">'+(x>=0?'+':'')+Math.round(x)+'%</b>'; }
+function r27Sec(n,t,sub){ return '<div class="r27-sec"><span>'+n+'</span><div><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div></div>'; }
+function r27Gestion(){
+  var H=REP27.hist, Y=['2023','2024','2025','2026'], pc=function(k,y){return H[y][k]/H[y].f*100;};
+  var av=function(k,ys){return ys.reduce(function(a,y){return a+H[y][k];},0)/ys.length;}, avp=function(k,ys){return av(k,ys)/av('f',ys)*100;};
+  var A=['2023','2024'], B=['2025','2026'];
+  var rows=[['Facturación','f',0],['Margen bruto','mb',0],['Margen bruto %','mb',1],['Gastos totales','g',0],['Gastos % de la venta','g',1],['ROP','ro',0],['ROP % de la venta','ro',1]];
+  var h=r27Sec('1','Mi gestión 2025–2026 vs administración anterior (2023–2024)','Enero a octubre de cada año · $MM · fuente: Resumen EERR');
+  h+='<table class="ee-t r27"><tr><th rowspan="2">Indicador</th><th colspan="3" class="g-a">Administración anterior</th><th colspan="3" class="g-b">Mi gestión</th><th rowspan="2">Promedio mío<br>vs anterior</th></tr>'
+    +'<tr><th class="g-a">2023</th><th class="g-a">2024</th><th class="g-a">Promedio</th><th class="g-b">2025</th><th class="g-b">2026</th><th class="g-b">Promedio</th></tr>'
+    +rows.map(function(r){var k=r[1];
+      if(r[2]){ var a=avp(k,A), b=avp(k,B), d=Math.abs(b)-Math.abs(a); return '<tr class="ee-pc"><td>'+r[0]+'</td>'+A.map(function(y){return '<td>'+r27pct(Math.abs(pc(k,y)))+'</td>';}).join('')+'<td class="r27av">'+r27pct(Math.abs(a))+'</td>'+B.map(function(y){return '<td>'+r27pct(Math.abs(pc(k,y)))+'</td>';}).join('')+'<td class="r27av">'+r27pct(Math.abs(b))+'</td><td><b style="color:'+((k==='g'?-d:d)<0?'#C62828':'#2E7D32')+'">'+(d>=0?'+':'−')+r27pct(Math.abs(d)).replace('%',' pts')+'</b></td></tr>'; }
+      return '<tr'+(k==='ro'?' class="ee-ro"':'')+'><td>'+r[0]+'</td>'+A.map(function(y){return '<td>'+r27f(H[y][k],0)+'</td>';}).join('')+'<td class="r27av">'+r27f(av(k,A),0)+'</td>'+B.map(function(y){return '<td>'+r27f(H[y][k],0)+'</td>';}).join('')+'<td class="r27av">'+r27f(av(k,B),0)+'</td><td>'+r27p(av(k,B),av(k,A),k==='g')+'</td></tr>';}).join('')
+    +'<tr><td>Meses con ROP negativo</td>'+A.map(function(y){return '<td>'+H[y].neg+'</td>';}).join('')+'<td class="r27av">'+(H['2023'].neg+H['2024'].neg)+'</td>'+B.map(function(y){return '<td>'+H[y].neg+'</td>';}).join('')+'<td class="r27av">'+(H['2025'].neg+H['2026'].neg)+'</td><td></td></tr>'
+    +'<tr><td>Peor mes de ROP</td>'+A.map(function(y){return '<td>'+r27f(H[y].worst,0)+'</td>';}).join('')+'<td class="r27av"></td>'+B.map(function(y){return '<td>'+r27f(H[y].worst,0)+'</td>';}).join('')+'<td class="r27av"></td><td></td></tr></table>';
+  return h;
+}
+function r27Exig(){
+  var M=REP27.mes, S=function(k,ms){var t=0,ok=true;ms.forEach(function(i){ if(M[i][k]==null) ok=false; else t+=M[i][k];});return ok?t:null;}, T=[0,1,2,3,4,5,6,7,8,9];
+  var h=r27Sec('2','Qué me piden en el PPTO 2027','Comparación contra lo que me pidieron en 2026 (PPTO 26) y contra lo que logré (real 26) · $MM');
+  var rw=[['Facturación','f27','fp','f26'],['Margen bruto','mb27','mbp','mb26'],['Gastos totales','g27','gp','g26'],['ROP','ro27','rop','ro26']];
+  h+='<div class="ee-sub">Resumen enero–octubre</div><table class="ee-t r27"><tr><th>Indicador</th><th>PPTO 2026</th><th>Real 2026</th><th>PPTO 2027</th><th>PPTO 27 vs PPTO 26</th><th>PPTO 27 vs real 26</th></tr>'
+    +rw.map(function(r){var g=r[1]==='g27', a=S(r[1],T), b=S(r[2],T), c=S(r[3],T);return '<tr'+(r[1]==='ro27'?' class="ee-ro"':'')+'><td>'+r[0]+'</td><td>'+r27f(b,0)+'</td><td>'+r27f(c,0)+'</td><td class="ee-26">'+r27f(a,0)+'</td><td>'+r27p(a,b,g)+'</td><td>'+r27p(a,c,g)+'</td></tr>';}).join('')
+    +'<tr class="ee-pc"><td>Margen bruto %</td><td>'+r27pct(S('mbp',T)/S('fp',T)*100)+'</td><td>'+r27pct(S('mb26',T)/S('f26',T)*100)+'</td><td class="ee-26">'+r27pct(S('mb27',T)/S('f27',T)*100)+'</td><td></td><td></td></tr></table>';
+  var blk=function(tit,k27,kp,k26,g){
+    var o='<div class="r27-blk"><div class="ee-sub">'+tit+'</div><table class="ee-t r27"><tr><th>Mes</th><th>PPTO 26</th><th>Real 26</th><th>PPTO 27</th><th>vs PPTO 26</th><th>vs real 26</th></tr>';
+    M.forEach(function(x,i){ o+='<tr><td><b>'+x.m+'</b>'+(x.est&&x[k26]!=null&&i>9?'<span class="r27-est">'+x.est+'</span>':'')+'</td><td>'+r27f(x[kp])+'</td><td>'+r27f(x[k26])+'</td><td class="ee-26">'+r27f(x[k27])+'</td><td>'+r27p(x[k27],x[kp],g)+'</td><td>'+r27p(x[k27],x[k26],g)+'</td></tr>';
+      if(i===5||i===9){ var ms=i===5?[0,1,2,3,4,5]:[6,7,8,9]; o+='<tr class="r27-sub"><td>'+(i===5?'1er semestre':'Jul–oct')+'</td><td>'+r27f(S(kp,ms),0)+'</td><td>'+r27f(S(k26,ms),0)+'</td><td>'+r27f(S(k27,ms),0)+'</td><td>'+r27p(S(k27,ms),S(kp,ms),g)+'</td><td>'+r27p(S(k27,ms),S(k26,ms),g)+'</td></tr>'; } });
+    return o+'</table></div>'; };
+  h+='<div class="r27-g2">'+blk('Facturación','f27','fp','f26')+blk('Margen bruto','mb27','mbp','mb26')+'</div><div class="r27-g2">'+blk('ROP (resultado operacional)','ro27','rop','ro26')+blk('Gastos totales','g27','gp','g26',true)+'</div>';
+  h+='<div class="ee-n">Rojo: el PPTO 2027 pide más de 15% sobre la referencia (en gastos: más de 5% de gasto adicional). Ámbar 5–15%. Verde: menos de 5% o menor. Noviembre 2026 = venta del panel; diciembre 2026 = estimado (promedio sep–nov). El ROP 2027 mensual se armó con el margen del libro menos el gasto mensual del detalle de gastos.</div>';
+  return h;
+}
+function r27Libro(){
+  var R=P27.res, f=r27f, pc=function(a,b){return r27p(a,b);};
+  var h=r27Sec('3','Detalle del libro PPTO 2027','Año completo: 2025, año móvil (nov-25 a oct-26) y PPTO 2027 · $MM');
+  h+='<div class="r27-g2"><div><div class="ee-sub">Estado de resultados anual</div><table class="ee-t r27"><tr><th>Indicador</th><th>2025</th><th>Móvil</th><th>PPTO 27</th><th>vs móvil</th></tr>'
+    +[['Toneladas','ton'],['Facturación','fact'],['Margen bruto','mb'],['Gastos variables','gv'],['Gastos fijos','gf'],['ROP','ro']].map(function(r){var a=R[r[1]], g=r[1]==='gv'||r[1]==='gf', fm=r[1]==='ton'?function(v){return Math.round(v).toLocaleString('es-CL')+' t';}:function(v){return f(v,0);};
+      return '<tr'+(r[1]==='ro'?' class="ee-ro"':'')+'><td>'+r[0]+'</td><td>'+fm(a[0])+'</td><td>'+fm(a[1])+'</td><td class="ee-26">'+fm(a[2])+'</td><td>'+r27p(a[2],a[1],g)+'</td></tr>';}).join('')+'</table>'
+    +'<div class="ee-sub">Gastos que más cambian</div><table class="ee-t r27"><tr><th>Cuenta</th><th>Móvil</th><th>PPTO 27</th><th>Var.</th></tr>'+P27.gas.map(function(g){return '<tr><td style="white-space:normal">'+g[0]+'</td><td>'+f(g[2])+'</td><td>'+f(g[3])+'</td><td>'+r27p(g[3],g[2],true)+'</td></tr>';}).join('')+'</table></div>'
+    +'<div><div class="ee-sub">Categorías</div><table class="ee-t r27"><tr><th>Categoría</th><th>Móvil</th><th>PPTO 27</th><th>Var.</th><th>Mg % 27</th></tr>'+P27.cat.map(function(c){return '<tr><td>'+c[0]+'</td><td>'+f(c[1],0)+'</td><td>'+f(c[2],0)+'</td><td>'+pc(c[2],c[1])+'</td><td>'+r27pct(c[4])+'</td></tr>';}).join('')+'</table>'
+    +'<div class="ee-sub">Clientes con mayor cambio</div><table class="ee-t r27"><tr><th>Cliente</th><th>Móvil</th><th>PPTO 27</th><th>Var.</th></tr>'+P27.cli.map(function(c){return '<tr><td>'+c[0]+'</td><td>'+f(c[1],0)+'</td><td>'+f(c[2],0)+'</td><td>'+pc(c[2],c[1])+'</td></tr>';}).join('')+'</table></div></div>';
+  return h;
+}
+function r27Css(){ return '<style>.r27-sec{display:flex;gap:10px;align-items:center;margin:18px 0 8px;padding:8px 12px;background:#241F1F;color:#fff;border-radius:8px;break-after:avoid}.r27-sec span{background:#9C1C1C;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}.r27-sec b{display:block;font-size:13px}.r27-sec small{display:block;font-size:10px;opacity:.75;margin-top:1px}'
+  +'.r27 th.g-a{background:#6B625C!important}.r27 th.g-b{background:#9C1C1C!important}.r27 td.r27av{background:#F4EFEA;font-weight:700}.r27 tr.r27-sub td{background:#F4EFEA!important;font-weight:800}.r27-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.r27-g2>div{min-width:0}'
+  +'.r27-est{font-size:8.5px;color:#B26A00;margin-left:4px;font-weight:600}.r27-dl{font-size:8.5px;font-weight:700;margin-left:4px}.r27-ul{margin:4px 0 6px;padding-left:18px;font-size:11.5px;line-height:1.6}.r27 th{text-align:center!important}.r27 th:first-child{text-align:left!important}'
+  +'@media (max-width:900px){.r27-g2{grid-template-columns:1fr}}</style>'; }
+function rep27Html(){ return r27Css()+r27Gestion()+r27Exig(false)+r27Libro(); }
 
 function renderHist(){
   try{ renderEerr(); }catch(e){ console.error(e); }
