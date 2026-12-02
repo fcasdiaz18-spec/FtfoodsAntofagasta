@@ -7483,7 +7483,7 @@ function hcliBulk(){
 
 // ===== Resumen de KPIs comerciales (solo Felipe, pestaña Metas) =====
 var KPI={exp:'',v:''};
-var KPI_META={ret:85,con:30,amp:25,nc:5};
+var KPI_META={ret:85,con:30,amp:25,nc:2};
 function kpiNcVend(ym,cod){ // vendedor del cliente en ese mes: venta del mes (pv del ultimo cierre) o cartera actual
   var M=(typeof CLI_MES!=='undefined')?CLI_MES:null, MSN=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   if(M&&M.pv&&M.meses[M.meses.length-1]===MSN[+ym.slice(5,7)-1]){ var b=null,bv=0; Object.keys(M.pv).forEach(function(k){ var p=k.split('|'); if(p[0]===cod&&M.pv[k]>bv){bv=M.pv[k];b=p[1];} }); if(b) return b; }
@@ -7543,7 +7543,7 @@ function kpiRender(){
   var nm=function(k){ return (typeof hcliNames==='function'?hcliNames()[k]:'')||k; };
   var MSN=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], mlab=function(ym){return MSN[+ym.slice(5,7)-1];};
   var K=D.kpis||{}, mAct=(K.fecha||'').slice(6,10)+'-'+(K.fecha||'').slice(3,5), curLbl=MSN[+mAct.slice(5,7)-1].toLowerCase()+' al '+(K.fecha||'').slice(0,5);
-  var MNC=V?2:5;  // meta rechazo: vendedor 2%, sucursal 5%
+  var MNC=2;  // meta rechazo: 2% o menos (vendedor y sucursal)
   var S20=kpiConc(null,true), s20c=S20[S20.length-2];
   var META={ret:85,con:V?Math.round(s20c.p*10)/10:30,amp:25,nc:MNC};
   var ok=function(k,v){ if(v==null||META[k]==null) return null; return k==='ret'?v>=META[k]:v<=META[k]; };
@@ -7592,9 +7592,9 @@ function kpiRender(){
     row('Acumulado año ('+AMS.length+' meses)',aAcN?aAcU/aAcN*100:null,'amp',aAcU+' de '+aAcN)+row('Mes en curso ('+curLbl+')',acur.p,'amp',acur.u+' de '+acur.n,true),
     'Clientes que compran solo 1 categoría (vacuno importado, nacional, desposte, cerdo, ave, subproductos o elaborados). Bajo 25% = más venta cruzada.');
   // rechazo
-  if(nc) h+=tile('nc','TASA DE RECHAZO · NOTAS DE CRÉDITO',(V?'2%':'5%')+' o menos',nc.x.p,ncp?ncp.x.p:null,kpiM(nc.x.nc)+' netos en '+nc.x.n+' NC sobre '+kpiM(nc.x.venta||0)+' vendidos en '+mlab(nc.m).toLowerCase(),
+  if(nc) h+=tile('nc','TASA DE RECHAZO · NOTAS DE CRÉDITO','2% o menos',nc.x.p,ncp?ncp.x.p:null,kpiM(nc.x.nc)+' netos en '+nc.x.n+' NC sobre '+kpiM(nc.x.venta||0)+' vendidos en '+mlab(nc.m).toLowerCase(),
     row('Acumulado año ('+NCc.length+' mes'+(NCc.length>1?'es':'')+')',nAcV?nAcN/nAcV*100:null,'nc',kpiM(nAcN))+(ncur?row('Mes en curso (NC al '+ncur.corte.split('-').reverse().slice(0,2).join('-')+')',ncur.p,'nc',kpiM(ncur.nc)):row('Mes en curso','—'==='x'?0:null,'nc','se actualiza con la carga semanal de NC',true)),
-    'Notas de crédito del mes (sin IVA) ÷ venta neta del mes. Meta vendedor: 2% o menos; sucursal: 5% o menos. Sobre la meta = demasiadas devoluciones: revisar modalidad de pago, precios, productos y errores del pedido.');
+    'Notas de crédito del mes (sin IVA) ÷ venta neta del mes. Meta: 2% o menos. Sobre la meta = demasiadas devoluciones: revisar modalidad de pago, precios, productos y errores del pedido.');
   h+='</div>';
   // ---------- evolucion mensual del alcance
   var meses=Rc.map(function(x){return x.mes;});
@@ -7624,10 +7624,10 @@ function kpiRender(){
   if(adm){
     var vs=(D.vendedores||[]).map(function(x){return x.nombre;}).filter(function(n){return n!=='Katherine Merino';});
     h+='<div style="background:#fff;border-radius:10px;padding:8px 10px;margin-top:10px;overflow-x:auto"><div style="font-size:10px;font-weight:800;color:#8A8079;margin-bottom:4px">APERTURA POR VENDEDOR · CIERRE '+rc.mes.toUpperCase()+' <span style="font-weight:400">· toca un vendedor para ver a quién recuperar, a quién ofrecerle otra categoría y sus NC</span></div>'
-      +'<table style="font-size:11px;width:100%"><tr><th rowspan="2" style="text-align:left;vertical-align:bottom">Vendedor</th><th colspan="4" style="text-align:center;border-bottom:1px solid #555">RETENCIÓN · 85% o más</th><th style="text-align:center;border-bottom:1px solid #555">CONCENTRACIÓN · ≤ sucursal</th><th colspan="2" style="text-align:center;border-bottom:1px solid #555">AMPLITUD · bajo 25%</th><th colspan="2" style="text-align:center;border-bottom:1px solid #555">RECHAZO '+(nc?mlab(nc.m).toUpperCase():'')+' · vendedor 2% o menos</th></tr>'
+      +'<table style="font-size:11px;width:100%"><tr><th rowspan="2" style="text-align:left;vertical-align:bottom">Vendedor</th><th colspan="4" style="text-align:center;border-bottom:1px solid #555">RETENCIÓN · 85% o más</th><th style="text-align:center;border-bottom:1px solid #555">CONCENTRACIÓN · ≤ sucursal</th><th colspan="2" style="text-align:center;border-bottom:1px solid #555">AMPLITUD · bajo 25%</th><th colspan="2" style="text-align:center;border-bottom:1px solid #555">RECHAZO '+(nc?mlab(nc.m).toUpperCase():'')+' · 2% o menos</th></tr>'
       +'<tr><th>% que volvió a comprar</th><th>Cambio vs '+(Rc[Rc.length-2]?kpiMesCorto(Rc[Rc.length-2].mes).toLowerCase():'')+'</th><th>No volvieron</th><th>Ya compraron en '+rcur.mes.split(' ')[0].toLowerCase()+'</th><th>Peso del 20% mayor de su cartera</th><th>Clientes con 1 categoría</th><th>% del total</th><th>NC netas</th><th>% de su venta</th></tr>';
     vs.concat(['Sucursal']).forEach(function(v){ var suc=v==='Sucursal', Rv=retCalc(suc?null:v), a=Rv[Rv.length-2], b=Rv[Rv.length-3], cu=Rv[Rv.length-1];
-      var cv=kpiConc(suc?null:v,true); cv=cv[cv.length-2]; var Av=ac?kpiAmpCalc(ac.m,suc?null:v):{u:0,n:0,p:null}, x=nc?kpiNC(nc.m,suc?null:v):null, op=KPI.exp===v, mn=suc?5:2;
+      var cv=kpiConc(suc?null:v,true); cv=cv[cv.length-2]; var Av=ac?kpiAmpCalc(ac.m,suc?null:v):{u:0,n:0,p:null}, x=nc?kpiNC(nc.m,suc?null:v):null, op=KPI.exp===v, mn=2;
       var col=function(p){return p==null?'#888':p>=85?'#2E7D32':p>=75?'#B07A12':'#C62828';};
       var cc2=suc?'#5C4033':(cv.p<=s20c.p?'#2E7D32':cv.p<=s20c.p+5?'#B07A12':'#C62828');
       h+='<tr style="cursor:pointer;border-top:1px solid #F0ECE7;'+(suc?'font-weight:800;background:#FAF8F5':'')+'"'+(suc?'':' onclick="KPI.exp=KPI.exp===\''+v+'\'?\'\':\''+v+'\';kpiRender()"')+'>'
@@ -7642,7 +7642,7 @@ function kpiRender(){
         +(x?'<td style="text-align:center">'+kpiM(x.nc)+' <span style="color:#888;font-size:10px">('+x.n+' NC)</span></td><td style="text-align:center;font-weight:800;color:'+(x.p<=mn?'#2E7D32':'#C62828')+'">'+f1(x.p)+'</td>':'<td></td><td></td>')+'</tr>';
       if(op&&!suc) h+='<tr><td colspan="10" style="background:#FAF8F5;padding:8px 10px">'+det(v)+'</td></tr>';
     });
-    h+='</table><div style="font-size:9.5px;color:#999;margin-top:4px">Retención: verde 85% o más · ámbar 75–85% · rojo bajo 75%. Concentración: verde = igual o menos concentrado que la sucursal ('+f1(s20c.p)+') · ámbar = hasta 5 pts sobre · rojo = más de 5 pts sobre. Rechazo: meta 2% por vendedor (sucursal 5%).</div></div>';
+    h+='</table><div style="font-size:9.5px;color:#999;margin-top:4px">Retención: verde 85% o más · ámbar 75–85% · rojo bajo 75%. Concentración: verde = igual o menos concentrado que la sucursal ('+f1(s20c.p)+') · ámbar = hasta 5 pts sobre · rojo = más de 5 pts sobre. Rechazo: meta 2% o menos.</div></div>';
     if(!V) h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;font-weight:700;color:#1F4E79">Ver los 10 clientes que concentran la venta ('+cc.mes+')</summary><div style="background:#fff;border-radius:8px;padding:6px 10px;margin-top:4px;font-size:11px">'
       +cc.top.map(function(t,i){ return (i+1)+'. '+nm(t.k)+' — '+kpiM(t.f)+' ('+f1(t.f/cc.T*100)+')'+(typeof CLI_VEND!=='undefined'&&CLI_VEND[t.k]?' <span style="color:#888">· '+CLI_VEND[t.k]+'</span>':''); }).join('<br>')+'</div></details>';
     else h+='<div style="background:#fff;border-radius:10px;padding:8px 10px;margin-top:10px">'+det(V)+'</div>';
