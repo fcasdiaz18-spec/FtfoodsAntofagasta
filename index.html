@@ -627,6 +627,18 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div id="dg5-meta" style="font-size:8px;color:#555;text-align:center;"></div>
   <div id="dg5-proy" style="font-size:8px;color:#375623;font-weight:600;text-align:center;"></div>
 </div>
+<div class="gauge-card" id="ret-ini-card" title="KPI de retención: % de los clientes que compraron el mes anterior y volvieron a comprar">
+  <div class="gauge-lbl" style="font-size:8px;color:#00695C;">KPI RETENCI&Oacute;N CLIENTES</div>
+  <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
+    <canvas id="dg6" width="78" height="78"></canvas>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div id="dg6-val" style="font-size:12px;font-weight:800;color:#00695C;line-height:1;"></div>
+      <div id="dg6-pct" style="font-size:7px;color:#888;margin-top:1px;"></div>
+    </div>
+  </div>
+  <div id="dg6-meta" style="font-size:8px;color:#555;text-align:center;"></div>
+  <div id="dg6-proy" style="font-size:8px;color:#00695C;font-weight:600;text-align:center;"></div>
+</div>
 </div></div><div id="proy-adm-box" style="display:none!important;margin:10px 0 4px;"></div><div class="sec" style="margin-top:14px">&#128222; Clientes sin compra hace 2 semanas o m&#225;s <span id="scc-sub" style="font-weight:400;color:#888;font-size:11px"></span></div><div class="card" id="scc-card" style="padding:12px 14px;margin-bottom:14px"></div><div class="g2"><div><div class="sec">Alertas del mes</div>
 <div id="foco-inicio-box" data-off="1" style="background:linear-gradient(135deg,#9C1C1C 0%,#6B0F0F 100%);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px;">
 </div><div class="al ar" id="ro-alert"><div style="font-size:18px;flex-shrink:0;">&#128680;</div><div><div class="at">Resultado operacional cr&#237;tico</div><div class="ad" id="ro-txt"></div></div></div><div class="al" style="background:#F3F0FA;border-left:4px solid #7030A0;cursor:pointer;" onclick="go('stock',document.querySelectorAll('.tab')[5])"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div style="flex:1"><div class="at" style="color:#4A2E6B;">Gesti&#243;n de Inventario &#8594;</div><div class="ad">Sin venta, estad&#237;a cr&#237;tica y productos urgentes de liquidar. Ver detalle completo.</div></div></div><div class="al aa"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div><div class="at" id="t3-txt"></div><div class="ad">Vacuno Importado concentra el mayor riesgo.</div></div></div><div class="al ag"><div style="font-size:18px;flex-shrink:0;">&#9989;</div><div><div class="at" id="mg-txt"></div><div class="ad">Carolina Aracena y Anibal Marin lideran el margen.</div></div></div></div><div><div class="sec">Facturacion por vendedor</div><div class="card" style="padding:12px 14px"><div id="vend-bars"></div><div style="display:none"><canvas id="c1"></canvas></div></div></div></div></div>
@@ -5108,6 +5120,18 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
     ];
     dgData.forEach(function(d){ buildDonutGauge(d.id, d.pct, d.color); });
   })();
+  // KPI retencion sucursal (ultimo mes cerrado) + recompra del mes en curso
+  (function(){ try{
+    var R=retCalc(null); if(R.length<2) return; var c=R[R.length-2], p=R[R.length-1], pv=R[R.length-3];
+    var avg=R.slice(0,-1).reduce(function(a,x){return a+(x.p||0);},0)/(R.length-1);
+    var f=function(x){return Number(x).toLocaleString('es-CL',{maximumFractionDigits:1})+'%';};
+    var t=function(id,v){var e=document.getElementById(id); if(e) e.textContent=v;};
+    var mc=c.mes.split(' ')[0], ma=p.mes.split(' ')[0];
+    t('dg6-val',f(c.p)); t('dg6-pct','cierre '+mc.slice(0,3).toLowerCase()+(pv&&pv.p!=null?(c.p>=pv.p?' ▲':' ▼'):''));
+    t('dg6-meta',c.r+' de '+c.b+' clientes · prom. año '+f(avg));
+    t('dg6-proy',ma.slice(0,3)+': '+p.r+' de '+p.b+' ya recompraron ('+Math.round(p.p)+'%)');
+    buildDonutGauge('dg6', c.p, c.p>=85?'#2E7D32':c.p>=75?'#00695C':'#C62828');
+  }catch(e){ console.error(e); } })();
 
   // ===== TOP 10 TABLES =====
   (function(){
