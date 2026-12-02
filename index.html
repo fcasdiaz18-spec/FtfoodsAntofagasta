@@ -6891,6 +6891,7 @@ function renderP27(){
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+(c.parsed.y||0).toLocaleString('es-CL',{maximumFractionDigits:1})+' MM';}}}},scales:{y:{ticks:{callback:function(v){return '$'+v;}}},x:{grid:{display:false}}}}}); }catch(e){ console.error(e); }
 }
 
+
 function renderAna27(){}
 
 function renderHist(){
