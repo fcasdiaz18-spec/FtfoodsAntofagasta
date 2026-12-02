@@ -1235,8 +1235,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="page" id="page-historico"><div class="pi">
 <div class="sec">&#128340; Hist&#243;rico &#8212; Meses anteriores</div>
 <div id="eerr-box"></div>
-<div id="p27-box"></div>
-<div id="ana27-box"></div>
+
 <div style="background:#EFF4FF;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#1F4E79;">Resumen de KPIs y vendedores por mes cerrado. </div>
 <div id="hist-graf" style="display:none;margin-bottom:16px;">
   <div class="sec" style="font-size:13px;">&#128200; Acumulado del a&#241;o &#8212; Presupuesto vs Real</div>
@@ -6866,16 +6865,21 @@ function renderP27(){
   // ene-oct: PPTO 2026 vs real 2026 vs PPTO 2027
   var MS=eerrMeses(), S=eerrSum(MS), M=P27.mes.slice(0,10), s27={f:0,mb:0,ro:0}; M.forEach(function(x){s27.f+=x[1];s27.mb+=x[2];s27.ro+=x[3];});
   var p26={f:S.ing[4]/1000,mb:S.mb[4]/1000,ro:S.ro[4]/1000}, r26={f:S.ing[3]/1000,mb:S.mb[3]/1000,ro:S.ro[3]/1000};
-  h+='<div class="ee-sub">Exigencia ene–oct · PPTO 2026 vs real 2026 vs PPTO 2027</div><div class="ee-scroll"><table class="ee-t"><tr><th>Métrica</th><th>PPTO 2026</th><th>Real 2026</th><th>PPTO 2027</th><th>PPTO 27 vs PPTO 26</th><th>PPTO 27 vs real 26</th></tr>'
-    +[['Facturación','f'],['Margen bruto','mb'],['ROP*','ro']].map(function(r){var k=r[1];return '<tr'+(k==='ro'?' class="ee-ro"':'')+'><td>'+r[0]+'</td><td>'+f(p26[k])+'</td><td>'+f(r26[k])+'</td><td'+(k!=='ro'?' class="ee-26"':'')+'>'+f(s27[k])+'</td><td>'+pc(s27[k],p26[k])+'</td><td>'+pc(s27[k],r26[k])+'</td></tr>';}).join('')
-    +'<tr class="ee-pc"><td>Margen bruto %</td><td>'+pp(p26.mb/p26.f)+'</td><td>'+pp(r26.mb/r26.f)+'</td><td class="ee-26">'+pp(s27.mb/s27.f)+'</td><td></td><td></td></tr></table></div>'
+  h+='<div class="ee-sub">Exigencia ene–oct · PPTO 2027 vs resultados 2026</div><div class="ee-scroll"><table class="ee-t"><tr><th>Métrica</th><th>Real 2026</th><th>PPTO 2027</th><th>Var.</th></tr>'
+    +[['Facturación','f'],['Margen bruto','mb'],['ROP*','ro']].map(function(r){var k=r[1];return '<tr'+(k==='ro'?' class="ee-ro"':'')+'><td>'+r[0]+'</td><td>'+f(r26[k])+'</td><td'+(k!=='ro'?' class="ee-26"':'')+'>'+f(s27[k])+'</td><td>'+pc(s27[k],r26[k])+'</td></tr>';}).join('')
+    +'<tr class="ee-pc"><td>Margen bruto %</td><td>'+pp(r26.mb/r26.f)+'</td><td class="ee-26">'+pp(s27.mb/s27.f)+'</td><td>'+(((s27.mb/s27.f)-(r26.mb/r26.f))*100>=0?'+':'')+(((s27.mb/s27.f)-(r26.mb/r26.f))*100).toLocaleString('es-CL',{maximumFractionDigits:1})+' pts</td></tr></table></div>'
     +'<div class="ee-n">* ROP 2026 viene del Resumen EERR; el ROP 2027 por mes se armó con el margen mensual del libro menos el gasto mensual del detalle de gastos, con la nueva asignación de fletes T1, comisiones e incobrables, así que no es 100% comparable con el ROP 2026 registrado.</div>';
   // mensual
-  h+='<div class="ee-sub">Mes a mes · real 2026 vs PPTO 2027</div><div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>Fact. real 26</th><th>Fact. PPTO 27</th><th>Var.</th><th>MB real 26</th><th>MB PPTO 27</th><th>Var.</th><th>Mg % PPTO 27</th><th>ROP real 26</th><th>ROP PPTO 27*</th></tr>'
-    +P27.mes.map(function(x,i){var e=EERR.m[i+1]; var fr=e?e.ing[3]/1000:null, mr=e?e.mb[3]/1000:null, rr=e?e.ro[3]/1000:null;
+  var tot={fr:0,f7:0,mr:0,m7:0,rr:0,r7:0}, HN=(typeof HIST!=='undefined'?HIST:[]).filter(function(x){return x.mes==='Noviembre 2026';})[0];
+  h+='<div class="ee-sub">Mes a mes · PPTO 2027 vs resultados 2026</div><div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>Fact. real 26</th><th>Fact. PPTO 27</th><th>Var.</th><th>MB real 26</th><th>MB PPTO 27</th><th>Var.</th><th>Mg % 26</th><th>Mg % 27</th><th>ROP real 26</th><th>ROP PPTO 27*</th><th>Var.</th></tr>'
+    +P27.mes.map(function(x,i){var e=EERR.m[i+1], fr=e?e.ing[3]/1000:null, mr=e?e.mb[3]/1000:null, rr=e?e.ro[3]/1000:null, src='';
+      if(!e&&i===10&&HN){ fr=HN.kpis.fact; mr=HN.kpis.margen; src=' <span title="Venta del panel; el ROP llega con el cierre contable" style="font-size:9px;color:#B26A00">panel</span>'; }
+      if(e){ tot.fr+=fr; tot.f7+=x[1]; tot.mr+=mr; tot.m7+=x[2]; tot.rr+=rr; tot.r7+=x[3]; }
       var cv=function(a,b){if(b==null) return '—'; var d=(a/b-1)*100; return '<span style="font-weight:700;color:'+(d>15?'#C62828':d>5?'#B26A00':'#2E7D32')+'">'+(d>=0?'+':'')+Math.round(d)+'%</span>';};
-      return '<tr><td><b>'+x[0]+'</b></td><td>'+(fr!=null?f(fr):'—')+'</td><td class="ee-26">'+f(x[1])+'</td><td>'+cv(x[1],fr)+'</td><td>'+(mr!=null?f(mr):'—')+'</td><td class="ee-26">'+f(x[2])+'</td><td>'+cv(x[2],mr)+'</td><td>'+pp(x[2]/x[1])+'</td><td>'+(rr!=null?f(rr):'—')+'</td><td>'+f(x[3])+'</td></tr>';}).join('')
-    +'</table></div><div class="ee-n">Var.: rojo = el PPTO pide más de 15% sobre lo vendido ese mes en 2026; ámbar 5–15%; verde menos de 5% o bajo lo real.</div>';
+      var o=function(v){return v!=null?f(v):'—';};
+      return '<tr><td><b>'+x[0]+'</b>'+src+'</td><td>'+o(fr)+'</td><td class="ee-26">'+f(x[1])+'</td><td>'+cv(x[1],fr)+'</td><td>'+o(mr)+'</td><td class="ee-26">'+f(x[2])+'</td><td>'+cv(x[2],mr)+'</td><td>'+(fr?pp(mr/fr):'—')+'</td><td>'+pp(x[2]/x[1])+'</td><td>'+o(rr)+'</td><td class="ee-26">'+f(x[3])+'</td><td>'+cv(x[3],rr)+'</td></tr>';}).join('')
+    +(function(){var cv=function(a,b){var d=(a/b-1)*100;return (d>=0?'+':'')+Math.round(d)+'%';};return '<tr class="ee-ro"><td>Ene–oct</td><td>'+f(tot.fr,0)+'</td><td>'+f(tot.f7,0)+'</td><td>'+cv(tot.f7,tot.fr)+'</td><td>'+f(tot.mr,0)+'</td><td>'+f(tot.m7,0)+'</td><td>'+cv(tot.m7,tot.mr)+'</td><td>'+pp(tot.mr/tot.fr)+'</td><td>'+pp(tot.m7/tot.f7)+'</td><td>'+f(tot.rr,0)+'</td><td>'+f(tot.r7,0)+'</td><td>'+cv(tot.r7,tot.rr)+'</td></tr>';})()
+    +'</table></div><div class="ee-n">Var.: cuánto más pide el PPTO 2027 sobre el resultado real de 2026 en ese mes. Rojo = más de 15%; ámbar 5–15%; verde menos de 5% o menor. Noviembre usa la venta del panel (el ROP llega con el cierre contable); diciembre 2026 aún no termina.</div>';
   h+='<div class="card" style="padding:10px 12px;margin-top:10px"><div class="ee-kl" style="margin-bottom:6px">Margen bruto mensual ($MM) · real 2026 vs PPTO 2027</div><div style="position:relative;height:230px"><canvas id="p27-ch"></canvas></div></div>';
   // gastos y categorias
   h+='<div class="g2" style="margin-top:6px"><div><div class="ee-sub">Gastos que más cambian</div><table class="ee-t"><tr><th>Cuenta</th><th>Móvil</th><th>PPTO 27</th><th>Var.</th></tr>'
@@ -6972,6 +6976,10 @@ function renderAna27(){
   // mensual
   h+='<div class="ee-sub">Cumplimiento mes a mes · 2026 real vs PPTO 2026 y simulado contra PPTO 2027</div><div class="ee-scroll"><table class="ee-t"><tr><th>Mes</th><th>Fact. 26</th><th>MB 26</th><th>ROP 26</th><th>Índice 26</th><th style="background:#5C4033">Fact. vs 27</th><th style="background:#5C4033">MB vs 27</th><th style="background:#5C4033">ROP vs 27*</th><th style="background:#5C4033">Índice 27</th><th>Diferencia</th></tr>'
     +R.map(function(r){var d=r.i27-r.i26; return '<tr'+(r.m<=6?'':' style="color:#666"')+'><td><b>'+MN[r.m]+'</b>'+(r.m<=6?' <span style="font-size:9px;color:#9C1C1C">S1</span>':'')+'</td>'+r.c26.map(cc).map(function(x){return '<td>'+x+'</td>';}).join('')+'<td class="ee-26">'+pc(r.i26)+'</td>'+r.c27.map(cc).map(function(x){return '<td>'+x+'</td>';}).join('')+'<td class="ee-26">'+pc(r.i27)+'</td><td><b style="color:'+(d<0?'#C62828':'#2E7D32')+'">'+(d>=0?'+':'')+Math.round(d*100)+' pts</b></td></tr>';}).join('')
+    +(function(){ var av=function(ms,fn){var L=R.filter(function(r){return ms.indexOf(r.m)>-1;});return L.reduce(function(a,r){return a+fn(r);},0)/L.length;};
+        return [['Promedio 1er semestre',[1,2,3,4,5,6]],['Promedio jul–oct',[7,8,9,10]],['Promedio ene–oct',R.map(function(r){return r.m;})]].map(function(g,gi){var ms=g[1];
+          var c26=[0,1,2].map(function(k){return av(ms,function(r){return r.c26[k];});}), c27=[0,1,2].map(function(k){return av(ms,function(r){return r.c27[k];});}), i26=av(ms,function(r){return r.i26;}), i27=av(ms,function(r){return r.i27;}), d=i27-i26;
+          return '<tr'+(gi===2?' class="ee-ro"':' style="background:#F6F1EC;font-weight:700"')+'><td>'+g[0]+'</td>'+c26.map(function(x){return '<td>'+Math.round(x*100)+'%</td>';}).join('')+'<td>'+pc(i26)+'</td>'+c27.map(function(x){return '<td>'+Math.round(x*100)+'%</td>';}).join('')+'<td>'+pc(i27)+'</td><td>'+(d>=0?'+':'')+Math.round(d*100)+' pts</td></tr>';}).join(''); })()
     +'</table></div><div class="ee-n">Índice = promedio del cumplimiento de facturación, margen bruto y ROP, cada uno con tope 140%. * ROP 2027 simulado = margen bruto real 2026 menos el gasto mensual del PPTO 2027 (fletes T1, comisiones e incobrables con la nueva asignación).</div>';
   h+='<div class="card" style="padding:10px 12px;margin-top:10px"><div class="ee-kl" style="margin-bottom:6px">Índice de pago mensual · 2026 real vs 2027 repitiendo 2026</div><div style="position:relative;height:230px"><canvas id="ana-ch"></canvas></div></div>';
   // escenarios y sensibilidad
@@ -6993,8 +7001,6 @@ function renderAna27(){
 
 function renderHist(){
   try{ renderEerr(); }catch(e){ console.error(e); }
-  try{ renderP27(); }catch(e){ console.error(e); }
-  try{ renderAna27(); }catch(e){ console.error(e); }
   var box=document.getElementById('hist-body');
   var fb=document.getElementById('fb-hist');
   if(!box) return;
@@ -8773,6 +8779,7 @@ function printDoc(tit,sub,html,opt){
    +'th{background:#241F1F!important;color:#fff!important;font-size:9.5px!important;font-weight:700;padding:6px 7px!important;text-align:left;white-space:nowrap}'
    +'td{padding:4px 7px!important;border-bottom:1px solid #EFE9E3;vertical-align:middle}'
    +'tr:nth-child(even) td{background-color:#FCFAF8}td.pd-n,th.pd-n{text-align:right!important;white-space:nowrap}'
+   +'.card,.ee-ks-row,.ee-k,.g2>div{break-inside:avoid}.ee-wrap{border:none!important;padding:0!important}'
    +'.cm-card,.cm-kc{break-inside:avoid;box-shadow:none!important}.cm-x,.cm-btn,.pd-np button+button{display:none!important}'
    +'details>summary{list-style:none}'
    +'.pd-foot{margin-top:18px;border-top:1px solid #E8E0D8;padding-top:6px;font-size:9px;color:#8A8079;display:flex;justify-content:space-between}'
@@ -8871,6 +8878,21 @@ function cmSave(){
 // ===== MENU DE INFORMES =====
 var infV=null, infQ='', infKind='';
 function infVendList(){ return (D.vendedores||[]).map(function(v){return v.nombre;}); }
+function infPpto27(){
+  if(String(currentUserEmail).toLowerCase()!=='felipe.castillo@ftfoods.cl') return;
+  var w=document.createElement('div'); w.style.cssText='position:fixed;left:-12000px;top:0;width:1100px;background:#fff';
+  w.innerHTML='<div id="p27-box"></div><div id="ana27-box"></div>'; document.body.appendChild(w);
+  var an=Chart.defaults.animation; Chart.defaults.animation=false;
+  try{ renderP27(); renderAna27(); }catch(e){ console.error(e); }
+  setTimeout(function(){
+    [].forEach.call(w.querySelectorAll('canvas'),function(c){ try{ var im=document.createElement('img'); im.src=c.toDataURL('image/png'); im.style.cssText='width:100%;height:auto;display:block'; var p=c.parentNode; p.style.height='auto'; p.replaceChild(im,c);}catch(e){} });
+    try{ if(P27_CH) P27_CH.destroy(); if(ANA_CH) ANA_CH.destroy(); P27_CH=null; ANA_CH=null; }catch(e){}
+    Chart.defaults.animation=an;
+    var h='<div class="pd-t">Desempeño y exigencia del PPTO 2027</div>'+w.querySelector('#p27-box').innerHTML+'<div class="pd-t">Cumplimiento y renta variable</div>'+w.querySelector('#ana27-box').innerHTML;
+    document.body.removeChild(w);
+    printDoc('PPTO 2027 y renta variable','Documento personal · confidencial',h,{persona:'Felipe Castillo · Jefe Zonal Antofagasta',kpi:false});
+  },120);
+}
 function infMenu(ev){
   var m=document.getElementById('inf-menu'); if(m.classList.contains('on')){ m.classList.remove('on'); return; }
   var mine=(typeof repVendOf==='function')?repVendOf(currentUserEmail):null, adm=isAdmin;
@@ -8881,7 +8903,8 @@ function infMenu(ev){
     +it('⚡','Informe rápido semanal','Semana en curso: avance, metas, clientes y productos','infSemanal()')
     +(mesC?it('📋','Informe de cierre de mes',(adm?'Sucursal o por vendedor · ':'')+'Cierre '+mesC+' y foco del mes siguiente · PDF','infCierre()'):'')
     +it('🗂️',adm?'Cartera de clientes con RUT':'Mi maestra de clientes con RUT',adm?'Listado de clientes por vendedor · Excel o PDF':'Tus clientes con RUT · Excel o PDF','infCartera()')
-    +it('✅','Clientes concretados por mes','Quién compró cada mes y totales por vendedor','infConcretados()');
+    +it('✅','Clientes concretados por mes','Quién compró cada mes y totales por vendedor','infConcretados()')
+    +(String(currentUserEmail).toLowerCase()==='felipe.castillo@ftfoods.cl'?it('🔒','PPTO 2027 y mi renta variable','Exigencia vs 2026, cumplimiento y escenarios de renta · PDF · solo tú','infPpto27()'):'');
   var b=(ev&&ev.currentTarget)||document.getElementById('rep-mine'), r=b.getBoundingClientRect();
   m.style.top=(r.bottom+6)+'px'; m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-310))+'px'; m.classList.add('on');
 }
