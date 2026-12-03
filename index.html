@@ -5522,49 +5522,56 @@ function raceData(){
   var mAct=(K.fecha||'').slice(6,10)+'-'+(K.fecha||'').slice(3,5);
   var mA=(typeof kpiAmpMeses==='function')?kpiAmpMeses().filter(function(m){return m<mAct;}):[], mAmp=mA[mA.length-1];
   var NCM=(typeof NC_HIST!=='undefined')?Object.keys(NC_HIST).sort().filter(function(m){return m<mAct;}):[], mNc=NCM[NCM.length-1];
-  var hm=H?H.mes.split(' ')[0]:'mes anterior', hmc=hm.slice(0,3).toLowerCase();
+  var hm=H?H.mes.split(' ')[0]:'mes anterior', hmc=hm.slice(0,3).toLowerCase(), dt=K.dias_trabajados||1, K2={fact:'fact',margen_clp:'mg',kg:'kg'};
+  var H6=(typeof HIST!=='undefined'?HIST:[]).slice(-6).map(function(h){ var vm={}; h.vendedores.forEach(function(x){vm[x.nombre]=x;}); return {mes:h.mes,vm:vm,dh:raceDiasHab(h.mes)}; });
   var vs=(D.vendedores||[]).filter(function(v){return v.nombre!=='Cuenta Sucursal';});
   var out=vs.map(function(v){ var n=v.nombre, o=HV[n]||{}, M={}, BM=(B.metas||{})[n]||{};
-    var set=function(k,val,meta,ok,txt){ M[k]={v:val,m:meta,ok:ok,t:txt}; };
-    var pF=v.fact*f, pM=(v.margen_clp||0)*f, pK=v.kg*f;
-    set('fact',v.fact,o.fact,o.fact?pF>=o.fact:null,'proyección $'+raceN(pF,1)+' MM vs $'+raceN(o.fact,1)+' MM en '+hmc);
-    set('mg',v.margen_clp||0,o.margen_clp,o.margen_clp?pM>=o.margen_clp:null,'proyección $'+raceN(pM,1)+' MM vs $'+raceN(o.margen_clp,1)+' MM en '+hmc);
-    set('mgp',v.margen_pct,BM.mg_obj,BM.mg_obj?v.margen_pct>=BM.mg_obj:null,'objetivo '+raceN(BM.mg_obj,1)+'%');
-    set('kg',v.kg,o.kg,o.kg?pK>=o.kg:null,'proyección '+raceN(pK,0)+' kg vs '+raceN(o.kg,0)+' kg en '+hmc);
-    set('cli',v.n_cli,null,null,'clientes con compra este mes (informativo)');
-    try{ var R=retCalc(n), r=R[R.length-2]; set('ret',r&&r.p,85,r&&r.p!=null?r.p>=85:null,'cierre '+(r?r.mes.split(' ')[0].toLowerCase():'')+' · meta 85% o más'); }catch(e){ set('ret',null,85,null,''); }
-    try{ var C=kpiConc(n), c=C[C.length-2]; set('con',c&&c.p,35,c&&c.p!=null?c.p<35:null,'cierre '+hmc+' · peso de sus 10 mejores clientes · meta bajo 35%'); }catch(e){ set('con',null,35,null,''); }
-    try{ var A=mAmp?kpiAmpCalc(mAmp,n):null; set('amp',A&&A.p,35,A&&A.p!=null?A.p<35:null,'cierre · clientes con 1 sola categoría · meta bajo 35%'); }catch(e){ set('amp',null,35,null,''); }
-    try{ var X=mNc?kpiNC(mNc,n):null; set('nc',X&&X.p,2,X&&X.p!=null?X.p<=2:null,'cierre · notas de crédito ÷ venta · meta 2% o menos'); }catch(e){ set('nc',null,2,null,''); }
+    var set=function(k,val,meta,ok,txt,p){ M[k]={v:val,m:meta,ok:ok,t:txt,p:p}; };
+    // tendencia de los ultimos 6 cierres: venta diaria promedio x dias cerrados = lo que deberia llevar acumulado
+    var tend=function(key,lbl,u,d){ var sum=0, dias=0; H6.forEach(function(h){ var x=(h.vm[n]||{})[key]; if(x==null) return; sum+=x; dias+=h.dh; });
+      var cur=key==='margen_clp'?(v.margen_clp||0):v[key]; if(!dias) return set(K2[key],cur,null,null,'sin historia',null);
+      var dia=sum/dias, esp=dia*dt, p=esp?cur/esp*100:null;
+      set(K2[key],cur,esp,p!=null?p>=100:null,'lleva '+u(cur)+' vs '+u(esp)+' esperado al día '+dt+' ('+u(dia)+'/día promedio de los últimos '+H6.length+' cierres)',p); };
+    tend('fact','Facturación',function(x){return '$'+raceN(x,1)+' MM';});
+    tend('margen_clp','Margen $',function(x){return '$'+raceN(x,1)+' MM';});
+    tend('kg','Kilos',function(x){return raceN(x,0)+' kg';});
+    set('mgp',v.margen_pct,BM.mg_obj,BM.mg_obj?v.margen_pct>=BM.mg_obj:null,'meta específica del bono: '+raceN(BM.mg_obj,1)+'%',BM.mg_obj?v.margen_pct/BM.mg_obj*100:null);
+    var cliP=H6.map(function(h){return (h.vm[n]||{}).n_cli;}).filter(function(x){return x!=null;}), cliA=cliP.length?cliP.reduce(function(a,b){return a+b;},0)/cliP.length:null;
+    set('cli',v.n_cli,cliA,null,'informativo · promedio de los últimos '+cliP.length+' cierres: '+raceN(cliA,0)+' clientes al mes',cliA?v.n_cli/cliA*100:null);
+    try{ var R=retCalc(n), r=R[R.length-2]; set('ret',r&&r.p,85,r&&r.p!=null?r.p>=85:null,'cierre '+(r?r.mes.split(' ')[0].toLowerCase():'')+' · meta 85% o más',r&&r.p!=null?r.p/85*100:null); }catch(e){ set('ret',null,85,null,''); }
+    try{ var C=kpiConc(n), c=C[C.length-2]; set('con',c&&c.p,35,c&&c.p!=null?c.p<35:null,'cierre '+hmc+' · peso de sus 10 mejores clientes · meta bajo 35%',c&&c.p!=null?35/Math.max(c.p,.01)*100:null); }catch(e){ set('con',null,35,null,''); }
+    try{ var A=mAmp?kpiAmpCalc(mAmp,n):null; set('amp',A&&A.p,35,A&&A.p!=null?A.p<35:null,'cierre · clientes con 1 sola categoría · meta bajo 35%',A&&A.p!=null?35/Math.max(A.p,.01)*100:null); }catch(e){ set('amp',null,35,null,''); }
+    try{ var X=mNc?kpiNC(mNc,n):null; set('nc',X&&X.p,2,X&&X.p!=null?X.p<=2:null,'cierre · notas de crédito ÷ venta · meta 2% o menos',X&&X.p!=null?2/Math.max(X.p,.01)*100:null); }catch(e){ set('nc',null,2,null,''); }
     // bono: focos que proyectan cumplirse
     var foc=[]; Object.keys(BM).forEach(function(k){ var val=null, meta=BM[k];
       if(k==='mol'||k==='chs'||k==='lrv'||k==='tir'||k==='fs') val=((B['kg_'+k]||{})[n]||0)*f;
       else if(k==='fact_vn') val=((B.fact_vn||{})[n]||0)*f; else if(k==='concretados') val=(B.cli_count||{})[n]||0; else if(k==='mg_obj') val=(B.mg_pct||{})[n]||0; else return;
-      foc.push(val>=meta); });
-    var bp=foc.length?foc.filter(Boolean).length/foc.length*100:null;
-    set('bono',bp,50,bp!=null?bp>=50:null,foc.length?foc.filter(Boolean).length+' de '+foc.length+' metas del bono en ritmo · meta 50% o más':'sin metas de bono');
+      foc.push(meta?Math.min(val/meta,1)*100:0); });
+    var bp=foc.length?foc.reduce(function(a,b){return a+b;},0)/foc.length:null, bok=foc.filter(function(x){return x>=100;}).length;
+    set('bono',bp,100,bp!=null?bp>=100:null,foc.length?'cumplimiento promedio de sus '+foc.length+' metas específicas (proyectado al cierre) · '+bok+' en meta':'sin metas de bono',bp);
     var ev=RACE_M.filter(function(x){return !x.info&&M[x.k].ok!=null;}), ok=ev.filter(function(x){return M[x.k].ok;}).length;
     return {n:n,c:v.color||'#888',M:M,ok:ok,ev:ev.length,sc:ev.length?ok/ev.length*100:0,fact:v.fact};
   });
   return raceData._c=out;
 }
+function raceDiasHab(mes){ var MS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], p=mes.toLowerCase().split(' '), m=MS.indexOf(p[0])+1, y=+p[1];
+  var FER={'2026':['1-1','4-3','5-1','5-21','6-29','7-16','8-15','9-18','9-19','10-12','10-31','11-1','12-8','12-25'],'2027':['1-1','3-26','5-1','5-21','6-21','6-28','7-16','8-15','9-17','9-18','9-19','10-11','10-31','11-1','12-8','12-25']}[String(y)]||[];
+  var n=0, nd=new Date(y,m,0).getDate(); for(var d=1;d<=nd;d++){ var w=new Date(y,m-1,d).getDay(); if(w>0&&w<6&&FER.indexOf(m+'-'+d)<0) n++; } return n; }
 function raceN(x,d){ return x==null?'—':Number(x).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
 function raceFmt(mm,x){ if(x==null) return '—'; return mm.u==='$'?'$'+raceN(x,mm.d)+' MM':mm.u==='kg'?raceN(x,0)+' kg':mm.u==='%'?raceN(x,mm.d)+'%':raceN(x,0); }
 function raceCar(c){ return '<svg viewBox="0 0 46 18" class="rc-car"><rect x="1" y="3" width="5" height="2" fill="#241F1F"/><rect x="2.5" y="5" width="1.6" height="5" fill="#241F1F"/><path d="M2 12 Q4 8 12 8 L22 7 Q28 6 31 8 L40 10 Q45 11 45 13 L45 14 L2 14 Z" fill="'+c+'"/><circle cx="25" cy="7" r="2.6" fill="#241F1F"/><rect x="39" y="13" width="7" height="1.6" fill="#241F1F"/><circle cx="9" cy="14" r="3.6" fill="#151212"/><circle cx="38" cy="14.5" r="3.2" fill="#151212"/></svg>'; }
 function vpxRender(){
   var box=document.getElementById('vpx'); if(!box||!D.vendedores) return;
   var R=raceData(), gen=vpxM==='gen', mm=RACE_M.filter(function(x){return x.k===vpxM;})[0];
-  var val=function(r){ return gen?r.sc:r.M[vpxM].v; };
-  var L=R.slice().filter(function(r){return val(r)!=null;}).sort(function(a,b){ if(gen) return b.sc-a.sc||b.fact-a.fact; var x=val(a),y=val(b); return mm.hi?y-x:x-y; });
+  var val=function(r){ return gen?r.sc:r.M[vpxM].v; }, prog=function(r){ return gen?r.sc:r.M[vpxM].p; };
+  var L=R.slice().filter(function(r){return val(r)!=null;}).sort(function(a,b){ if(gen) return b.sc-a.sc||b.fact-a.fact; var x=prog(a),y=prog(b); if(x==null||y==null){ x=val(a); y=val(b); return mm.hi?y-x:x-y; } return y-x; });
   var nil=R.filter(function(r){return val(r)==null;});
   var mx=Math.max.apply(null,L.map(val).concat([1]));
-  var pos=function(r){ if(gen) return r.sc; var x=r.M[vpxM], v=x.v, m=x.m; if(v==null) return 0;
-    if(vpxM==='fact'||vpxM==='mg'||vpxM==='kg'){ var ff=(D.kpis.dias_totales||1)/Math.max(D.kpis.dias_trabajados||1,1); return m?Math.min(v*ff/m*100,100):v/mx*100; }
-    if(m==null) return v/mx*100; return mm.hi?Math.min(v/m*100,100):Math.min(m/Math.max(v,0.01)*100,100); };
-  var sub=function(r){ if(gen) return r.ok+' de '+r.ev+' metas · '+raceN(r.sc,0)+'%'; return raceFmt(mm,val(r)); };
+  var pos=function(r){ var p=prog(r); return p==null?0:Math.min(p,100); };
+  var sub=function(r){ if(gen) return r.ok+' de '+r.ev+' metas · '+raceN(r.sc,0)+'%'; var p=prog(r); return raceFmt(mm,val(r))+(p!=null&&vpxM!=='bono'?' · '+raceN(p,0)+'%':''); };
   var ini=function(n){return n.split(' ').map(function(w){return w[0];}).join('').slice(0,2);};
   var chips=[['gen','🏁 General']].concat(RACE_M.map(function(x){return [x.k,x.l];}));
-  var h='<div class="rc-h"><div><div class="vpx-t">Carrera a la meta</div><div class="vpx-st">'+(gen?'Ranking general: % de metas cumplidas de '+(R[0]?R[0].ev:9)+' indicadores':(mm.info?'Informativo (sin meta)':R[0]&&R[0].M[vpxM].t?R[0].M[vpxM].t.replace(/^proyección.*vs.*en /,'proyección del mes vs cierre de '):''))+'</div></div></div>'
+  var h='<div class="rc-h"><div><div class="vpx-t">Carrera a la meta</div><div class="vpx-st">'+(gen?'Ranking general: % de metas cumplidas de '+(R[0]?R[0].ev:9)+' indicadores':({fact:'Avance vs lo esperado a la fecha según la venta diaria de los últimos 6 cierres',mg:'Avance vs lo esperado a la fecha según el margen diario de los últimos 6 cierres',kg:'Avance vs lo esperado a la fecha según los kilos diarios de los últimos 6 cierres',mgp:'Avance vs su meta específica de margen % (bono)',cli:'Informativo · vs su promedio mensual de los últimos 6 cierres',ret:'Cierre anterior · meta 85% o más',con:'Cierre anterior · meta bajo 35%',amp:'Cierre anterior · meta bajo 35%',nc:'Cierre anterior · meta 2% o menos',bono:'Cumplimiento promedio de sus metas específicas del bono (proyectado)'})[vpxM])+'</div></div></div>'
     +'<div class="rc-ch">'+chips.map(function(c){return '<button class="'+(vpxM===c[0]?'on':'')+'" onclick="vpxM=\''+c[0]+'\';vpxOpen=null;vpxRender()">'+c[1]+'</button>';}).join('')+'</div>';
   // podio
   var P=[L[1],L[0],L[2]], HH=[52,70,38], PL=['2°','1°','3°'];
