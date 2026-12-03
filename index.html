@@ -3932,41 +3932,103 @@ function semCatCli(keys){
   return out;
 }
 
-// detalle de un cliente frecuente sin compra: productos que llevaba en las 6 semanas base y lo que se deja de vender
+// ===== Clientes frecuentes que dejaron de comprar: tendencia semanal, venta perdida y motivo =====
+var LOST_MOT={precio:['💲','Precio'],gestion:['📞','Falta de gestión / visita'],quiebre:['📦','Quiebre de stock'],competencia:['⚔️','Se fue a la competencia'],cliente:['🏚️','Cliente bajó o cerró'],calidad:['⚠️','Calidad / reclamo'],otro:['✏️','Otro']};
+var LOST_DB={m:{},cfg:{}}, lostSub=null;
+function lostInit(){ if(lostSub||typeof fsDB==='undefined'||!fsDB) return; try{ lostSub=fsDB.collection('panel').doc('cli_perdidos').onSnapshot(function(d){ LOST_DB=(d&&d.exists&&d.data())||{m:{},cfg:{}}; LOST_DB.m=LOST_DB.m||{}; LOST_DB.cfg=LOST_DB.cfg||{}; if(document.getElementById('semcat-lost')&&typeof renderSemCat==='function'){ var open=[].slice.call(document.querySelectorAll('#semcat-lost .scl-r.on')).map(function(t){return t.getAttribute('data-c');}); renderSemCat(); open.forEach(function(c){ var t=document.querySelector('#semcat-lost .scl-r[data-c="'+c+'"]'); if(t) semCatLostX(t,+c); }); } },function(){}); }catch(e){} }
+function lostKey(rut){ return rut+'|'+(semCatF.cat==='Todas'?'TODAS':semCatF.cat); }
+function lostCanEdit(vend){ if(typeof isAdmin!=='undefined'&&isAdmin) return true; var mv=(typeof miVendNoAdm==='function')?miVendNoAdm():null; return !!(LOST_DB.cfg&&LOST_DB.cfg.vend&&mv&&mv===vend); }
+function lostIdx(){
+  var C=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null; if(!C||semCatRows.length<8) return null;
+  var key=JSON.stringify([semCatF,semCatVend(),semCatRows.length,semCatRows[semCatRows.length-1].w.key]);
+  if(lostIdx._k===key) return lostIdx._d;
+  var desc=(DEM_HIST&&DEM_HIST.desc)||{}, W=semCatRows.slice(-8), wix={}; W.forEach(function(r,i){wix[r.w.key]=i;});
+  var vn=semCatVend(), iv=vn?C.v.indexOf(vn):-1;
+  var wk=function(f){ var d=new Date(f+'T00:00:00Z'), dn=(d.getUTCDay()+6)%7; return new Date(d.getTime()-dn*864e5).toISOString().slice(0,10); };
+  var okC={}, okS=function(is){ if(okC[is]!==undefined) return okC[is]; var sk=C.s[is], ds=desc[sk]||['',''], c=ds[1]||'OTROS', pn=c==='VACUNO IMPORTADO'&&isPNBr(sk,ds[0]);
+    return okC[is]=(semCatF.cat==='Todas'||c===semCatF.cat)&&!(semCatF.pn==='sin'&&pn)&&!(semCatF.pn==='solo'&&!pn); };
+  var z=function(){var a=[];for(var i=0;i<8;i++)a.push([0,0,0]);return a;};
+  var X={}, SK={};
+  C.rec.forEach(function(r){ var w=wix[wk(r.f)]; if(w==null) return;
+    Object.keys(r.x).forEach(function(v){ r.x[v].forEach(function(e){ if(!okS(e[1])) return;
+      var b=SK[e[1]]||(SK[e[1]]=z()); b[w][0]+=e[2]; b[w][1]+=e[3];
+      if(vn&&+v!==iv) return; var xc=X[e[0]]||(X[e[0]]={}), a=xc[e[1]]||(xc[e[1]]=z()); a[w][0]+=e[2]; a[w][1]+=e[3]; a[w][2]+=e[4]; }); }); });
+  var stk={}; (D.stock_full||[]).forEach(function(g){ stk[g.mat]=(stk[g.mat]||0)+(g.total_kg||0); });
+  lostIdx._k=key; return lostIdx._d={C:C,desc:desc,W:W,X:X,SK:SK,stk:stk};
+}
+function lostCalc(rut){
+  var I=lostIdx(); if(!I) return null; var ic=I.C.cl.indexOf(rut); if(ic<0||!I.X[ic]) return {P:[],T:null};
+  var P=Object.keys(I.X[ic]).map(function(is){ var a=I.X[ic][is], sk=I.C.s[+is];
+    var bk=0,bn=0,bm=0,nb=0,last=-1; a.forEach(function(x,i){ if(x[0]>0.5) last=i; if(i<6){ bk+=x[0]; bn+=x[1]; bm+=x[2]; if(x[0]>0.5) nb++; } });
+    if(bk<0.5) return null;
+    var sin=7-last, ps=bn/6, perd=ps*sin, s=I.SK[is]||[], sb=[0,0], sr=[0,0]; s.forEach(function(x,i){ var t=i<6?sb:sr; t[0]+=x[0]; t[1]+=x[1]; });
+    var pb=sb[0]>0.5?sb[1]/sb[0]:null, pr=sr[0]>0.5?sr[1]/sr[0]:null, dp=(pb&&pr)?(pr/pb-1)*100:null, sto=I.stk[sk];
+    var fr=nb>=5?'Semanal':nb>=3?'Semana por medio':nb===2?'Cada 3 semanas':'Ocasional';
+    var sug=(sr[0]<0.5||(sto!=null&&sto<1))?'quiebre':(dp!=null&&dp>=5?'precio':'gestion');
+    return {is:+is,sk:sk,n:((I.desc[sk]||[sk])[0]||sk),a:a,kg:bk,nt:bn,mg:bm,nb:nb,fr:fr,last:last,sin:sin,ps:ps,perd:perd,pc:bn/bk,pb:pb,pr:pr,dp:dp,sto:sto,nadie:sr[0]<0.5,sug:sug}; }).filter(Boolean).sort(function(a,b){return b.perd-a.perd;});
+  if(!P.length) return {P:[],T:null};
+  var T=P.reduce(function(t,p){t.kg+=p.kg;t.nt+=p.nt;t.mg+=p.mg;t.ps+=p.ps;t.perd+=p.perd;t.sin=Math.max(t.sin,p.sin);t.q[p.sug]=(t.q[p.sug]||0)+p.perd;return t;},{kg:0,nt:0,mg:0,ps:0,perd:0,sin:0,q:{}});
+  T.sug=Object.keys(T.q).sort(function(a,b){return T.q[b]-T.q[a];})[0];
+  return {P:P,T:T};
+}
+function lostSave(rut,vend,perd,sem){
+  var box=document.getElementById('lm-'+rut); if(!box) return;
+  var sel=box.querySelector('.lm-c.on'), txt=(box.querySelector('.lm-t')||{}).value||'';
+  if(!sel&&!txt.trim()){ alert('Elige un motivo o escribe un comentario.'); return; }
+  var k=lostKey(rut), o={m:{}}; o.m[k]={mot:sel?sel.getAttribute('data-m'):'otro',txt:txt.trim(),by:currentUserEmail||'',ts:Date.now(),v:vend,cat:semCatF.cat,perd:Math.round(perd*1000),sem:sem,n:(DEM_CLI.n[DEM_CLI.cl.indexOf(rut)]||rut)};
+  LOST_DB.m[k]=o.m[k];
+  if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('cli_perdidos').set(o,{merge:true}).catch(function(err){alert('No se pudo guardar: '+(err&&err.message||err));});
+  var b=box.querySelector('.lm-ok'); if(b){ b.textContent='✓ Guardado'; setTimeout(function(){b.textContent='';},2500); }
+  var row=document.querySelector('#semcat-lost .scl-r[data-r="'+rut+'"] .scl-mt'); if(row) row.innerHTML=lostChip(o.m[k]);
+}
+function lostPick(el){ var p=el.parentNode; [].forEach.call(p.querySelectorAll('.lm-c'),function(x){x.classList.toggle('on',x===el&&!x.classList.contains('on'));}); }
+function lostChip(r){ if(!r) return '<span class="lm-pend">sin motivo</span>'; var M=LOST_MOT[r.mot]||LOST_MOT.otro; return '<span class="lm-chip" title="'+(r.txt||'').replace(/"/g,'&quot;')+'">'+M[0]+' '+M[1]+'</span>'; }
+function lostCfgVend(on){ LOST_DB.cfg.vend=on; if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('cli_perdidos').set({cfg:{vend:on}},{merge:true}).catch(function(){}); }
+
+function lostLog(){
+  var M=LOST_DB.m||{}, K=Object.keys(M).sort(function(a,b){return (M[b].ts||0)-(M[a].ts||0);});
+  var by={}; K.forEach(function(k){ var r=M[k], m=r.mot||'otro'; by[m]=by[m]||{n:0,p:0}; by[m].n++; by[m].p+=r.perd||0; });
+  var f=function(x){return '$'+Math.round(x||0).toLocaleString('es-CL');};
+  var h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+Object.keys(by).sort(function(a,b){return by[b].p-by[a].p;}).map(function(m){return '<div class="lm-chip" style="font-size:11px;padding:4px 10px">'+LOST_MOT[m][0]+' '+LOST_MOT[m][1]+' · <b>'+by[m].n+'</b> · '+f(by[m].p)+'</div>';}).join('')+'</div>'
+    +'<div style="overflow-x:auto"><table style="font-size:11px;width:100%"><tr><th style="text-align:left">Cliente</th><th style="text-align:left">Vendedor</th><th>Categoría</th><th>Motivo</th><th style="text-align:left">Comentario</th><th style="text-align:right">Venta perdida</th><th>Fecha</th><th>Por</th></tr>'
+    +K.map(function(k){var r=M[k];return '<tr><td><b>'+(r.n||k.split('|')[0])+'</b></td><td>'+(r.v||'')+'</td><td>'+(r.cat||'')+'</td><td>'+lostChip(r)+'</td><td>'+(r.txt||'')+'</td><td style="text-align:right">'+f(r.perd)+'</td><td>'+(r.ts?new Date(r.ts).toLocaleDateString('es-CL'):'')+'</td><td>'+(r.by||'').split('@')[0]+'</td></tr>';}).join('')+'</table></div>';
+  document.getElementById('md-t').textContent='Registro de motivos de clientes perdidos'; document.getElementById('md-b').innerHTML=h; document.getElementById('md').classList.add('on');
+}
 function semCatLostX(tr,ci){
   var nx=tr.nextElementSibling;
   if(nx&&nx.classList.contains('scl-x')){ nx.remove(); tr.classList.remove('on'); return; }
   tr.classList.add('on');
-  var C=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null, desc=(DEM_HIST&&DEM_HIST.desc)||{}, ncol=tr.children.length;
-  var fmt=function(v,d){return (+v).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+  var ncol=tr.children.length, rut=DEM_CLI.cl[+ci], vend=tr.getAttribute('data-v')||'';
+  var fmt=function(v,d){return (+v).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}, $=function(x){return '$'+fmt(x*1000,0);};
   var out=function(h){ var x=document.createElement('tr'); x.className='scl-x'; x.innerHTML='<td colspan="'+ncol+'">'+h+'</td>'; tr.parentNode.insertBefore(x,tr.nextSibling); };
-  var rut=DEM_CLI.cl[+ci], ic=C?C.cl.indexOf(rut):-1;
-  if(ic<0){ out('<div class="scl-box" style="color:#888">Sin detalle de productos para este cliente.</div>'); return; }
-  var K=semCatRows.map(function(r){return r.w.key;}), base={}, nb=0, dias=0;
-  semCatRows.slice(-8,-2).forEach(function(r){ base[r.w.key]=1; nb++; dias+=r.dias||0; });
-  var vn=semCatVend(), iv=vn?C.v.indexOf(vn):-1;
-  var wk=function(f){ var d=new Date(f+'T00:00:00Z'), dn=(d.getUTCDay()+6)%7; return new Date(d.getTime()-dn*864e5).toISOString().slice(0,10); };
-  var okS=function(is){ var sk=C.s[is], ds=desc[sk]||['',''], c=ds[1]||'OTROS', pn=c==='VACUNO IMPORTADO'&&isPNBr(sk,ds[0]);
-    return (semCatF.cat==='Todas'||c===semCatF.cat)&&!(semCatF.pn==='sin'&&pn)&&!(semCatF.pn==='solo'&&!pn); };
-  var P={}, last=null;
-  C.rec.forEach(function(r){ var w=wk(r.f); if(!base[w]) return;
-    Object.keys(r.x).forEach(function(v){ if(vn&&+v!==iv) return; r.x[v].forEach(function(e){ if(e[0]!==ic||!okS(e[1])) return;
-      var p=P[e[1]]||(P[e[1]]={s:e[1],kg:0,nt:0,mg:0,w:{},u:''}); p.kg+=e[2]; p.nt+=e[3]; p.mg+=e[4]; if(e[2]>0){ p.w[w]=1; if(r.f>p.u) p.u=r.f; } }); }); });
-  var L=Object.keys(P).map(function(k){return P[k];}).filter(function(p){return p.kg>0.5;}).sort(function(a,b){return b.nt-a.nt;});
-  if(!L.length){ out('<div class="scl-box" style="color:#888">No hay detalle por producto en esas semanas (cortes sin apertura por cliente).</div>'); return; }
-  var T=L.reduce(function(a,p){a.kg+=p.kg;a.nt+=p.nt;a.mg+=p.mg;return a;},{kg:0,nt:0,mg:0});
-  var ps=function(x){return x/nb;}, mgp=function(p){return p.nt>0?fmt(p.mg/p.nt*100,1)+'%':'—';};
-  var mgc=function(p){var m=p.nt>0?p.mg/p.nt*100:0; return m<10?'#C62828':(m<15?'#B7791F':'#2E7D32');};
-  var dfm=function(f){return f.slice(8,10)+'-'+f.slice(5,7);};
+  var R=lostCalc(rut), I=lostIdx();
+  if(!R||!R.P.length){ out('<div class="scl-box" style="color:#888">No hay detalle por producto en esas semanas (cortes sin apertura por cliente).</div>'); return; }
+  var T=R.T, W=I.W, P=R.P;
+  var mgc=function(nt,mg){var m=nt>0?mg/nt*100:0; return m<10?'#C62828':(m<15?'#B7791F':'#2E7D32');};
   var h='<div class="scl-box">'
-    +'<div class="scl-k"><div><span>Se deja de vender por semana</span><b>'+fmt(ps(T.kg),0)+' kg</b></div><div><span>Facturación por semana</span><b>$'+fmt(ps(T.nt)*1000,0)+'</b></div>'
-    +'<div><span>Margen %</span><b style="color:'+mgc(T)+'">'+mgp(T)+'</b></div><div><span>Al mes (≈4,3 semanas)</span><b>$'+fmt(ps(T.nt)*1000*4.3,0)+'</b><i>'+fmt(ps(T.kg)*4.3,0)+' kg · mg $'+fmt(ps(T.mg)*1000*4.3,0)+'</i></div></div>'
-    +'<table class="scl-t"><tr><th style="text-align:left">Producto que dejó de comprar</th><th>Semanas (de '+nb+')</th><th>Última compra</th><th>Kg '+nb+' sem.</th><th>Facturación '+nb+' sem.</th><th>Kg / sem.</th><th>$ / sem.</th><th>$/kg</th><th>Mg %</th></tr>'
-    +L.map(function(p){ var sk=C.s[p.s];
-      return '<tr><td style="text-align:left"><span style="color:#999;font-family:monospace;font-size:10px">'+sk+'</span> <b>'+((desc[sk]||[sk])[0]||sk)+'</b></td><td>'+Object.keys(p.w).length+'</td><td>'+(p.u?dfm(p.u):'—')+'</td>'
-        +'<td>'+fmt(p.kg,0)+'</td><td>$'+fmt(p.nt*1000,0)+'</td><td><b>'+fmt(ps(p.kg),0)+'</b></td><td><b>$'+fmt(ps(p.nt)*1000,0)+'</b></td><td>$'+fmt(p.nt*1000/p.kg,0)+'</td><td style="color:'+mgc(p)+';font-weight:700">'+mgp(p)+'</td></tr>'; }).join('')
-    +'<tr class="tot"><td style="text-align:left">Total ('+L.length+' producto'+(L.length>1?'s':'')+')</td><td></td><td></td><td>'+fmt(T.kg,0)+'</td><td>$'+fmt(T.nt*1000,0)+'</td><td>'+fmt(ps(T.kg),0)+'</td><td>$'+fmt(ps(T.nt)*1000,0)+'</td><td>$'+fmt(T.nt*1000/T.kg,0)+'</td><td style="color:'+mgc(T)+'">'+mgp(T)+'</td></tr></table>'
-    +'<div class="scl-n">Lo que compró en las '+nb+' semanas anteriores (S'+semCatRows[semCatRows.length-8].w.s+'–S'+semCatRows[semCatRows.length-3].w.s+')'+(vn?' con '+vn:'')+'. "Por semana" = promedio de esas '+nb+' semanas: es lo que se deja de vender mientras no vuelva a comprar. Facturación neta y margen según el $/kg del mes de cada vendedor y SKU.</div></div>';
+    +'<div class="scl-k"><div><span>Venta perdida estimada</span><b>'+$(T.perd)+'</b><i>'+T.sin+' semanas sin compra · '+fmt(P.reduce(function(a,p){return a+p.kg/6*p.sin;},0),0)+' kg</i></div>'
+    +'<div><span>Compraba por semana</span><b>'+$(T.ps)+'</b><i>'+fmt(T.kg/6,0)+' kg/sem · prom. de 6 semanas</i></div>'
+    +'<div><span>Margen que se pierde</span><b style="color:'+mgc(T.nt,T.mg)+'">'+fmt(T.nt?T.mg/T.nt*100:0,1)+'%</b><i>$'+fmt(T.mg/6*T.sin*1000,0)+' de margen</i></div>'
+    +'<div><span>Al mes si no vuelve</span><b>'+$(T.ps*4.3)+'</b><i>'+fmt(T.kg/6*4.3,0)+' kg</i></div></div>'
+    +'<div class="scl-sc"><table class="scl-t"><tr><th style="text-align:left">Producto</th>'+W.map(function(r,i){return '<th class="wk'+(i>=6?' rc':'')+'">S'+r.w.s+'</th>';}).join('')
+    +'<th>Frecuencia</th><th>Kg/compra</th><th>$/sem.</th><th>Sem. sin compra</th><th>Perdido</th><th>$/kg cliente</th><th>$/kg suc. hoy</th><th>Mg %</th><th>Lectura</th></tr>'
+    +P.map(function(p){ var mx=Math.max.apply(null,p.a.map(function(x){return x[0];}))||1;
+      var cells=p.a.map(function(x,i){ var on=x[0]>0.5; return '<td class="wk'+(i>=6?' rc':'')+'"><span class="wc'+(on?' on':(i>p.last?' miss':''))+'" style="'+(on?'opacity:'+(0.45+0.55*x[0]/mx):'')+'" title="S'+W[i].w.s+': '+(on?fmt(x[0],0)+' kg · $'+fmt(x[1]*1000,0):'sin compra')+'">'+(on?fmt(x[0],0):'')+'</span></td>'; }).join('');
+      var lec=p.sug==='quiebre'?(p.nadie?'Nadie lo compró en S'+W[6].w.s+'–S'+W[7].w.s+': posible quiebre':'Sin stock hoy'):p.sug==='precio'?'Precio sucursal subió '+fmt(p.dp,0)+'%':'Hay stock y precio estable: falta gestión';
+      return '<tr><td style="text-align:left"><span style="color:#999;font-family:monospace;font-size:10px">'+p.sk+'</span> <b>'+p.n+'</b></td>'+cells
+        +'<td><span class="fq">'+p.fr+'</span><div style="font-size:9px;color:#999">'+p.nb+' de 6 sem.</div></td><td>'+fmt(p.kg/Math.max(p.nb,1),0)+'</td><td>'+$(p.ps)+'</td>'
+        +'<td><b style="color:'+(p.sin>=3?'#C62828':'#B7791F')+'">'+p.sin+'</b></td><td><b style="color:#9C0006">'+$(p.perd)+'</b></td>'
+        +'<td>$'+fmt(p.pc*1000,0)+'</td><td>'+(p.pr?'$'+fmt(p.pr*1000,0)+(p.dp!=null&&Math.abs(p.dp)>=3?' <span style="color:'+(p.dp>0?'#C62828':'#2E7D32')+';font-weight:700">'+(p.dp>0?'+':'')+fmt(p.dp,0)+'%</span>':''):'<span style="color:#999">sin venta</span>')+'</td>'
+        +'<td style="color:'+mgc(p.nt,p.mg)+';font-weight:700">'+fmt(p.nt?p.mg/p.nt*100:0,1)+'%</td><td style="text-align:left"><span class="lec '+p.sug+'">'+LOST_MOT[p.sug][0]+' '+lec+'</span></td></tr>'; }).join('')
+    +'</table></div>';
+  // motivo
+  var k=lostKey(rut), cur=LOST_DB.m[k], ed=lostCanEdit(vend);
+  h+='<div class="lm" id="lm-'+rut+'"><div class="lm-h">Motivo de la pérdida'+(cur?' <span style="font-weight:400;color:#888">· registrado por '+(cur.by||'').split('@')[0]+' el '+new Date(cur.ts).toLocaleDateString('es-CL')+'</span>':'')+'<span class="lm-s">Sugerido por el panel: '+LOST_MOT[T.sug][0]+' '+LOST_MOT[T.sug][1]+'</span></div>';
+  if(ed){
+    h+='<div class="lm-cs">'+Object.keys(LOST_MOT).map(function(m){return '<button class="lm-c'+(cur&&cur.mot===m?' on':'')+'" data-m="'+m+'" onclick="lostPick(this)">'+LOST_MOT[m][0]+' '+LOST_MOT[m][1]+'</button>';}).join('')+'</div>'
+      +'<div class="lm-f"><input class="lm-t" placeholder="Comentario (ej: le ofrecen $500 menos en la competencia; pide descuento de 3%)" value="'+((cur&&cur.txt)||'').replace(/"/g,'&quot;')+'"><button class="lm-b" onclick="lostSave(\''+rut+'\',\''+vend.replace(/'/g,'')+'\','+T.perd+','+T.sin+')">Guardar motivo</button><span class="lm-ok"></span></div>';
+  } else h+='<div style="font-size:11px">'+(cur?lostChip(cur)+(cur.txt?' <span style="color:#555">'+cur.txt+'</span>':''):'<span style="color:#888">Aún sin motivo registrado.</span>')+'</div>';
+  h+='</div><div class="scl-n">Semanas S'+W[0].w.s+'–S'+W[5].w.s+' = base (lo que compraba); S'+W[6].w.s+'–S'+W[7].w.s+' = semanas sin compra (rojo). Venta perdida = promedio semanal de la base × semanas sin compra desde su última compra. $/kg suc. hoy = precio promedio al que la sucursal vendió ese producto en las 2 últimas semanas.</div></div>';
   out(h);
 }
 function semCatLostTog(){ semCatLostAll=!semCatLostAll; renderSemCat(); }
@@ -4087,7 +4149,7 @@ function renderSemCat(){
     var K=rows.map(function(r){return r.w.key;}), base=K.slice(-8,-2), rec=K.slice(-2), cnt={}, ult={}, rs={};
     rec.forEach(function(k){Object.keys(CL.sets[k]||{}).forEach(function(c){rs[c]=1;});});
     base.forEach(function(k,bi){Object.keys(CL.sets[k]||{}).forEach(function(c){cnt[c]=(cnt[c]||0)+1; ult[c]=rows[rows.length-8+bi];});});
-    var _mvL=miVendNoAdm();
+    var _mvL=miVendNoAdm(); lostInit();
     var L=Object.keys(cnt).filter(function(c){return cnt[c]>=3&&!rs[c]&&(!_mvL||CL.vend[c]===_mvL);}).sort(function(a,b){return cnt[b]-cnt[a]||(ult[b].w.key>ult[a].w.key?1:-1);});
     var ncL=semCatF.cat==='Todas'?'':' de '+semCatF.cat.toLowerCase();
     if(L.length){
@@ -4095,10 +4157,15 @@ function renderSemCat(){
       lostH='<div style="background:#FFF4F4;border:1px solid #F3C6C6;border-radius:8px;padding:8px 12px;font-size:11.5px">'
         +'<div style="font-weight:800;color:#9C0006;margin-bottom:4px">⚠️ '+L.length+' cliente'+(L.length>1?'s':'')+' frecuente'+(L.length>1?'s':'')+ncL+' sin compra en S'+rows[rows.length-2].w.s+'–S'+rows[rows.length-1].w.s
         +' <span style="font-weight:400;color:#888">(compraron en 3 o más de las 6 semanas anteriores · toca un cliente para ver qué productos dejó de comprar)</span></div>'
-        +'<table style="font-size:11px;width:100%;margin:0"><tr><th style="text-align:left">Cliente</th>'+(semCatVend()?'':'<th style="text-align:left">Vendedor</th>')+'<th>Semanas con compra (de 6)</th><th>Última compra</th></tr>'
+        +(function(){ var tp=0, n=0, mo={}, nm=0; L.forEach(function(c){ var x=lostCalc(DEM_CLI.cl[+c]); if(x&&x.T){ tp+=x.T.perd; n++; } var r=LOST_DB.m[lostKey(DEM_CLI.cl[+c])]; if(r){ nm++; mo[r.mot]=(mo[r.mot]||0)+1; } });
+            return '<div class="scl-sum"><div><span>Venta perdida estimada</span><b>$'+Math.round(tp*1000).toLocaleString('es-CL')+'</b></div><div><span>Promedio por cliente</span><b>$'+Math.round(n?tp/n*1000:0).toLocaleString('es-CL')+'</b></div>'
+              +'<div><span>Con motivo registrado</span><b>'+nm+' de '+L.length+'</b></div><div class="mo">'+(Object.keys(mo).length?Object.keys(mo).sort(function(a,b){return mo[b]-mo[a];}).map(function(m){return '<span class="lm-chip">'+LOST_MOT[m][0]+' '+LOST_MOT[m][1]+' · '+mo[m]+'</span>';}).join(' '):'<span style="color:#888;font-size:10px">Toca un cliente, revisa la tendencia y registra el motivo.</span>')
+              +(Object.keys(LOST_DB.m||{}).length&&(typeof isAdmin!=='undefined'&&isAdmin)?'<button class="fbtn" style="margin-left:auto" onclick="event.stopPropagation();lostLog()">📋 Registro de motivos ('+Object.keys(LOST_DB.m).length+')</button>':'')+((typeof esFelipe==='function'&&esFelipe())?'<label class="lm-cfg"><input type="checkbox" '+(LOST_DB.cfg&&LOST_DB.cfg.vend?'checked':'')+' onchange="lostCfgVend(this.checked)"> Pedir a los vendedores que completen el motivo de sus clientes</label>':'')+'</div></div>'; })()
+        +'<div class="scl-sc"><table style="font-size:11px;width:100%;margin:0"><tr><th style="text-align:left">Cliente</th>'+(semCatVend()?'':'<th style="text-align:left">Vendedor</th>')+'<th>Semanas con compra (de 6)</th><th>Última compra</th><th style="text-align:right">Venta perdida est.</th><th>Motivo</th></tr>'
         +show.map(function(c){var v=CL.vend[c]||'', col=(D.colores||{})[v]||'#888';
-          return '<tr class="scl-r" onclick="semCatLostX(this,'+c+')" title="Ver productos que dejó de comprar"><td><span class="scl-a">▸</span> <b>'+((DEM_CLI.n[+c])||DEM_CLI.cl[+c])+'</b> <span style="color:#999;font-family:monospace;font-size:10px">'+DEM_CLI.cl[+c]+'</span></td>'+(semCatVend()?'':'<td style="color:'+col+';font-weight:600">'+v+'</td>')
-            +'<td style="text-align:center">'+cnt[c]+'</td><td style="text-align:center">S'+ult[c].w.s+'</td></tr>';}).join('')+'</table>'
+          var lc=lostCalc(DEM_CLI.cl[+c]), lp=lc&&lc.T?lc.T.perd:0, lr=LOST_DB.m[lostKey(DEM_CLI.cl[+c])];
+          return '<tr class="scl-r" data-c="'+c+'" data-r="'+DEM_CLI.cl[+c]+'" data-v="'+v+'" onclick="semCatLostX(this,'+c+')" title="Ver productos que dejó de comprar"><td><span class="scl-a">▸</span> <b>'+((DEM_CLI.n[+c])||DEM_CLI.cl[+c])+'</b> <span style="color:#999;font-family:monospace;font-size:10px">'+DEM_CLI.cl[+c]+'</span></td>'+(semCatVend()?'':'<td style="color:'+col+';font-weight:600">'+v+'</td>')
+            +'<td style="text-align:center">'+cnt[c]+'</td><td style="text-align:center">S'+ult[c].w.s+'</td><td style="text-align:right;font-weight:800;color:#9C0006">'+(lp?'$'+Math.round(lp*1000).toLocaleString('es-CL'):'—')+'</td><td class="scl-mt" onclick="event.stopPropagation()">'+lostChip(lr)+'</td></tr>';}).join('')+'</table>'+'</div>'
         +(L.length>12?'<div style="text-align:right;margin-top:4px"><button class="fbtn" onclick="semCatLostTog()">'+(semCatLostAll?'Ver menos':'Ver los '+L.length)+'</button></div>':'')+'</div>';
     }
   }
@@ -9864,6 +9931,25 @@ function cmSave(){
 .tk-tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#241F1F;color:#fff;font-size:9px;font-weight:700;border-radius:8px;padding:1px 7px}
 @media (max-width:520px){.vpx-b{flex-direction:column}.vpx-l{width:100%}}
 @media (max-width:700px){.rd{height:96px}.rd-tk{width:96px;bottom:39px}.rd-st{width:11px;height:24px}.rd-st .sh{width:11px;height:10px;bottom:6px}.rd-st b,.rd-st .ck{display:none}.rd-cd,.rd-fl{font-size:15px;bottom:48px}.rd-way{bottom:34px;height:12px}.rd-way::after{top:5px}}
+.scl-sum{display:grid;grid-template-columns:repeat(3,minmax(120px,170px)) 1fr;gap:8px;margin:4px 0 8px}
+.scl-sum>div{background:#fff;border:1px solid #F3C6C6;border-radius:8px;padding:6px 10px}.scl-sum span{display:block;font-size:9px;font-weight:700;color:#8A8079;text-transform:uppercase;letter-spacing:.3px}.scl-sum b{font-size:15px;color:#9C0006}
+.scl-sum .mo{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.lm-cfg{display:flex;gap:5px;align-items:center;font-size:10px;color:#555;width:100%;margin-top:3px;cursor:pointer}
+.scl-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scl-t th.wk,.scl-t td.wk{text-align:center;padding:3px 2px;width:34px}.scl-t th.rc{background:#9C0006 !important}
+.wc{display:inline-block;min-width:28px;height:18px;line-height:18px;border-radius:4px;background:#F1ECE6;font-size:9px;font-weight:700;color:#fff}
+.wc.on{background:#2E7D32}.wc.miss{background:#FDE3E3;box-shadow:inset 0 0 0 1px #F3B0B0}
+.fq{display:inline-block;background:#EEF3FA;color:#1F4E79;border-radius:10px;padding:1px 7px;font-size:9.5px;font-weight:700;white-space:nowrap}
+.lec{display:inline-block;border-radius:6px;padding:2px 6px;font-size:9.5px;font-weight:600;white-space:nowrap}.lec.quiebre{background:#FFF3E0;color:#B85C00}.lec.precio{background:#F3E5F5;color:#6A1B9A}.lec.gestion{background:#E3F2FD;color:#1F4E79}
+.lm{margin-top:9px;background:#FAF7F4;border:1px solid #EDE5DD;border-radius:8px;padding:8px 10px}
+.lm-h{font-size:11px;font-weight:800;color:#241F1F;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.lm-s{margin-left:auto;font-size:10px;font-weight:600;color:#6A1B9A}
+.lm-cs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.lm-c{border:1px solid #DDD3C9;background:#fff;border-radius:16px;padding:4px 10px;font-size:10.5px;cursor:pointer;color:#333}.lm-c.on{background:#9C1C1C;border-color:#9C1C1C;color:#fff;font-weight:700}
+.lm-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lm-t{flex:1;min-width:200px;border:1px solid #DDD3C9;border-radius:7px;padding:6px 9px;font-size:11px}
+.lm-b{background:#241F1F;color:#fff;border:0;border-radius:7px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer}.lm-ok{font-size:11px;color:#2E7D32;font-weight:700}
+.lm-chip{display:inline-block;background:#fff;border:1px solid #E0D6CC;border-radius:12px;padding:1px 8px;font-size:10px;font-weight:600;color:#333;white-space:nowrap}
+.lm-pend{font-size:10px;color:#B5ACA4;font-style:italic}
+@media (max-width:700px){.scl-sum{grid-template-columns:1fr 1fr}.scl-sum .mo{grid-column:1/-1}.scl-box{margin-left:0}}
 .mt-head{display:flex;align-items:stretch;background:#fff;border:1px solid #E3DDD6;border-radius:12px;margin:4px 0 14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .mt-dias{flex:1;min-width:0;padding:16px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .mt-d1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
