@@ -1602,7 +1602,7 @@ function renderTicker(){
   }
   // --- focos del mes (KPI de bono) ---
   var M=(D.bono&&D.bono.metas)||{};
-  var FOCOS=[['lrv','kg_lrv','La Reserva','\u{1F969}'],['mol','kg_mol','Carne Molida','\u{1F356}'],
+  var FOCOS=[['lrv','kg_lrv','La Reserva','\u{1F969}'],['mol','kg_mol','Bono gestión · Carne Molida','\u{1F356}'],
              ['tir','kg_tir','Tiritas/Cubitos/Osobuco','\u{1F969}'],['chu','kg_chu','Churrascos A Punto','\u{1F357}'],
              ['fs_kg','kg_fs','Fundo Sur','\u{1F4E6}'],['chs','kg_chs','Churrascos A Punto + La Reserva + Fundo Sur','\u{1F354}']];
   FOCOS.forEach(function(t){
@@ -5343,7 +5343,7 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
       if(mt.lrv!=null){ var kl=(D.bono.kg_lrv&&D.bono.kg_lrv[vn])||0; var pl=Math.round(kl/mt.lrv*100);
         bn+=irDet('Kilos La Reserva',kl.toFixed(1)+' Kg',mt.lrv+' Kg','Marca La Reserva',pl,'\u{1F969}',(D.bono.detalle_lrv&&D.bono.detalle_lrv[vn])||[]); }
       if(mt.mol!=null){ var km=(D.bono.kg_mol&&D.bono.kg_mol[vn])||0; var pm2=Math.round(km/mt.mol*100);
-        bn+=irDet('Kilos Carne Molida',km.toFixed(1)+' Kg',mt.mol+' Kg','Todos los SKU de carne molida',pm2,'\u{1F356}',(D.bono.detalle_mol&&D.bono.detalle_mol[vn])||[]); }
+        bn+=irDet('Kilos Carne Molida (meta bono gestión)',km.toFixed(1)+' Kg',mt.mol+' Kg','Todos los SKU de carne molida · meta del bono, distinta a la del concurso',pm2,'\u{1F356}',(D.bono.detalle_mol&&D.bono.detalle_mol[vn])||[]); }
       if(mt.chs!=null){ var kq=(D.bono.kg_chs&&D.bono.kg_chs[vn])||0; var pq=Math.round(kq/mt.chs*100);
         bn+=irDet('Kilos Churrascos A Punto + La Reserva + Fundo Sur',kq.toFixed(1)+' Kg',mt.chs+' Kg','Marcas A Punto, La Reserva y Fundo Sur',pq,'\u{1F354}',(D.bono.detalle_chs&&D.bono.detalle_chs[vn])||[]); }
       if(mt.chu!=null){ var kc0=(D.bono.kg_chu&&D.bono.kg_chu[vn])||0; var pc0=Math.round(kc0/mt.chu*100);
@@ -5361,7 +5361,7 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
       if(mt.lrv!=null){ var kl=(D.bono.kg_lrv&&D.bono.kg_lrv[vn])||0; var pl=Math.round(kl/mt.lrv*100);
         bn+=irDet('Kilos La Reserva',kl.toFixed(1)+' Kg',mt.lrv+' Kg','Marca La Reserva',pl,'\u{1F969}',(D.bono.detalle_lrv&&D.bono.detalle_lrv[vn])||[]); }
       if(mt.mol!=null){ var km=(D.bono.kg_mol&&D.bono.kg_mol[vn])||0; var pm2=Math.round(km/mt.mol*100);
-        bn+=irDet('Kilos Carne Molida',km.toFixed(1)+' Kg',mt.mol+' Kg','Todos los SKU de carne molida',pm2,'\u{1F356}',(D.bono.detalle_mol&&D.bono.detalle_mol[vn])||[]); }
+        bn+=irDet('Kilos Carne Molida (meta bono gestión)',km.toFixed(1)+' Kg',mt.mol+' Kg','Todos los SKU de carne molida · meta del bono, distinta a la del concurso',pm2,'\u{1F356}',(D.bono.detalle_mol&&D.bono.detalle_mol[vn])||[]); }
       if(mt.chs!=null){ var kq=(D.bono.kg_chs&&D.bono.kg_chs[vn])||0; var pq=Math.round(kq/mt.chs*100);
         bn+=irDet('Kilos Churrascos A Punto + La Reserva + Fundo Sur',kq.toFixed(1)+' Kg',mt.chs+' Kg','Marcas A Punto, La Reserva y Fundo Sur',pq,'\u{1F354}',(D.bono.detalle_chs&&D.bono.detalle_chs[vn])||[]); }
       if(mt.tir!=null){ var kt=D.bono.kg_tir[vn]||0; var pt=Math.round(kt/mt.tir*100);
@@ -6048,8 +6048,10 @@ var REP_KEYS={'Aníbal Marín':['anibal','amarin'],'Helen Carreño':['helen','hc
 var repState={r:{},cfg:{emails:{}}}, repLoaded=false, repShownThisSession=false;
 function repN(x,d){return Number(x||0).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
 function repE(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-var MOL_META={mes:'Diciembre',zona:12300,
-  v:{'Carolina Aracena':1200,'Aníbal Marín':3000,'Helen Carreño':2000,'Apolonides Agurto':3000,'Hernán Angulo':1600,'Viviangel Sánchez':1500}};
+// Metas del CONCURSO molidas (distintas a la meta de molida del bono de gestión, que está en D.bono.metas[v].mol)
+var MOL_META={mes:'Diciembre',zona:12204,
+  v:{'Carolina Aracena':1000,'Aníbal Marín':2883,'Helen Carreño':2241,'Apolonides Agurto':3009,'Hernán Angulo':1571,'Viviangel Sánchez':1500}};
+var MOL_NOTA='Meta del concurso de molidas: es distinta a la meta de molida del bono de gestión.';
 function molZona(){
   var r=0; Object.keys(MOL_META.v).forEach(function(v){r+=focoMolData(v).kg;});
   var K=D.kpis||{}, dr=K.dias_restantes||0, dt=K.dias_trabajados||0, m=MOL_META.zona, fa=Math.max(m-r,0);
@@ -6092,7 +6094,8 @@ function focoMolSucHtml(){
     +'<div style="height:9px;background:#eee;border-radius:5px;overflow:hidden;margin:6px 0"><i style="display:block;height:100%;width:'+Math.min(z.pct,100)+'%;background:'+zc+'"></i></div>'
     +'<div style="font-size:11px;color:#444">Faltan <b>'+fmt(z.falta,0)+' kg</b> en '+z.dr+' días hábiles: <b>≈ '+fmt(z.dia,0)+' kg/día</b> entre todos (hoy vamos a '+fmt(z.ritmo,0)+' kg/día).</div>'
     +'<div style="font-size:11px;color:#C55A11;margin-top:4px;font-weight:600">El premio final es de la zona: cada kilo sobre la meta personal compensa a un compañero. Nadie se detiene en el 100%.</div>'
-    +'<div style="font-size:10px;color:#888;margin-top:3px">'+(MOL_META.sig?MOL_META.sig.mes+': meta zona '+fmt(MOL_META.sig.zona,0)+' kg. ':'Segundo mes del concurso. ')+'La zona gana con los dos meses al 100%.</div></div>'
+    +'<div style="font-size:10px;color:#888;margin-top:3px">'+(MOL_META.sig?MOL_META.sig.mes+': meta zona '+fmt(MOL_META.sig.zona,0)+' kg. ':'Segundo mes del concurso. ')+'La zona gana con los dos meses al 100%.</div>'
+    +'<div style="font-size:10.5px;font-weight:800;color:#9C1C1C;background:#FDECEC;border-radius:6px;padding:4px 8px;margin-top:5px">⚠️ '+MOL_NOTA+'</div></div>'
     +'<div style="padding:0 12px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">'
     +'<div><div style="font-size:11px;font-weight:700;color:#C55A11;margin:2px 0 4px">Ranking vendedores</div><table style="width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:6px">'+th(['','Vendedor','Kilos','Meta','% meta','% suc.','Margen %'])+rk+'</table></div>'
     +'<div><div style="font-size:11px;font-weight:700;color:#C55A11;margin:2px 0 4px">Detalle por SKU</div><table style="width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:6px">'+th(['SKU','Producto','Kilos','% mix','Margen %'])+sk
@@ -6448,6 +6451,7 @@ function focoMolHtml(vn){
     +'<summary style="cursor:pointer;list-style:none;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
     +'<span style="font-size:16px">\u{1F3AF}</span>'
     +'<span style="font-size:12px;font-weight:800;color:#C55A11;letter-spacing:.3px">FOCO CONCURSO MOLIDAS</span>'
+    +'<span style="font-size:9.5px;font-weight:800;color:#9C1C1C;background:#FDECEC;border-radius:5px;padding:1px 6px;margin-left:6px">meta concurso '+(MOL_META.v[vn]!=null?molFmt(MOL_META.v[vn],0)+' kg':'')+' · no es la del bono</span>'
     +'<span style="font-size:9px;background:#fff;border:1px solid #ED7D31;color:#C55A11;padding:1px 6px;border-radius:4px">No es parte del bono</span>'
     +'<span style="margin-left:auto;font-size:13px;font-weight:800;color:#1F4E79">'+fmt(f.kg,1)+' kg'+(mm?' <span style="font-weight:600;color:#888">/ '+fmt(mm.mt,0)+'</span>':'')+'</span>'
     +(mm?'<span style="font-size:11px;font-weight:800;color:'+(mm.ok?'#2E7D32':'#C55A11')+'">'+fmt(mm.p,0)+'% meta'+(mm.ok?' ✅':'')+'</span>':'')
