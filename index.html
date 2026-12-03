@@ -171,7 +171,7 @@ tr:hover td{background:#fafafa;}
 .gauge-panel{background:#1F2937;border-radius:12px;padding:14px;margin-bottom:12px;}
 .gauge-title{color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;}
 .gauge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;}
-.vend-grid{display:grid;grid-template-columns:1fr 470px;gap:16px;align-items:start;margin-bottom:14px;}
+.vend-grid{display:grid;grid-template-columns:1fr 470px;gap:16px;align-items:stretch;margin-bottom:14px;}
 @media(max-width:1100px){.vend-grid{grid-template-columns:1fr;}}
 @media(max-width:768px){.vend-grid{grid-template-columns:1fr;}}
 .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:12px;}
@@ -804,7 +804,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 
 </div></div>
 <div class="page" id="page-metas"><div class="pi"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div class="mt-head"><div id="mt-dias" class="mt-dias"></div><div id="mt-cal" class="mt-cal"></div></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="exec-ins" style="display:none"></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
-<div class="page" id="page-vendedores"><div class="pi"><div class="sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">Desempeno individual &#8212; Clic en fila para ver detalle <span id="vend-total-clientes-badge" style="font-size:11px;font-weight:700;background:#EFF4FF;color:#1F4E79;padding:4px 10px;border-radius:12px;"></span></div><div class="vend-grid"><div style="max-height:420px;overflow-y:auto;border-radius:8px;"><table id="tv"></table></div><div><div class="vpx card" id="vpx"></div></div></div>
+<div class="page" id="page-vendedores"><div class="pi"><div class="sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">Desempeno individual &#8212; Clic en fila para ver detalle <span id="vend-total-clientes-badge" style="font-size:11px;font-weight:700;background:#EFF4FF;color:#1F4E79;padding:4px 10px;border-radius:12px;"></span></div><div class="vend-grid"><div style="max-height:420px;overflow-y:auto;border-radius:8px;"><table id="tv"></table></div><div style="display:flex"><div class="vpx card" id="vpx" style="flex:1"></div></div></div>
 
 <div id="vcs"></div></div></div>
 <div class="page" id="page-clientes"><div class="pi">
@@ -1739,6 +1739,21 @@ function metasCal(k){
     +'<g class="wh" style="transform-origin:66px 49px"><circle cx="66" cy="49" r="8" fill="#241F1F"/><circle cx="66" cy="49" r="3.2" fill="#BDB5AD"/><rect x="65.3" y="42" width="1.4" height="14" fill="#BDB5AD"/></g>'
     +'<g class="wh" style="transform-origin:112px 49px"><circle cx="112" cy="49" r="8" fill="#241F1F"/><circle cx="112" cy="49" r="3.2" fill="#BDB5AD"/><rect x="111.3" y="42" width="1.4" height="14" fill="#BDB5AD"/></g>'
     +'</svg><div class="tk-tag">'+done+' de '+nh+' entregas</div></div>';
+  var metaOk=(k.avance_f||0)>=100||/[?&]f1=1/.test(location.search);
+  if(metaOk){
+    var whF=function(cx,r){return '<g class="wh" style="transform-origin:'+cx+'px 44px"><circle cx="'+cx+'" cy="44" r="'+r+'" fill="#151212"/><circle cx="'+cx+'" cy="44" r="'+(r*0.45)+'" fill="#C9A227"/><rect x="'+(cx-0.8)+'" y="'+(44-r+1)+'" width="1.6" height="'+(2*r-2)+'" fill="#C9A227"/></g>';};
+    truck='<div class="rd-tk f1" id="rd-tk" style="left:0%"><svg viewBox="0 -6 150 62" class="tk-svg" style="overflow:visible">'
+      +'<defs><clipPath id="f1c"><rect x="62" y="-4" width="34" height="27"/></clipPath><linearGradient id="f1g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF2A1A"/><stop offset="1" stop-color="#B80F0A"/></linearGradient></defs>'
+      +'<rect x="4" y="8" width="16" height="4" rx="1" fill="#B80F0A"/><rect x="8" y="12" width="4" height="14" fill="#241F1F"/>'
+      +'<path d="M6 30 Q10 22 34 22 L66 20 Q80 18 92 22 L124 28 Q142 31 146 36 L146 40 L6 40 Z" fill="url(#f1g)"/>'
+      +'<path d="M30 30 h86" stroke="#fff" stroke-width="2.2"/><path d="M30 33 h86" stroke="#1B5E20" stroke-width="1.2"/>'
+      +'<rect x="126" y="38" width="22" height="4" rx="1" fill="#241F1F"/><path d="M60 22 q20 -3 40 1" stroke="#241F1F" stroke-width="2" fill="none"/>'
+      +(dr?'<image href="'+dr+'" x="63" y="-4" width="32" height="52" clip-path="url(#f1c)" preserveAspectRatio="xMidYMin slice"/>':'')
+      +'<path d="M66 23 q13 -8 26 0" stroke="#241F1F" stroke-width="2.5" fill="none"/><path d="M60 24 q20 -4 40 0" stroke="#B80F0A" stroke-width="3" fill="none"/>'
+      +'<text x="52" y="37.5" font-size="6" font-weight="900" fill="#FFD54F" font-family="Arial" font-style="italic">FT</text><circle cx="112" cy="33" r="5" fill="#fff"/><text x="112" y="35.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#B80F0A" font-family="Arial">1</text>'
+      +whF(24,11)+whF(124,10)
+      +'</svg><div class="tk-tag" style="background:#B80F0A">🏆 ¡Meta del mes cumplida!</div></div>';
+  }
   var road='<div class="rd"><div class="rd-cd" title="Centro de distribución FT Foods Antofagasta">🏭</div><div class="rd-fl" title="Cierre de mes">🏁</div><div class="rd-way"><i class="rd-done" style="width:'+tpos+'%"></i></div>'+stops+truck+'</div>';
   var seg=road;
   setTimeout(function(){ var t=document.getElementById('rd-tk'); if(!t) return; var W=t.parentNode.offsetWidth||1, mn=t.offsetWidth*0.62/W*100, mx=100-t.offsetWidth*0.38/W*100; t.classList.add('go'); t.style.left=Math.min(Math.max(tpos,mn),mx)+'%'; setTimeout(function(){t.classList.remove('go');},2600); },120);
@@ -5500,8 +5515,8 @@ function vpxRender(){
   var box=document.getElementById('vpx'); if(!box||!D.vendedores) return;
   var MT={fact:['Facturación',function(v){return v.fact||0;},function(x){return '$'+x.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+' MM';}],
           mg:['Margen $',function(v){return v.margen_clp||0;},function(x){return '$'+x.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+' MM';}],
-          kg:['Kilos',function(v){return v.kg||0;},function(x){return Math.round(x).toLocaleString('es-CL')+' kg';}],
-          cli:['Clientes',function(v){return v.n_cli||0;},function(x){return Math.round(x).toLocaleString('es-CL');}]};
+          kg:['Kilos',function(v){return v.kg||0;},function(x){return Math.round(x).toLocaleString('es-CL')+' kg';}]
+};
   var m=MT[vpxM], V=D.vendedores.map(function(v,i){return {i:i,n:v.nombre,c:v.color||'#888',x:m[1](v),mp:v.margen_pct,f:v.fact||0};}).filter(function(v){return v.x>0;}).sort(function(a,b){return b.x-a.x;});
   var T=V.reduce(function(a,v){return a+v.x;},0)||1, R=70, C=2*Math.PI*R, gap=V.length>1?3:0, acc=0;
   var f1=function(x){return x.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1});};
@@ -5516,7 +5531,7 @@ function vpxRender(){
       return '<div class="vpx-r" data-i="'+v.i+'"><span class="k">'+(k+1)+'</span><div class="nm"><div class="a"><i style="background:'+v.c+'"></i>'+v.n+'</div>'
         +'<div class="br"><span style="width:'+(p/(V[0].x/T*100)*100)+'%;background:'+v.c+'"></span></div></div>'
         +'<div class="vl"><b>'+f1(p)+'%</b><small>'+m[2](v.x)+'</small></div></div>'; }).join('')+'</div></div>'
-    +'<div class="vpx-in">Los 2 primeros concentran <b>'+f1(top2)+'%</b> de '+({fact:'la facturación',mg:'el margen',kg:'la venta en kilos',cli:'los clientes activos'})[vpxM]+' · reparto parejo sería '+f1(eq)+'% c/u'+(V.length?' · <b>'+V[0].n.split(' ')[0]+'</b> lidera con '+f1(sh)+'%':'')+'</div>';
+    ;
   box.innerHTML=h;
   var cen=function(i){ var el=document.getElementById('vpx-c');
     if(i==null){ el.innerHTML='<span>Total</span><b>'+m[2](T)+'</b><small>'+V.length+' vendedores</small>'; return; }
@@ -9887,27 +9902,28 @@ function cmSave(){
 .scl-t{width:100%;font-size:10.5px;margin:0;border-collapse:collapse}.scl-t th{background:#5C2A1A !important;color:#fff;font-size:9.5px;padding:4px 6px;text-align:right}
 .scl-t td{padding:4px 6px;text-align:right;border-bottom:1px solid #F3E7E3}.scl-t tr.tot td{font-weight:800;background:#FAF3F0;border-top:2px solid #5C2A1A}
 .scl-n{font-size:9.5px;color:#888;margin-top:5px}
-.vpx{padding:11px 12px 10px;margin:0}
-.vpx-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.vpx{padding:9px 12px 6px;margin:0;display:flex;flex-direction:column;box-sizing:border-box}
+.vpx-b{flex:1}
+.vpx-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:2px}
 .vpx-t{font-size:13px;font-weight:800;color:#241F1F}.vpx-st{font-size:10px;color:#8A8079;margin-top:1px}
 .vpx-tg{display:flex;background:#F3EFEA;border-radius:8px;padding:2px}
 .vpx-tg button{border:0;background:none;font-size:10px;font-weight:700;color:#6B625C;padding:4px 7px;border-radius:6px;cursor:pointer}
 .vpx-tg button.on{background:#fff;color:#9C1C1C;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .vpx-b{display:flex;align-items:center;gap:12px}
-.vpx-d{position:relative;width:150px;height:150px;flex-shrink:0}
+.vpx-d{position:relative;width:140px;height:140px;flex-shrink:0}
 .vpx-d svg{width:100%;height:100%;overflow:visible}
 .vpx-s{transition:stroke-dasharray .7s cubic-bezier(.2,.8,.2,1),stroke-width .2s,opacity .2s;cursor:pointer}
 .vpx.hl .vpx-s{opacity:.28}.vpx.hl .vpx-s.on{opacity:1;stroke-width:32}
 .vpx-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
 .vpx-c span{font-size:10px;font-weight:800;color:#8A8079;text-transform:uppercase;letter-spacing:.5px}.vpx-c b{font-size:17px;color:#241F1F;line-height:1.15}.vpx-c small{font-size:8.5px;color:#777;max-width:88px}
-.vpx-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:0}
-.vpx-r{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:7px;cursor:pointer;transition:background .15s,opacity .15s}
+.vpx-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:0;align-self:stretch;justify-content:space-around}
+.vpx-r{display:flex;align-items:center;gap:6px;padding:1px 5px;border-radius:7px;cursor:pointer;transition:background .15s,opacity .15s}
 .vpx.hl .vpx-r{opacity:.5}.vpx.hl .vpx-r.on{opacity:1;background:#FAF6F2}
 .vpx-r .k{width:16px;font-size:10px;font-weight:800;color:#B5ACA4;text-align:center}
 .vpx-r .nm{flex:1;min-width:0}.vpx-r .a{font-size:10.5px;font-weight:700;color:#241F1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vpx-r .a i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 .vpx-r .br{height:4px;background:#F1ECE6;border-radius:3px;margin-top:3px;overflow:hidden}.vpx-r .br span{display:block;height:100%;border-radius:3px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.vpx-r .vl{text-align:right;min-width:64px;line-height:1.15}.vpx-r .vl b{font-size:11.5px;color:#241F1F;display:block}.vpx-r .vl small{font-size:9px;color:#8A8079}
+.vpx-r .vl{text-align:right;min-width:64px;line-height:1.05}.vpx-r .vl b{font-size:11.5px;color:#241F1F;display:block}.vpx-r .vl small{font-size:9px;color:#8A8079}
 .vpx-in{font-size:10px;color:#555;background:#F7F4F0;border-radius:7px;padding:5px 8px;margin-top:7px;line-height:1.35}
 .rd{position:relative;height:128px;margin:12px 8px 0}
 .rd-way{position:absolute;left:0;right:0;bottom:46px;height:16px;background:#4A4442;border-radius:8px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
@@ -9928,6 +9944,7 @@ function cmSave(){
 .tk-svg{width:100%;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));animation:tkB .6s ease-in-out infinite alternate}
 .rd-tk.go .wh{animation:tkW .45s linear infinite}
 @keyframes tkW{to{transform:rotate(360deg)}}@keyframes tkB{to{transform:translateY(-1px)}}
+.rd-tk.f1{width:160px}.rd-tk.f1 .tk-svg{animation:tkB .25s ease-in-out infinite alternate}
 .tk-tag{position:absolute;top:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#241F1F;color:#fff;font-size:9px;font-weight:700;border-radius:8px;padding:1px 7px}
 @media (max-width:520px){.vpx-b{flex-direction:column}.vpx-l{width:100%}}
 @media (max-width:700px){.rd{height:96px}.rd-tk{width:96px;bottom:39px}.rd-st{width:11px;height:24px}.rd-st .sh{width:11px;height:10px;bottom:6px}.rd-st b,.rd-st .ck{display:none}.rd-cd,.rd-fl{font-size:15px;bottom:48px}.rd-way{bottom:34px;height:12px}.rd-way::after{top:5px}}
