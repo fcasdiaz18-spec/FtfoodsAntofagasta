@@ -4880,19 +4880,18 @@ document.addEventListener('DOMContentLoaded',function(){
       {l:'Margen bruto',ic:'\u{1F4B0}',big:M(k.margen),proy:M(k.proy_m),meta:M(k.meta_mg),p:k.avance_m,c:pace(k.proy_m,k.meta_mg),f:k.faltan_m>0?'faltan '+M(k.faltan_m):'✓ meta lograda'},
       {l:'Margen %',ic:'\u{1F4C8}',big:cl(k.margen_pct,1)+'%',proy:cl(k.proy_mgpct,1)+'%',meta:cl(k.meta_mg_pct,1)+'%',p:k.avance_mgpct,c:k.margen_pct>=k.meta_mg_pct?'#2E7D32':k.margen_pct>=k.meta_mg_pct-1?'#B07A12':'#C62828',f:k.margen_pct>=k.meta_mg_pct?'✓ sobre la meta (+'+cl(k.margen_pct-k.meta_mg_pct,1)+' pts)':'faltan '+cl(k.meta_mg_pct-k.margen_pct,1)+' pts',pct:1},
       {l:'Kilos',ic:'⚖️',big:cl(k.kg)+' kg',proy:cl(k.proy_k)+' kg',meta:cl(k.meta_k)+' kg',p:k.avance_k,c:pace(k.proy_k,k.meta_k),f:k.kg<k.meta_k?'faltan '+cl(k.meta_k-k.kg)+' kg':'✓ meta lograda'},
-      {l:'Resultado operacional (ROP)',ic:'\u{1F3E6}',ro:1,big:quin?M(k.ro):'—',proy:M(k.proy_ro),meta:M(k.meta_ro),p:quin?k.avance_ro:null,c:pace(k.proy_ro,k.meta_ro),
-        f:quin?(k.ro>=k.meta_ro?'✓ meta lograda':'faltan '+M(k.meta_ro-k.ro)):'avance real desde la quincena (día '+Math.ceil((k.dias_totales||22)/2)+'): antes se descuentan todos los gastos del mes'}
+      {l:'ROP',ic:'\u{1F3E6}',ro:1,big:quin?M(k.ro):'—',proy:M(k.proy_ro),meta:M(k.meta_ro),p:quin?k.avance_ro:null,c:pace(k.proy_ro,k.meta_ro),
+        f:quin?(k.ro>=k.meta_ro?'✓ meta lograda':'faltan '+M(k.meta_ro-k.ro)):'avance real desde la quincena (día '+Math.ceil((k.dias_totales||22)/2)+')'}
     ];
     document.getElementById('mk').innerHTML=C.map(function(x){
       var hide=x.ro&&!(typeof esFelipe==='function'&&esFelipe());
-      return '<div class="card'+(x.ro?' ro-fel':'')+'" style="border-top:4px solid '+x.c+';padding:11px 13px'+(hide?';display:none':'')+'">'
-        +'<div style="display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.4px;color:#5C5450;text-transform:uppercase;margin-bottom:5px"><span style="font-size:14px">'+x.ic+'</span>'+x.l+(x.ro?' <span style="font-size:9px;color:#9C1C1C;text-transform:none;font-weight:700">· solo tú</span>':'')+'</div>'
-        +'<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px">'
-        +'<div><div style="font-size:9.5px;color:#8A8079;font-weight:700">AVANCE AL '+(k.fecha||'').slice(0,5)+'</div><div style="font-size:26px;font-weight:800;color:#241F1F;line-height:1.05">'+x.big+'</div></div>'
-        +'<div style="text-align:right"><div style="font-size:9.5px;color:#8A8079;font-weight:700">PROYECCIÓN</div><div style="font-size:17px;font-weight:800;color:'+x.c+';line-height:1.1">'+x.proy+'</div></div></div>'
-        +'<div style="display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:6px;border-top:1px solid #F0ECE7">'
-        +(x.p!=null&&!x.pct?donut(x.p,x.c):'')
-        +'<div style="font-size:11px;line-height:1.35"><div><span style="color:#8A8079">Meta del mes:</span> <b>'+x.meta+'</b></div><div style="font-size:10px;color:'+(x.f.indexOf('✓')===0?'#2E7D32':'#777')+'">'+x.f+'</div></div></div>'
+      var ok=x.f.indexOf('✓')===0;
+      return '<div class="card mk-c'+(x.ro?' ro-fel':'')+'" style="border-top:4px solid '+x.c+(hide?';display:none':'')+'">'
+        +'<div class="mk-t"><span>'+x.ic+'</span>'+x.l+'</div>'
+        +'<div class="mk-l">AVANCE AL '+(k.fecha||'').slice(0,5)+(x.ro?' · solo tú':'')+'</div>'
+        +'<div class="mk-v">'+x.big+'</div>'
+        +'<div class="mk-2"><div><div class="mk-l">PROYECCIÓN</div><div class="mk-n" style="color:'+x.c+'">'+x.proy+'</div></div><div><div class="mk-l">META DEL MES</div><div class="mk-n">'+x.meta+'</div></div></div>'
+        +'<div class="mk-f">'+(x.p!=null&&!x.pct?donut(x.p,x.c):'')+'<span style="color:'+(ok?'#2E7D32':'#777')+'">'+x.f+'</span></div>'
         +'</div>';
     }).join('');
   })();
@@ -9654,6 +9653,15 @@ function cmSave(){
 }
 </script>
 <style>
+.mk-c{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 12px 10px!important}
+.mk-t{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.4px;color:#5C5450;text-transform:uppercase;min-height:28px;white-space:nowrap}
+.mk-t span{font-size:14px}
+.mk-l{font-size:9.5px;color:#8A8079;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.mk-v{font-size:clamp(20px,2vw,28px);font-weight:800;color:#241F1F;line-height:1.15;white-space:nowrap;margin:1px 0 6px}
+.mk-2{display:grid;grid-template-columns:1fr 1fr;width:100%;border-top:1px solid #F0ECE7;border-bottom:1px solid #F0ECE7;padding:6px 0}
+.mk-2>div+div{border-left:1px solid #F0ECE7}
+.mk-n{font-size:clamp(13px,1.2vw,16px);font-weight:800;color:#241F1F;white-space:nowrap}
+.mk-f{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:7px;font-size:10.5px;line-height:1.3;min-height:40px}
 #inf-menu{position:fixed;z-index:9998;background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);width:min(760px,calc(100vw - 16px));padding:0;display:none;font-family:Inter,Arial,sans-serif;overflow:hidden}
 #inf-menu.on{display:grid;grid-template-columns:300px 1fr}
 #inf-menu .inf-l{padding:12px 10px;border-right:1px solid #F0E8E1;background:#FCFAF8}
