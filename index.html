@@ -520,26 +520,26 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   @media (max-width:860px){.hero-wrap{border-radius:6px}}
 
   /* portada + calendario de despachos lado a lado */
-  .ini-top{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch;margin-bottom:4px}
+  .ini-top{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start;margin-bottom:4px}
   .ini-top .hero-wrap{height:100%;min-height:320px}
   .ini-cal{display:flex;flex-direction:column;min-width:0}
   .ini-cal>.card{flex:1;margin:0}
   .ini-cal .cal-wrap{grid-template-columns:1fr}
   .ini-cal .cdc-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px}
   .ini-cal .cdc-box>.cdc-t,.ini-cal .cdc-box>.cdc-s{grid-column:1/-1}
-  .ini-left{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .ini-left{display:flex;flex-direction:column;gap:8px;min-width:0}
   .ini-top .hero-wrap{height:auto !important;min-height:0 !important;background:transparent;flex:0 0 auto;display:block}
   .ini-top .hero-bg{display:none}
-  .ini-top .hero-video{height:auto;max-height:100%;filter:none;border-radius:10px}
-  .cmes{background:linear-gradient(135deg,#8C1717,#B33A3A);border-radius:10px;padding:12px 14px;color:#fff;flex:1;display:flex;flex-direction:column;justify-content:center}
-  .cmes-t{font-size:12.5px;font-weight:800;letter-spacing:.3px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .ini-top .hero-video{height:auto;filter:none;border-radius:10px}
+  .cmes{background:linear-gradient(135deg,#8C1717,#B33A3A);border-radius:9px;padding:5px 8px 5px 12px;color:#fff;flex:0 0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .cmes-t{font-size:11.5px;white-space:nowrap;font-weight:800;letter-spacing:.3px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
   .cmes-t span{font-size:10.5px;font-weight:600;opacity:.85}
-  .cmes-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px}
-  .cmes-p{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.14);border-radius:9px;padding:9px 10px}
-  .cmes-p .d{width:34px;height:34px;border-radius:8px;background:#fff;color:#8C1717;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;line-height:1;flex-shrink:0}
-  .cmes-p .d small{font-size:7px;letter-spacing:.4px}
-  .cmes-p .n{font-size:13px;font-weight:700;line-height:1.15}
-  .cmes-p .f{font-size:9.5px;opacity:.85;margin-top:2px}
+  .cmes-l{display:flex;gap:5px;flex:1;flex-wrap:wrap;justify-content:flex-end}
+  .cmes-p{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:7px;padding:3px 8px 3px 3px}
+  .cmes-p .d{width:26px;height:26px;border-radius:6px;background:#fff;color:#8C1717;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:12px;line-height:1;flex-shrink:0}
+  .cmes-p .d small{font-size:5.5px;letter-spacing:.4px}
+  .cmes-p .n{font-size:11px;font-weight:700;line-height:1.15}
+  .cmes-p .f{font-size:8.5px;opacity:.85;margin-top:0}
   .cmes-p.pas{opacity:.55}
   .cmes-p.hoy{background:#FFD54F;color:#5C2B00}.cmes-p.hoy .d{background:#8C1717;color:#fff}
   .cmes-p.prox{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}
@@ -803,7 +803,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 </div>
 
 </div></div>
-<div class="page" id="page-metas"><div class="pi"><div class="mt-head"><div style="flex:1;min-width:240px"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div id="mt-dias" class="mt-dias"></div></div><div id="mt-cal" class="mt-cal"></div></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="exec-ins" style="display:none"></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
+<div class="page" id="page-metas"><div class="pi"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div class="mt-head"><div id="mt-dias" class="mt-dias"></div><div id="mt-cal" class="mt-cal"></div></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="exec-ins" style="display:none"></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
 <div class="page" id="page-vendedores"><div class="pi"><div class="sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">Desempeno individual &#8212; Clic en fila para ver detalle <span id="vend-total-clientes-badge" style="font-size:11px;font-weight:700;background:#EFF4FF;color:#1F4E79;padding:4px 10px;border-radius:12px;"></span></div><div class="vend-grid"><div style="max-height:420px;overflow-y:auto;border-radius:8px;"><table id="tv"></table></div><div><div style="font-size:10px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Participacion Facturacion</div><div class="card" style="padding:14px;"><canvas id="c2" height="340"></canvas></div></div></div>
 
 <div id="vcs"></div></div></div>
@@ -1653,7 +1653,7 @@ function renderCumpleMes(){
   var MS=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   var L=CUMPLES.filter(function(c){return c.m===hm;}).sort(function(a,b){return a.d-b.d;});
   var nx=L.filter(function(c){return c.d>hd;})[0];
-  var h='<div class="cmes-t">&#127874; Cumpleaños de '+MS[hm].toLowerCase()+'<span>'+(L.length?L.length+(L.length===1?' persona':' personas')+' del equipo':'')+'</span></div>';
+  var h='<div class="cmes-t">&#127874; Cumpleaños de '+MS[hm].toLowerCase()+'</div>';
   if(!L.length){
     var p=CUMPLES.slice().sort(function(a,b){var x=(a.m-hm+12)%12*31+a.d, y=(b.m-hm+12)%12*31+b.d; return x-y;})[0];
     h+='<div style="font-size:11px;opacity:.9;margin-top:6px">Este mes no hay cumpleaños'+(p?' · el próximo es '+p.n+', el '+p.d+' de '+MS[p.m].toLowerCase():'')+'.</div>';
@@ -1723,9 +1723,10 @@ function metasCal(k){
   h+='</div><div class="mc-lg"><span class="ok"></span>cerrado <span class="cu"></span>en curso <span class="fe"></span>feriado</div>';
   box.innerHTML=h;
   var pct=Math.round(k.dias_trabajados/k.dias_totales*100);
-  if(dd) dd.innerHTML='<div class="mt-d1"><b>'+k.dias_trabajados+'</b> de <b>'+k.dias_totales+'</b> días hábiles cerrados <span>· venta al '+(k.fecha||'').slice(0,5)+'</span></div>'
-    +'<div class="mt-bar"><i style="width:'+pct+'%"></i></div>'
-    +'<div class="mt-d2">'+k.dias_restantes+' días restantes'+(Object.keys(fer).length?' · feriados: '+Object.keys(fer).map(function(x){return x+'/'+m;}).join(', '):'')+'</div>';
+  var nh=hab.length; var seg='<div class="mt-seg" style="grid-template-columns:repeat('+nh+',1fr)">'+hab.map(function(d){return '<i class="'+(d<=d0?'ok':(d===cur?'cu':''))+'" title="'+d+'/'+m+'"></i>';}).join('')+'</div>';
+  if(dd) dd.innerHTML='<div class="mt-d1"><div class="big">'+k.dias_trabajados+'<small> / '+k.dias_totales+'</small></div><div class="tx">días hábiles cerrados<span>venta cargada al '+(k.fecha||'').slice(0,5)+(cur?' · hoy corre el día '+cur:'')+'</span></div></div>'
+    +seg
+    +'<div class="mt-st"><div><span>Avance del mes</span><b>'+pct+'%</b></div><div><span>Días restantes</span><b>'+k.dias_restantes+'</b></div><div><span>Feriados</span><b>'+(Object.keys(fer).length?Object.keys(fer).map(function(x){return x+'/'+m;}).join(' · '):'—')+'</b></div></div>';
 }
 var FERIADOS_MES=[{d:8,m:12,t:'Ma8'},{d:25,m:12,t:'V25'}];
 function actualizarFeriadoLbl(){
@@ -3912,6 +3913,44 @@ function semCatCli(keys){
   out.cnt=keys.map(function(k){return Object.keys(out.sets[k]||{}).length;});
   return out;
 }
+
+// detalle de un cliente frecuente sin compra: productos que llevaba en las 6 semanas base y lo que se deja de vender
+function semCatLostX(tr,ci){
+  var nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('scl-x')){ nx.remove(); tr.classList.remove('on'); return; }
+  tr.classList.add('on');
+  var C=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null, desc=(DEM_HIST&&DEM_HIST.desc)||{}, ncol=tr.children.length;
+  var fmt=function(v,d){return (+v).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+  var out=function(h){ var x=document.createElement('tr'); x.className='scl-x'; x.innerHTML='<td colspan="'+ncol+'">'+h+'</td>'; tr.parentNode.insertBefore(x,tr.nextSibling); };
+  var rut=DEM_CLI.cl[+ci], ic=C?C.cl.indexOf(rut):-1;
+  if(ic<0){ out('<div class="scl-box" style="color:#888">Sin detalle de productos para este cliente.</div>'); return; }
+  var K=semCatRows.map(function(r){return r.w.key;}), base={}, nb=0, dias=0;
+  semCatRows.slice(-8,-2).forEach(function(r){ base[r.w.key]=1; nb++; dias+=r.dias||0; });
+  var vn=semCatVend(), iv=vn?C.v.indexOf(vn):-1;
+  var wk=function(f){ var d=new Date(f+'T00:00:00Z'), dn=(d.getUTCDay()+6)%7; return new Date(d.getTime()-dn*864e5).toISOString().slice(0,10); };
+  var okS=function(is){ var sk=C.s[is], ds=desc[sk]||['',''], c=ds[1]||'OTROS', pn=c==='VACUNO IMPORTADO'&&isPNBr(sk,ds[0]);
+    return (semCatF.cat==='Todas'||c===semCatF.cat)&&!(semCatF.pn==='sin'&&pn)&&!(semCatF.pn==='solo'&&!pn); };
+  var P={}, last=null;
+  C.rec.forEach(function(r){ var w=wk(r.f); if(!base[w]) return;
+    Object.keys(r.x).forEach(function(v){ if(vn&&+v!==iv) return; r.x[v].forEach(function(e){ if(e[0]!==ic||!okS(e[1])) return;
+      var p=P[e[1]]||(P[e[1]]={s:e[1],kg:0,nt:0,mg:0,w:{},u:''}); p.kg+=e[2]; p.nt+=e[3]; p.mg+=e[4]; if(e[2]>0){ p.w[w]=1; if(r.f>p.u) p.u=r.f; } }); }); });
+  var L=Object.keys(P).map(function(k){return P[k];}).filter(function(p){return p.kg>0.5;}).sort(function(a,b){return b.nt-a.nt;});
+  if(!L.length){ out('<div class="scl-box" style="color:#888">No hay detalle por producto en esas semanas (cortes sin apertura por cliente).</div>'); return; }
+  var T=L.reduce(function(a,p){a.kg+=p.kg;a.nt+=p.nt;a.mg+=p.mg;return a;},{kg:0,nt:0,mg:0});
+  var ps=function(x){return x/nb;}, mgp=function(p){return p.nt>0?fmt(p.mg/p.nt*100,1)+'%':'—';};
+  var mgc=function(p){var m=p.nt>0?p.mg/p.nt*100:0; return m<10?'#C62828':(m<15?'#B7791F':'#2E7D32');};
+  var dfm=function(f){return f.slice(8,10)+'-'+f.slice(5,7);};
+  var h='<div class="scl-box">'
+    +'<div class="scl-k"><div><span>Se deja de vender por semana</span><b>'+fmt(ps(T.kg),0)+' kg</b></div><div><span>Facturación por semana</span><b>$'+fmt(ps(T.nt)*1000,0)+'</b></div>'
+    +'<div><span>Margen %</span><b style="color:'+mgc(T)+'">'+mgp(T)+'</b></div><div><span>Al mes (≈4,3 semanas)</span><b>$'+fmt(ps(T.nt)*1000*4.3,0)+'</b><i>'+fmt(ps(T.kg)*4.3,0)+' kg · mg $'+fmt(ps(T.mg)*1000*4.3,0)+'</i></div></div>'
+    +'<table class="scl-t"><tr><th style="text-align:left">Producto que dejó de comprar</th><th>Semanas (de '+nb+')</th><th>Última compra</th><th>Kg '+nb+' sem.</th><th>Facturación '+nb+' sem.</th><th>Kg / sem.</th><th>$ / sem.</th><th>$/kg</th><th>Mg %</th></tr>'
+    +L.map(function(p){ var sk=C.s[p.s];
+      return '<tr><td style="text-align:left"><span style="color:#999;font-family:monospace;font-size:10px">'+sk+'</span> <b>'+((desc[sk]||[sk])[0]||sk)+'</b></td><td>'+Object.keys(p.w).length+'</td><td>'+(p.u?dfm(p.u):'—')+'</td>'
+        +'<td>'+fmt(p.kg,0)+'</td><td>$'+fmt(p.nt*1000,0)+'</td><td><b>'+fmt(ps(p.kg),0)+'</b></td><td><b>$'+fmt(ps(p.nt)*1000,0)+'</b></td><td>$'+fmt(p.nt*1000/p.kg,0)+'</td><td style="color:'+mgc(p)+';font-weight:700">'+mgp(p)+'</td></tr>'; }).join('')
+    +'<tr class="tot"><td style="text-align:left">Total ('+L.length+' producto'+(L.length>1?'s':'')+')</td><td></td><td></td><td>'+fmt(T.kg,0)+'</td><td>$'+fmt(T.nt*1000,0)+'</td><td>'+fmt(ps(T.kg),0)+'</td><td>$'+fmt(ps(T.nt)*1000,0)+'</td><td>$'+fmt(T.nt*1000/T.kg,0)+'</td><td style="color:'+mgc(T)+'">'+mgp(T)+'</td></tr></table>'
+    +'<div class="scl-n">Lo que compró en las '+nb+' semanas anteriores (S'+semCatRows[semCatRows.length-8].w.s+'–S'+semCatRows[semCatRows.length-3].w.s+')'+(vn?' con '+vn:'')+'. "Por semana" = promedio de esas '+nb+' semanas: es lo que se deja de vender mientras no vuelva a comprar. Facturación neta y margen según el $/kg del mes de cada vendedor y SKU.</div></div>';
+  out(h);
+}
 function semCatLostTog(){ semCatLostAll=!semCatLostAll; renderSemCat(); }
 function renderSemCat(){
   var card=document.getElementById('semcat-card'); if(!card) return;
@@ -4037,10 +4076,10 @@ function renderSemCat(){
       var show=semCatLostAll?L:L.slice(0,12);
       lostH='<div style="background:#FFF4F4;border:1px solid #F3C6C6;border-radius:8px;padding:8px 12px;font-size:11.5px">'
         +'<div style="font-weight:800;color:#9C0006;margin-bottom:4px">⚠️ '+L.length+' cliente'+(L.length>1?'s':'')+' frecuente'+(L.length>1?'s':'')+ncL+' sin compra en S'+rows[rows.length-2].w.s+'–S'+rows[rows.length-1].w.s
-        +' <span style="font-weight:400;color:#888">(compraron en 3 o más de las 6 semanas anteriores)</span></div>'
+        +' <span style="font-weight:400;color:#888">(compraron en 3 o más de las 6 semanas anteriores · toca un cliente para ver qué productos dejó de comprar)</span></div>'
         +'<table style="font-size:11px;width:100%;margin:0"><tr><th style="text-align:left">Cliente</th>'+(semCatVend()?'':'<th style="text-align:left">Vendedor</th>')+'<th>Semanas con compra (de 6)</th><th>Última compra</th></tr>'
         +show.map(function(c){var v=CL.vend[c]||'', col=(D.colores||{})[v]||'#888';
-          return '<tr><td><b>'+((DEM_CLI.n[+c])||DEM_CLI.cl[+c])+'</b> <span style="color:#999;font-family:monospace;font-size:10px">'+DEM_CLI.cl[+c]+'</span></td>'+(semCatVend()?'':'<td style="color:'+col+';font-weight:600">'+v+'</td>')
+          return '<tr class="scl-r" onclick="semCatLostX(this,'+c+')" title="Ver productos que dejó de comprar"><td><span class="scl-a">▸</span> <b>'+((DEM_CLI.n[+c])||DEM_CLI.cl[+c])+'</b> <span style="color:#999;font-family:monospace;font-size:10px">'+DEM_CLI.cl[+c]+'</span></td>'+(semCatVend()?'':'<td style="color:'+col+';font-weight:600">'+v+'</td>')
             +'<td style="text-align:center">'+cnt[c]+'</td><td style="text-align:center">S'+ult[c].w.s+'</td></tr>';}).join('')+'</table>'
         +(L.length>12?'<div style="text-align:right;margin-top:4px"><button class="fbtn" onclick="semCatLostTog()">'+(semCatLostAll?'Ver menos':'Ver los '+L.length)+'</button></div>':'')+'</div>';
     }
@@ -9726,20 +9765,35 @@ function cmSave(){
 }
 </script>
 <style>
-.mt-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
-.mt-dias{background:#fff;border:1px solid #E3DDD6;border-radius:10px;padding:8px 12px;max-width:520px}
-.mt-d1{font-size:13px;color:#241F1F}.mt-d1 b{font-size:17px;color:#9C1C1C}.mt-d1 span{font-size:11px;color:#8A8079}
-.mt-bar{height:7px;background:#EEE8E2;border-radius:5px;overflow:hidden;margin:5px 0 4px}.mt-bar i{display:block;height:100%;background:linear-gradient(90deg,#9C1C1C,#C9A227)}
-.mt-d2{font-size:10.5px;color:#666}
-.mt-cal{background:#fff;border:1px solid #E3DDD6;border-radius:12px;padding:8px 10px;width:212px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.mc-h{font-size:11.5px;font-weight:800;text-align:center;color:#241F1F;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.scl-r{cursor:pointer}.scl-r:hover td{background:#FFE9E9}.scl-r.on td{background:#FFE1E1}
+.scl-a{display:inline-block;color:#9C0006;font-size:10px;transition:transform .15s}.scl-r.on .scl-a{transform:rotate(90deg)}
+.scl-x>td{padding:0 0 8px !important;background:#FFF4F4}
+.scl-box{background:#fff;border:1px solid #F3C6C6;border-left:4px solid #9C0006;border-radius:8px;padding:9px 11px;margin:2px 0 2px 12px}
+.scl-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.scl-k>div{background:#FFF7F5;border-radius:7px;padding:6px 9px}.scl-k span{display:block;font-size:9px;font-weight:700;color:#8A8079;letter-spacing:.3px;text-transform:uppercase}
+.scl-k b{font-size:16px;color:#9C0006}.scl-k i{display:block;font-style:normal;font-size:9.5px;color:#777}
+.scl-t{width:100%;font-size:10.5px;margin:0;border-collapse:collapse}.scl-t th{background:#5C2A1A !important;color:#fff;font-size:9.5px;padding:4px 6px;text-align:right}
+.scl-t td{padding:4px 6px;text-align:right;border-bottom:1px solid #F3E7E3}.scl-t tr.tot td{font-weight:800;background:#FAF3F0;border-top:2px solid #5C2A1A}
+.scl-n{font-size:9.5px;color:#888;margin-top:5px}
+.mt-head{display:flex;align-items:stretch;background:#fff;border:1px solid #E3DDD6;border-radius:12px;margin:4px 0 14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.mt-dias{flex:1;min-width:0;padding:16px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.mt-d1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mt-d1 .big{font-size:40px;font-weight:800;color:#9C1C1C;line-height:1}.mt-d1 .big small{font-size:22px;color:#8A8079;font-weight:700}
+.mt-d1 .tx{font-size:14px;font-weight:700;color:#241F1F}.mt-d1 .tx span{display:block;font-size:11px;font-weight:500;color:#8A8079;margin-top:2px}
+.mt-seg{display:grid;gap:3px}.mt-seg i{height:9px;border-radius:3px;background:#EEE8E2}.mt-seg i.ok{background:#2E7D32}.mt-seg i.cu{background:#fff;box-shadow:inset 0 0 0 2px #9C1C1C}
+.mt-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mt-st>div{background:#FAF8F5;border-radius:8px;padding:7px 10px;text-align:center}
+.mt-st span{display:block;font-size:9px;font-weight:700;color:#8A8079;letter-spacing:.4px;text-transform:uppercase}.mt-st b{font-size:15px;color:#241F1F}
+.mt-cal{flex:0 0 250px;border-left:1px solid #EEE8E2;background:#FCFBF9;padding:12px 14px}
+.mc-h{font-size:11.5px;font-weight:800;text-align:center;color:#241F1F;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
 .mc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-.mc-g b{font-size:8.5px;color:#8A8079;text-align:center}
-.mc-g span{font-size:10px;text-align:center;border-radius:5px;padding:3px 0;line-height:1.2}
+.mc-g b{font-size:9px;color:#8A8079;text-align:center}
+.mc-g span{font-size:10.5px;text-align:center;border-radius:5px;padding:3px 0;line-height:1.25}
 .mc-g .ok{background:#2E7D32;color:#fff;font-weight:700}.mc-g .cu{background:#fff;color:#9C1C1C;font-weight:800;box-shadow:inset 0 0 0 2px #9C1C1C}
-.mc-g .pe{background:#F3F0EC;color:#241F1F}.mc-g .we{color:#C9C2BA}.mc-g .fe{background:#FDECEC;color:#C62828;text-decoration:line-through}
-.mc-lg{display:flex;gap:6px;align-items:center;justify-content:center;font-size:9px;color:#777;margin-top:5px}
+.mc-g .pe{background:#F1ECE6;color:#241F1F}.mc-g .we{color:#C9C2BA}.mc-g .fe{background:#FDECEC;color:#C62828;text-decoration:line-through}
+.mc-lg{display:flex;gap:6px;align-items:center;justify-content:center;font-size:9px;color:#777;margin-top:7px}
 .mc-lg span{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:4px}.mc-lg .ok{background:#2E7D32}.mc-lg .cu{box-shadow:inset 0 0 0 2px #9C1C1C}.mc-lg .fe{background:#FDECEC}
+@media (max-width:700px){.mt-head{flex-direction:column}.mt-cal{flex:none;border-left:0;border-top:1px solid #EEE8E2}.mt-d1 .big{font-size:32px}}
 .mk-c{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 12px 10px!important}
 .mk-t{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.4px;color:#5C5450;text-transform:uppercase;min-height:28px;white-space:nowrap}
 .mk-t span{font-size:14px}
