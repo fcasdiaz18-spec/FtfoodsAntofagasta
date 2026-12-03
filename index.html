@@ -5788,7 +5788,7 @@ function renderSegGest(){
   var tCj=rows.reduce(function(s,r){return s+r.cj;},0), tA=rows.reduce(function(s,r){return s+r.cjA;},0);
   var h='<div class="sg-box"'+(vOnly?' style="border:2px solid #9C1C1C;margin-bottom:12px"':'')+'><div class="sg-hd"><div class="sg-tt">&#127919; '+(vOnly?'Tu gestión de stock crítico asignado':'Seguimiento de gestión de stock crítico')+'</div>'
     +'<div class="sg-st">Asignaciones de productos críticos &middot; <b>'+ftN(tCj)+' cajas gestionadas</b> reportadas'+(tA?' &middot; '+ftN(tA)+' cajas críticas asignadas':'')+(vOnly?' &middot; ofrécelos a tus clientes y registra lo gestionado en tus acciones pendientes':' &middot; clic en un vendedor para ver el detalle')+'</div></div>';
-  if(!rows.length){ el.innerHTML=h+'<div style="padding:14px;text-align:center;color:#888;font-size:11px">Aún no hay productos asignados. Asígnalos desde Ops &rarr; Resumen de gestión urgente.</div></div>'; return; }
+  if(!rows.length){ el.innerHTML=h+'<div style="padding:14px;text-align:center;color:#888;font-size:11px">Aún no hay productos asignados. Asígnalos en el panel de arriba.</div></div>'; return; }
   h+='<div class="sg-wrap"><table class="sg-t"><tr><th>Vendedor</th><th>Productos activos</th><th>Vistos</th><th>Con respuesta</th><th>Cajas gestionadas</th><th>Cajas asignadas</th><th>Avance</th><th>Venta SAP mes (kg)</th><th>Última actividad</th></tr>';
   rows.forEach(function(r){
     var pct=r.cjA?Math.min(100,Math.round(r.cj/r.cjA*100)):(r.cj?100:0), op=vOnly?true:!!segOpen[r.v];
