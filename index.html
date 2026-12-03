@@ -3198,7 +3198,7 @@ function cliProyCell(c,A){
   var P=cliProyData(c), pr=P.pr, ant=P.ant, mAnt=P.mAnt;
   var t;
   if(!ant){ t='<span style="font-weight:700;color:#1F4E79">Nuevo vs '+mAnt.toLowerCase()+'</span>'; }
-  else { var d=(pr/ant-1)*100, c=d>=5?['#E2EFDA','#375623','▲','Vas bien']:d>=-5?['#FFEB9C','#7D6608','→','En línea']:['#FFC7CE','#9C0006','▼','Bajo'];
+  else { var d=(pr/ant-1)*100, c=d>=5?['#E2EFDA','#375623','▲','Vas bien']:d>=-5?['#FFEB9C','#7D6608',' a ','En línea']:['#FFC7CE','#9C0006','▼','Bajo'];
     t=vsTxt(d,c[3],mAnt+': '+cliFmtM(ant))
       +'<div style="font-size:9.5px;color:#888;margin-top:2px">'+mAnt+' '+cliFmtM(ant)+'</div>'; }
   return '<td style="text-align:right;white-space:nowrap"><b>'+cliFmtM(pr)+'</b></td><td style="white-space:nowrap">'+t+'</td>';
@@ -3295,7 +3295,7 @@ function buildCliTable(){
     var _sum=function(lbl,g,col,k){
       var mg=g.f?g.mg/g.f:null, mb=mg==null?'ba':(mg>=18?'bg':mg>=12?'ba':'br');
       var vs='';
-      if(g.ant){var d=(g.antn/g.ant-1)*100,cc=d>=5?['#E2EFDA','#375623','▲']:d>=-5?['#FFEB9C','#7D6608','→']:['#FFC7CE','#9C0006','▼'];
+      if(g.ant){var d=(g.antn/g.ant-1)*100,cc=d>=5?['#E2EFDA','#375623','▲']:d>=-5?['#FFEB9C','#7D6608',' a ']:['#FFC7CE','#9C0006','▼'];
         vs=k?vsTxt(d,'','Proyección vs mes anterior (clientes con compra el mes anterior)'):'<span style="color:#fff;font-weight:800">'+(d>=0?'▲ +':'▼ ')+Math.round(d)+'%</span>';}
       return '<tr '+(k?'class="cvg-h" data-g="'+k+'" onclick="togCVG(this)" style="cursor:pointer;background:#FAF8F5"':'style="background:#241F1F"')+'>'
         +(_fe?'<td></td>':'')
@@ -6292,9 +6292,9 @@ function impData(){
     lots.forEach(function(o){ c.lotes.push(o); });
     // registro por SKU (informe vendedor)
     var d=dm[x.mat]||{}, vd=d.vd||0, cob=vd>0?x.total_kg/vd:null, dr=L.r-x.est_max;
-    var pr=x.est_max>=L.r?1:(cob!=null&&cob>dr)?1:x.est_max>=L.y?2:3;
+    var pr=x.est_max>=L.r?1:b==='NA'?3:(cob!=null&&cob>dr)?1:x.est_max>=L.y?2:3; // nacional al vacio: normal salvo estadia en rojo
     SK.push({mat:x.mat,desc:x.desc,corte:c.corte,b:b,kg:x.total_kg,cj:x.total_cajas,est:x.est_max,L:L,vd:vd,cob:cob,dr:dr,pr:pr,lots:lots,
-      motivo:x.est_max>=L.r?'Sobre '+L.r+' días de estadía':(pr===1?'Al ritmo actual no sale antes de '+L.r+' días':x.est_max>=L.y?'Estadía sobre '+L.y+' días':'')});
+      motivo:x.est_max>=L.r?'Sobre '+L.r+' días de estadía':b==='NA'?'':(pr===1?'Al ritmo actual no sale antes de '+L.r+' días':x.est_max>=L.y?'Estadía sobre '+L.y+' días':'')});
   });
   Object.keys(dm).forEach(function(k){ var x=dm[k]; if(!impIncl(x.desc,x.cat)) return; var c=get(impCorte(x.desc)); c.vd+=(x.vd||0); c.vdr+=(x.vd_rec||0); c.vda+=(x.vd_ant||0); });
   var L=Object.keys(R).map(function(k){ var c=R[k]; c.cob=c.vd>0?c.kg/c.vd:null;
@@ -6340,7 +6340,8 @@ function impRender(){
     +['','rep','fec','nac'].map(function(k){return '<button class="fbtn'+(impF.solo===k?' on':'')+'" onclick="impF.solo=\''+k+'\';impRender()">'+({'':'Todos','rep':'Para recargar','fec':'Críticos fecha','nac':'Con nacional'})[k]+'</button>';}).join('')
     +'<button class="fbtn" onclick="impCSV()">⬇ CSV</button>'
     +'<button class="fbtn" style="background:#C00000;color:#fff;border-color:#C00000" onclick="impPDF(\'full\')">\u{1F4C4} PDF completo</button>'
-    +'<button class="fbtn" style="background:#1F4E79;color:#fff;border-color:#1F4E79" onclick="impPDF(\'vend\')">\u{1F4C4} PDF para vendedores</button></div>'
+    +'<button class="fbtn" style="background:#1F4E79;color:#fff;border-color:#1F4E79" onclick="impPDF(\'vend\')">\u{1F4C4} PDF para vendedores</button>'
+    +'<button class="fbtn" style="background:#2E75B6;color:#fff;border-color:#2E75B6" onclick="congPDF()">\u{2744}\u{FE0F} PDF congelado vendedores</button></div>'
     +'<div style="overflow-x:auto"><table id="imp-t" style="font-size:11px;width:100%;margin:0"><thead><tr><th rowspan="2"></th>'+th('corte','Corte','text-align:left;')
     +'<th colspan="3" style="text-align:center;border-left:2px solid #ddd;background:#2E5E3A">CAMPO LARGO</th><th colspan="3" style="text-align:center;border-left:2px solid #ddd;background:#1F4E79">NEULAND</th>'
     +'<th colspan="3" style="text-align:center;border-left:2px solid #ddd;background:#7F4F24">NACIONAL</th><th colspan="2" style="text-align:center;border-left:2px solid #ddd;background:#595959">OTRAS</th>'
@@ -6425,11 +6426,39 @@ function impPDFFull(){
   }
   impPDFFoot(doc); doc.save('Cortes_vacio_'+((D.stock_historial||{}).fechas||['']).slice(-1)[0]+'.pdf');
 }
-function impPDFVend(){
-  var X=impData(), S=X.SK, doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
-  impPDFHead(doc,'Prioridades de venta — vacuno al vacío',impFechas().split(' · ')[0]+' · importado y nacional');
-  var U=S.filter(function(x){return x.pr===1;}), A=S.filter(function(x){return x.pr===2;});
-  doc.setFontSize(8.5); var lines=U.length?doc.splitTextToSize('Códigos: '+U.map(function(x){return x.mat+' '+impCorte(x.desc).toLowerCase().replace(/^./,function(c){return c.toUpperCase();})+' '+IMP_MARCAS[x.b];}).join(' · '),184):[];
+// apertura de cajas por estadia (agrupa lotes con la misma estadia)
+function impApertura(lots){ var g={}; (lots||[]).forEach(function(l){ var k=l.est; var o=g[k]||(g[k]={est:l.est,cajas:0,kg:0,fecha:l.fecha,lotes:[]}); o.cajas+=l.cajas; o.kg+=l.kg; if(o.lotes.indexOf(l.lote)<0) o.lotes.push(l.lote); });
+  var r=Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){return b.est-a.est;});
+  if(r.length<=6) return r;
+  // muchas estadias: se agrupan en tramos de 30 dias para que quepa
+  var t={}; r.forEach(function(o){ var k=Math.floor(o.est/30); var q=t[k]||(t[k]={est:o.est,mn:o.est,cajas:0,kg:0,fecha:o.fecha,f2:o.fecha,lotes:[]}); q.cajas+=o.cajas; q.kg+=o.kg; q.est=Math.max(q.est,o.est); q.mn=Math.min(q.mn,o.est); if(o.est===q.est) q.fecha=o.fecha; if(o.est===q.mn) q.f2=o.fecha; });
+  return Object.keys(t).map(function(k){ var q=t[k]; if(q.mn!==q.est){ q.rng=q.mn+'–'+q.est; } return q; }).sort(function(a,b){return b.est-a.est;}); }
+function impPDFVend(){ var X=impData(); vendStkPDF({S:X.SK,tit:'Prioridades de venta — vacuno al vacío',sub:'importado y nacional',marca:function(x){return IMP_MARCAS[x.b];},colM:'Marca',
+  nom:function(x){return impCorte(x.desc).toLowerCase().replace(/^./,function(c){return c.toUpperCase();})+' '+IMP_MARCAS[x.b];},
+  leg:'Estadía importado al vacío: amarillo desde 45 días, rojo desde 75 días. Nacional al vacío se informa como normal. Consultas de precio y stock con Felipe Castillo.',file:'Prioridades_venta_vacio_'}); }
+// ---- congelado: mismo informe para vendedores ----
+function congData(){
+  var tipo={}; ((D.supply||{}).prod||[]).forEach(function(p){ tipo[p.mat]=p.tipo; });
+  var dm={}; ((D.demanda||{}).prod||[]).forEach(function(x){ dm[x.mat]=x; });
+  var L={y:120,r:250,t:'congelado'}, SK=[];
+  (D.stock_full||[]).forEach(function(x){ if(tipo[x.mat]!=='CONGELADO'||!(x.total_kg>0)) return;
+    var lg={}; (x.cajas_det||[]).forEach(function(l){ var o=lg[l.lote]||(lg[l.lote]={lote:l.lote,fecha:l.fecha,cajas:0,kg:0,est:0}); o.cajas+=l.cajas; o.kg+=l.kg; o.est=Math.max(o.est,l.est); });
+    var lots=Object.keys(lg).map(function(k){return lg[k];}).sort(function(a,b){return b.est-a.est;});
+    var d=dm[x.mat]||{}, vd=d.vd||0, cob=vd>0?x.total_kg/vd:null, dr=L.r-x.est_max;
+    var pr=x.est_max>=L.r?1:(cob!=null&&cob>dr&&x.est_max>=L.y)?1:x.est_max>=L.y?2:3;
+    SK.push({mat:x.mat,desc:x.desc,cat:x.cat,kg:x.total_kg,cj:x.total_cajas,est:x.est_max,L:L,vd:vd,cob:cob,dr:dr,pr:pr,lots:lots}); });
+  SK.sort(function(a,b){ return (a.pr-b.pr)||(b.est-a.est)||(b.kg-a.kg); });
+  return SK;
+}
+function congCat(c){ c=(c||'').toUpperCase(); return c.indexOf('A PUNTO')>-1?'A Punto':c.indexOf('VACUNO')>-1?'Vacuno':c==='CERDO'?'Cerdo':c==='AVE'?'Ave':c==='ELABORADOS'?'Elaborados':c==='SUBPRODUCTOS'?'Subprod.':c.charAt(0)+c.slice(1).toLowerCase(); }
+function congPDF(){ impLoadPDF(function(){ try{ vendStkPDF({S:congData(),tit:'Prioridades de venta — congelado',sub:'todas las categorías',marca:function(x){return congCat(x.cat);},colM:'Categoría',
+  nom:function(x){return x.desc.toLowerCase().replace(/\s+(con|vac)(\s.*)?$/,'').replace(/^./,function(c){return c.toUpperCase();});},
+  leg:'Estadía congelado: amarillo desde 120 días, rojo desde 250 días. URGENTE también si, al ritmo de venta actual, no alcanza a salir antes de 250 días. Consultas de precio y stock con Felipe Castillo.',file:'Prioridades_venta_congelado_'}); }catch(e){ console.error(e); alert('Error generando PDF: '+e.message); } }); }
+function vendStkPDF(o){
+  var S=o.S, doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  impPDFHead(doc,o.tit,impFechas().split(' · ')[0]+' · '+o.sub);
+  var U=S.filter(function(x){return x.pr===1;});
+  doc.setFontSize(8.5); var lines=U.length?doc.splitTextToSize('Códigos: '+U.map(function(x){return x.mat+' '+o.nom(x);}).join(' · '),184):[];
   var bh=U.length?10+lines.length*3.7:10;
   doc.setFillColor(255,240,240); doc.setDrawColor(192,0,0); doc.roundedRect(10,24,190,bh,2,2,'FD');
   doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(156,0,6);
@@ -6438,17 +6467,33 @@ function impPDFVend(){
   doc.setTextColor(0,0,0);
   var y0=24+bh+5;
   doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.text('Vender primero los lotes más antiguos (FEFO). URGENTE: estadía en rojo o, al ritmo actual, no se alcanza a vender a tiempo. ALTA: estadía en amarillo.',10,y0);
-  doc.autoTable({startY:y0+3,head:[['Prioridad','SKU','Producto','Marca','Kg','Cajas','Estadía','Vender primero (lote · f. prod · días)']],
-    body:S.map(function(x){ var l=x.lots[0]||{}; return [x.pr===1?'URGENTE':x.pr===2?'ALTA':'Normal',x.mat,x.desc,IMP_MARCAS[x.b],impN(x.kg),x.cj,x.est+' días',(l.lote||'')+' · '+(l.fecha||'')+' · '+(l.est!=null?l.est+'d':'')+(x.lots.length>1?'  (+'+(x.lots.length-1)+' lote'+(x.lots.length>2?'s':'')+')':'')]; }),
-    theme:'grid',styles:{fontSize:7.8,cellPadding:1.5,valign:'middle'},headStyles:{fillColor:[26,39,68],fontSize:7.8},
-    columnStyles:{0:{fontStyle:'bold',cellWidth:18,halign:'center'},1:{cellWidth:13,fontStyle:'bold'},3:{cellWidth:19},4:{halign:'right',cellWidth:15},5:{halign:'right',cellWidth:11},6:{halign:'center',cellWidth:15}},
-    didParseCell:function(d){ if(d.section!=='body') return; var x=S[d.row.index];
+  doc.text('En URGENTE y ALTA se abre la cantidad de cajas por estadía (de la más antigua a la más nueva).',10,y0+3.6);
+  var AP=S.map(function(x){ return x.pr<=2?impApertura(x.lots):null; });
+  var colEst=function(e,L){ return impHex(impEstCol(e,L)[1]); };
+  doc.autoTable({startY:y0+6.5,head:[['Prioridad','SKU','Producto',o.colM,'Kg','Cajas','Estadía','Vender primero (lote · f. prod · días)']],
+    body:S.map(function(x,i){ var l=x.lots[0]||{}, ap=AP[i];
+      var last=ap&&ap.length?ap.map(function(g){ return g.cajas+' cj · '+(g.rng||g.est)+' d · '+impN(g.kg)+' kg · f.prod '+(g.rng?(g.fecha||'').slice(0,5)+' a '+(g.f2||'').slice(0,5):(g.fecha||'')); }).join('\n')
+        :(l.lote||'')+' · '+(l.fecha||'')+' · '+(l.est!=null?l.est+'d':'')+(x.lots.length>1?'  (+'+(x.lots.length-1)+' lote'+(x.lots.length>2?'s':'')+')':'');
+      return [x.pr===1?'URGENTE':x.pr===2?'ALTA':'Normal',x.mat,x.desc,o.marca(x),impN(x.kg),x.cj,x.est+' días',last]; }),
+    theme:'grid',rowPageBreak:'avoid',styles:{fontSize:7.8,cellPadding:1.5,valign:'middle'},headStyles:{fillColor:[26,39,68],fontSize:7.8},
+    columnStyles:{0:{fontStyle:'bold',cellWidth:18,halign:'center'},1:{cellWidth:13,fontStyle:'bold'},3:{cellWidth:o.colM==='Marca'?19:22},4:{halign:'right',cellWidth:15},5:{halign:'right',cellWidth:11},6:{halign:'center',cellWidth:15},7:{cellWidth:62}},
+    didParseCell:function(d){ if(d.section!=='body') return; var x=S[d.row.index], ap=AP[d.row.index];
       if(d.column.index===0){ d.cell.styles.fillColor=x.pr===1?[192,0,0]:x.pr===2?[255,235,156]:[226,239,218]; d.cell.styles.textColor=x.pr===1?[255,255,255]:x.pr===2?[125,102,8]:[55,86,35]; }
       if(d.column.index===6){ var k=impEstCol(x.est,x.L); d.cell.styles.fillColor=impHex(k[0]); d.cell.styles.textColor=impHex(k[1]); }
-      if(x.pr===1&&d.column.index!==0&&d.column.index!==6) d.cell.styles.fillColor=[255,244,244]; }});
-  var y=doc.lastAutoTable.finalY+5; doc.setFontSize(7); doc.setTextColor(110);
-  doc.text('Estadía importado al vacío: amarillo desde 45 días, rojo desde 75 días. Nacional según su cámara (congelado: 120 / 250 días). Consultas de precio y stock con Felipe Castillo.',10,Math.min(y,285));
-  impPDFFoot(doc); doc.save('Prioridades_venta_vacio_'+((D.stock_historial||{}).fechas||['']).slice(-1)[0]+'.pdf');
+      if(x.pr===1&&d.column.index!==0&&d.column.index!==6) d.cell.styles.fillColor=[255,244,244];
+      if(d.column.index===7&&ap&&ap.length){ d.cell.styles.fontSize=7.4; d.cell.styles.valign='top'; } },
+    willDrawCell:function(d){ if(d.section==='body'&&d.column.index===7&&AP[d.row.index]&&AP[d.row.index].length) d.cell.text=[]; },
+    didDrawCell:function(d){ if(d.section!=='body'||d.column.index!==7) return; var x=S[d.row.index], ap=AP[d.row.index]; if(!ap||!ap.length) return;
+      // pinta cada linea de la apertura con el color de su estadia
+      var lh=d.cell.styles.fontSize*0.3528*1.15, y=d.cell.y+d.cell.padding('top')+lh*0.8, xx=d.cell.x+d.cell.padding('left');
+      doc.setFontSize(7.4);
+      ap.forEach(function(g){ var c=colEst(g.est,x.L); doc.setFillColor.apply(doc,impHex(impEstCol(g.est,x.L)[0])); doc.rect(xx-0.6,y-lh*0.8,1.4,lh,'F');
+        doc.setTextColor(c[0],c[1],c[2]); doc.setFont('helvetica','bold'); doc.text(g.cajas+' cj',xx+1.6,y);
+        var w=doc.getTextWidth(g.cajas+' cj'); doc.setFont('helvetica','normal'); doc.setTextColor(40,40,40); doc.text(' · '+(g.rng||g.est)+' d · '+impN(g.kg)+' kg · f.prod '+(g.rng?(g.fecha||'').slice(0,5)+' a '+(g.f2||'').slice(0,5):(g.fecha||'')),xx+1.6+w,y); y+=lh; });
+      doc.setTextColor(0,0,0); }});
+  var y=doc.lastAutoTable.finalY+5; if(y>282){ doc.addPage(); y=20; } doc.setFontSize(7); doc.setTextColor(110);
+  doc.text(doc.splitTextToSize(o.leg,190),10,y);
+  impPDFFoot(doc); doc.save(o.file+((D.stock_historial||{}).fechas||['']).slice(-1)[0]+'.pdf');
 }
 function motivMaybeShow(vnForce){
   if(motivShown&&!vnForce) return;
