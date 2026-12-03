@@ -5574,7 +5574,7 @@ function vpxRender(){
   var nil=R.filter(function(r){return val(r)==null;});
   var mx=Math.max.apply(null,L.map(val).concat([1]));
   var pos=function(r){ var p=prog(r); return p==null?0:Math.min(p,100); };
-  var sub=function(r){ if(gen) return r.ok+' de '+r.ev+' metas · '+raceN(r.sc,0)+'%'; var p=prog(r); return raceFmt(mm,val(r))+(p!=null&&vpxM!=='bono'?' · '+raceN(p,0)+'%':''); };
+  var sub=function(r){ if(gen) return r.ok+' de '+r.ev+' metas · '+raceN(r.sc,0)+'%'; var p=prog(r); return raceFmt(mm,val(r))+(p!=null&&vpxM!=='bono'?' · '+raceN(p<100?Math.floor(p):p,0)+'%':''); };
   var ini=function(n){return n.split(' ').map(function(w){return w[0];}).join('').slice(0,2);};
   var chips=[['gen','🏁 General']].concat(RACE_M.map(function(x){return [x.k,x.l];}));
   var h='<div class="rc-h"><div><div class="vpx-t">Carrera a la meta</div><div class="vpx-st">'+(gen?'Ranking general: % de metas cumplidas de '+(R[0]?R[0].ev:9)+' indicadores':({fact:'Avance vs lo esperado a la fecha según la venta diaria de los últimos 6 cierres',mg:'Avance vs lo esperado a la fecha según el margen diario de los últimos 6 cierres',kg:'Avance vs lo esperado a la fecha según los kilos diarios de los últimos 6 cierres',mgp:'Avance vs su meta específica de margen % (bono)',cli:'Informativo · vs su promedio mensual de los últimos 6 cierres',ret:'Cierre anterior · meta 85% o más',con:'Cierre anterior · meta bajo 35%',amp:'Cierre anterior · meta bajo 35%',nc:'Cierre anterior · meta 2% o menos',bono:'Cumplimiento promedio de sus metas específicas del bono (proyectado)'})[vpxM])+'</div></div></div>'
