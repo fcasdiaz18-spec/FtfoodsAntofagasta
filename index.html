@@ -838,7 +838,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="cm-sc"><table id="cm-t"></table></div>
 </div>
 
-<div class="sec">Por vendedor y cliente &#8212; Clic para expandir productos</div><div class="fbtns" id="fb-v"></div><input class="sb" id="sb-c" placeholder="Buscar cliente..."><table id="tc"></table></div></div>
+<div class="sec">Por vendedor y cliente &#8212; Clic para expandir productos</div><div class="fbtns" id="fb-v"></div><div class="fbtns" id="tn-fb" style="margin-bottom:6px"></div><input class="sb" id="sb-c" placeholder="Buscar cliente..."><table id="tc"></table></div></div>
 <div class="page" id="page-categorias"><div class="pi"><div class="sec">Mix por categoria</div><div class="fbtns" id="fb-cat-v"><button class="fbtn on" data-n="Todos" onclick="selCat('Todos',this)">Sucursal</button></div>
 <table id="tcat" style="margin-bottom:16px;"></table>
 <div id="c3" style="display:none;"></div>
@@ -3311,12 +3311,32 @@ function togCVG(el){
   document.querySelectorAll('#tc tr.'+k).forEach(function(r){r.style.display=op?'':'none';});
   if(!op) document.querySelectorAll('#tc tr.'+k+'x').forEach(function(r){r.style.display='none';});
 }
+// ===== Tipo de negocio por cliente (lo completan los vendedores) =====
+var TN_OPC=[['CA','Carnicería'],['MK','Minimarket o Almacén'],['CH','Comida China'],['MA','Mayorista'],['RE','Restaurant u Hotel'],['HA','Hamburguesería'],['PR','Procesadora de alimentos o Empanadería'],['DR','Distribuidora']];
+var TN_COL={CA:'#9C1C1C',MK:'#1F4E79',CH:'#C0392B',MA:'#6A3D9A',RE:'#2F6B3C',HA:'#B07A12',PR:'#8E5A2B',DR:'#37474F'};
+var TN_FS={}, TN_F='';
+function tnListen(){ if(tnListen.on||typeof fsDB==='undefined'||!fsDB) return; tnListen.on=1;
+  try{ fsDB.collection('panel').doc('tipo_neg').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; TN_FS=(x&&x.c)||{}; var p=document.getElementById('page-clientes'); if(p&&p.classList.contains('active')) buildCliTable(); }); }catch(e){} }
+function tnOf(cod){ return TN_FS[String(cod)]||''; }
+function tnSet(cod,v){ cod=String(cod); TN_FS[cod]=v; var o={}; o[cod]=v;
+  if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('tipo_neg').set({c:o,upd:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));});
+  buildCliTable(); }
+function tnCell(c){ var t=tnOf(c.cod_cli), col=TN_COL[t]||'#B5ACA4';
+  return '<td onclick="event.stopPropagation()" style="white-space:nowrap"><select class="tn-s" title="Tipo de negocio" onchange="tnSet(\''+c.cod_cli+'\',this.value)" style="border-color:'+col+';color:'+col+(t?';font-weight:800':'')+'"><option value="">— elegir</option>'
+    +TN_OPC.map(function(o){return '<option value="'+o[0]+'"'+(t===o[0]?' selected':'')+'>'+o[0]+' · '+o[1]+'</option>';}).join('')+'</select></td>'; }
+function tnFiltroHtml(src){ var n={}, sin=0; src.forEach(function(c){ var t=tnOf(c.cod_cli); if(t) n[t]=(n[t]||0)+1; else sin++; });
+  return '<button class="fbtn'+(TN_F===''?' on':'')+'" onclick="TN_F=\'\';buildCliTable()">Todos los tipos</button>'
+    +TN_OPC.map(function(o){ return '<button class="fbtn'+(TN_F===o[0]?' on':'')+'" title="'+o[1]+'" onclick="TN_F=\''+o[0]+'\';buildCliTable()" style="'+(TN_F===o[0]?'':'color:'+TN_COL[o[0]])+'"><b>'+o[0]+'</b> '+(n[o[0]]||0)+'</button>'; }).join('')
+    +'<button class="fbtn'+(TN_F==='-'?' on':'')+'" onclick="TN_F=\'-\';buildCliTable()" style="'+(TN_F==='-'?'':'color:#9C0006')+'">Sin tipo '+sin+'</button>'
+    +'<span style="font-size:10px;color:#8A8079;align-self:center;margin-left:4px">'+Math.round((src.length-sin)/(src.length||1)*100)+'% de la cartera con tipo de negocio</span>'; }
 function buildCliTable(){
   var q=document.getElementById('sb-c').value.toLowerCase();
   var _mv=miVendNoAdm(), _fbv=document.getElementById('fb-v'); if(_fbv) _fbv.style.display=_mv?'none':'';
   var src=_mv?D.clientes.filter(function(c){return c.vend===_mv;}):(filtVend?D.clientes.filter(function(c){return c.vend===filtVend;}):D.clientes);
-  var _fe=!!cliMiVend(), _A=cliCurAgg(), _M=(typeof CLI_MES!=='undefined')?CLI_MES:null, _ma=_M?_M.meses[_M.meses.length-1]:'', _nc=_fe?9:8;
-  var h='<tr>'+(_fe?'<th style="width:26px"></th>':'')+cliSortTh('vend','Vendedor')+'<th>Cod.</th>'+cliSortTh('cli','Cliente')+cliSortTh('fact','Fact.','text-align:right;','Facturación del mes')+cliSortTh('prods','Prods','','Cantidad de productos comprados')+cliSortTh('mg','Mg%','','Margen %')+cliSortTh('proy','Proy. '+cliMesActual().slice(0,3).toLowerCase(),'text-align:right;','Facturación del mes proyectada al ritmo actual')+cliSortTh('vs','Vs '+_ma.toLowerCase(),'','Variación de la proyección vs mes anterior')+'</tr>';
+  tnListen(); var _tnb=document.getElementById('tn-fb'); if(_tnb) _tnb.innerHTML=tnFiltroHtml(src);
+  if(TN_F) src=src.filter(function(c){ var t=tnOf(c.cod_cli); return TN_F==='-'?!t:t===TN_F; });
+  var _fe=!!cliMiVend(), _A=cliCurAgg(), _M=(typeof CLI_MES!=='undefined')?CLI_MES:null, _ma=_M?_M.meses[_M.meses.length-1]:'', _nc=_fe?10:9;
+  var h='<tr>'+(_fe?'<th style="width:26px"></th>':'')+cliSortTh('vend','Vendedor')+'<th>Cod.</th>'+cliSortTh('cli','Cliente')+cliSortTh('fact','Fact.','text-align:right;','Facturación del mes')+cliSortTh('prods','Prods','','Cantidad de productos comprados')+cliSortTh('mg','Mg%','','Margen %')+cliSortTh('proy','Proy. '+cliMesActual().slice(0,3).toLowerCase(),'text-align:right;','Facturación del mes proyectada al ritmo actual')+cliSortTh('vs','Vs '+_ma.toLowerCase(),'','Variación de la proyección vs mes anterior')+'<th title="Tipo de negocio: complétalo para segmentar la cartera">Tipo negocio</th></tr>';
   if(cliSort.k){
     var _sv=function(c){ var k=cliSort.k;
       if(k==='vend') return (c.vend||'').toLowerCase(); if(k==='cli') return (c.cli||'').toLowerCase();
@@ -3352,7 +3372,7 @@ function buildCliTable(){
       +'<td><strong>'+c.cli+'</strong></td>'
       +'<td style="text-align:right">$'+c.fact+'M</td>'
       +'<td style="text-align:center"><span class="badge" style="background:#E8F0FE;color:#1F4E79">'+nP+'</span></td>'
-      +'<td>'+mgSem(_mgv==null?null:+_mgv)+'</td>'+cliProyCell(c,_A)+'</tr>'
+      +'<td>'+mgSem(_mgv==null?null:+_mgv)+'</td>'+cliProyCell(c,_A)+tnCell(c)+'</tr>'
       +(_ph?'<tr id="cmes-'+cid+'" class="'+(_gk?_gk+'x':'')+'" style="display:none"><td colspan="'+_nc+'" style="padding:0">'+cliHistHtml(c.cod_cli,_A,c)+'</td></tr>':'')
       +prRow;
     if(_grp) _G[c.vend].h+=_rh; else h+=_rh;
@@ -3372,7 +3392,7 @@ function buildCliTable(){
         +'<td></td><td style="font-size:11px;color:'+(k?'#666':'#ddd')+'">'+g.n+' clientes'+(k?' · <span style="color:#9C1C1C">ver</span>':'')+'</td>'
         +'<td style="text-align:right;font-weight:700;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.f)+'</td><td></td>'
         +'<td>'+mgSem(mg,!k)+'</td>'
-        +'<td style="text-align:right;font-weight:600;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.pr/1e6)+'</td><td>'+vs+'</td></tr>';
+        +'<td style="text-align:right;font-weight:600;color:'+(k?'#241F1F':'#fff')+'">'+_fm(g.pr/1e6)+'</td><td>'+vs+'</td><td></td></tr>';
     };
     var _b='';
     _GO.forEach(function(v){var g=_G[v];_T.n+=g.n;_T.f+=g.f;_T.mg+=g.mg;_T.pr+=g.pr;_b+=_sum(v,g,D.colores[v]||'#888',g.k)+g.h;});
@@ -7909,6 +7929,15 @@ var BOL_SEED=['249686751','262086658','250044747','240032074','255209264','25027
 var BOL_FS={add:[],del:[]};
 function bolListen(){ if(bolListen.on||typeof fsDB==='undefined'||!fsDB) return; bolListen.on=1;
   try{ fsDB.collection('panel').doc('boleta').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; BOL_FS={add:(x&&(x.add||x.c))||[],del:(x&&x.del)||[]}; bolRefresh(); }); }catch(e){} }
+(function(){ if(typeof MutationObserver==='undefined') return; var SK={SCRIPT:1,STYLE:1,OPTION:1,TEXTAREA:1,INPUT:1,SELECT:1,TITLE:1};
+  var wrap=function(root){ if(!root) return; if(root.nodeType===3){ root=root.parentNode; if(!root) return; }
+    if(root.nodeType!==1||SK[root.nodeName]) return; if(root.textContent.indexOf(' (B)')<0) return;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false), L=[], t; while((t=w.nextNode())) if(t.nodeValue.indexOf(' (B)')>-1&&!SK[t.parentNode.nodeName]&&!(t.parentNode.closest&&t.parentNode.closest('svg'))) L.push(t);
+    L.forEach(function(t){ var p=t.nodeValue.split(' (B)'), f=document.createDocumentFragment();
+      p.forEach(function(x,i){ if(x) f.appendChild(document.createTextNode(x)); if(i<p.length-1){ f.appendChild(document.createTextNode(' ')); var sp=document.createElement('span'); sp.className='bolb'; sp.title='Compra con boleta'; sp.textContent='B'; f.appendChild(sp);} });
+      t.parentNode.replaceChild(f,t); }); };
+  var go=function(){ new MutationObserver(function(M){ M.forEach(function(m){ for(var i=0;i<m.addedNodes.length;i++) wrap(m.addedNodes[i]); if(m.type==='characterData') wrap(m.target); }); }).observe(document.body,{childList:true,subtree:true,characterData:true}); wrap(document.body); };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded',go); })();
 function bolLbl(cod,n){ n=String(n||'').replace(/ \(B\)$/,''); return bolEs(cod)?n+' (B)':n; }
 // pone/quita "(B)" en los nombres de clientes de todo el panel (Clientes, Histórico, matriz, flujo)
 function bolApply(){
@@ -10524,6 +10553,8 @@ function cmSave(){
 .tr-g{text-align:center;font-weight:800;font-size:13px;color:#9C1C1C;line-height:1.1}.tr-g span{font-size:9px;font-weight:600;color:#8A8079}
 .tr-e{display:inline-block;border-radius:4px;padding:0 5px;font-weight:700;font-size:10px}.tr-ok{padding:12px;color:#2E7D32;font-weight:700;font-size:12px}
 .fcb{margin-top:3px;line-height:1.9;font-size:10px}.fcl{color:#8A8079;font-weight:700;margin-right:4px}.fcc{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:10px;background:#fff;border:1px solid #D9D0C7;border-radius:4px;padding:0 4px;margin:0 3px 2px 0;cursor:copy;color:#241F1F}.fcc.cp{background:#E2EFDA;border-color:#375623}.fcm{font-size:10px;font-weight:700;color:#1F4E79}
+.bolb{display:inline-block;background:#E8590C;color:#fff;border-radius:4px;padding:0 5px;font-size:.78em;font-weight:900;line-height:1.35;vertical-align:1px;letter-spacing:.3px}
+.tn-s{font-size:10.5px;border:1.5px solid #D9D0C7;border-radius:6px;padding:2px 4px;background:#fff;max-width:150px;cursor:pointer}
 .tr-tips{font-size:11.5px;line-height:1.7;margin:4px 0 0;padding-left:20px}
 @media(max-width:640px){.tr-r{grid-template-columns:1fr 60px}.tr-p{grid-column:1/-1}}
 .molv{display:contents}
