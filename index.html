@@ -6051,6 +6051,8 @@ function repE(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retu
 // Metas del CONCURSO molidas (distintas a la meta de molida del bono de gestión, que está en D.bono.metas[v].mol)
 var MOL_META={mes:'Diciembre',zona:12204,
   v:{'Carolina Aracena':1000,'Aníbal Marín':2883,'Helen Carreño':2241,'Apolonides Agurto':3009,'Hernán Angulo':1571,'Viviangel Sánchez':1500}};
+function molMetaV(v){ // la meta del concurso es personal: cada vendedor ve solo la suya; el administrador ve todas
+  if(typeof isAdmin!=='undefined'&&isAdmin) return MOL_META.v[v]; var mv=(typeof miVendNoAdm==='function')?miVendNoAdm():null; return (mv&&mv===v)?MOL_META.v[v]:null; }
 var MOL_NOTA='Meta del concurso de molidas: es distinta a la meta de molida del bono de gestión.';
 function molZona(){
   var r=0; Object.keys(MOL_META.v).forEach(function(v){r+=focoMolData(v).kg;});
@@ -6059,7 +6061,7 @@ function molZona(){
 }
 function molFmt(v,d){return (+v).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
 function molMetaMsg(vn){
-  var mt=MOL_META.v[vn]; if(!mt) return null;
+  var mt=molMetaV(vn); if(!mt) return null;
   var kg=focoMolData(vn).kg, z=molZona(), p=kg/mt*100, dr=z.dr;
   var zt='La sucursal lleva '+molFmt(z.kg)+' de '+molFmt(z.meta)+' kg ('+molFmt(z.pct)+'%): faltan '+molFmt(z.falta)+' kg en '+dr+' días, ≈ '+molFmt(z.dia)+' kg diarios entre todos.';
   if(kg>=mt) return {ok:true,p:p,kg:kg,mt:mt,t:'Ya cumpliste tu meta de molida: '+molFmt(kg)+' de '+molFmt(mt)+' kg ('+molFmt(p)+'%). ¡Gracias! Pero el premio es de la zona: cada kilo que sigas sumando cubre a un compañero que viene atrás.',z:zt};
@@ -6070,7 +6072,7 @@ function focoMolSucHtml(){
   var f=focoMolData('Todos'), fmt=function(v,d){return v.toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
   var mc=function(m){return m<0?'#C00000':m<8?'#ED7D31':'#375623';};
   var K=D.kpis||{}, dt=K.dias_trabajados||0, dtot=K.dias_totales||0, proy=dt?f.kg/dt*dtot:0;
-  var vs=Object.keys(D.bono.metas||{}).filter(function(v){return v!=='Cuenta Sucursal';}).map(function(v){var x=focoMolData(v);return {v:v,kg:x.kg,mgp:x.mgp,mt:MOL_META.v[v]||0};}).sort(function(a,b){return b.kg-a.kg;});
+  var vs=Object.keys(D.bono.metas||{}).filter(function(v){return v!=='Cuenta Sucursal';}).map(function(v){var x=focoMolData(v);return {v:v,kg:x.kg,mgp:x.mgp,mt:molMetaV(v)||0};}).sort(function(a,b){return b.kg-a.kg;});
   var z=molZona(), zc=z.pct>=100?'#2E7D32':z.pct>=dt/(dtot||1)*100?'#C9A227':'#C62828';
   var med=['\u{1F947}','\u{1F948}','\u{1F949}'];
   var rk=vs.map(function(x,i){return '<tr><td style="padding:4px 6px;width:22px">'+(med[i]||(i+1)+'º')+'</td><td style="padding:4px 6px;font-weight:600;color:'+(D.colores[x.v]||'#333')+'">'+x.v+'</td>'
@@ -6451,7 +6453,7 @@ function focoMolHtml(vn){
     +'<summary style="cursor:pointer;list-style:none;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
     +'<span style="font-size:16px">\u{1F3AF}</span>'
     +'<span style="font-size:12px;font-weight:800;color:#C55A11;letter-spacing:.3px">FOCO CONCURSO MOLIDAS</span>'
-    +'<span style="font-size:9.5px;font-weight:800;color:#9C1C1C;background:#FDECEC;border-radius:5px;padding:1px 6px;margin-left:6px">meta concurso '+(MOL_META.v[vn]!=null?molFmt(MOL_META.v[vn],0)+' kg':'')+' · no es la del bono</span>'
+    +(molMetaV(vn)!=null?'<span style="font-size:9.5px;font-weight:800;color:#9C1C1C;background:#FDECEC;border-radius:5px;padding:1px 6px;margin-left:6px">'+((typeof isAdmin!=='undefined'&&isAdmin)?'meta concurso ':'tu meta concurso ')+molFmt(molMetaV(vn),0)+' kg · no es la del bono</span>':'')
     +'<span style="font-size:9px;background:#fff;border:1px solid #ED7D31;color:#C55A11;padding:1px 6px;border-radius:4px">No es parte del bono</span>'
     +'<span style="margin-left:auto;font-size:13px;font-weight:800;color:#1F4E79">'+fmt(f.kg,1)+' kg'+(mm?' <span style="font-weight:600;color:#888">/ '+fmt(mm.mt,0)+'</span>':'')+'</span>'
     +(mm?'<span style="font-size:11px;font-weight:800;color:'+(mm.ok?'#2E7D32':'#C55A11')+'">'+fmt(mm.p,0)+'% meta'+(mm.ok?' ✅':'')+'</span>':'')
