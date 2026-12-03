@@ -9695,7 +9695,8 @@ function tqChips(){ var S=tqScope(), c=document.getElementById('tq-c'), L=[];
   c.innerHTML=L.map(function(t){return '<button type="button" onclick="'+(/…$/.test(t)?'var i=document.getElementById(\'tq-in\');i.value=this.textContent.replace(\'…\',\' \');i.focus();':'tqAsk(this.textContent)')+'">'+t+'</button>';}).join('');
   document.getElementById('tq-scope').textContent=S.v?('Cartera de '+S.v):(S.adm?'Sucursal · puedes nombrar un vendedor':'Stock y precios');
 }
-function tqVend(t){ var q=tqNorm(t), hit=null; (D.vendedores||[]).forEach(function(v){ var p=tqNorm(v.nombre).split(' '); if(q.indexOf(p[0])>-1||(p[1]&&q.indexOf(p[1])>-1)) hit=v.nombre; }); return hit; }
+function tqVend(t){ var q=tqNorm(t), W=q.split(' ').filter(function(w){return w.length>=4;}), hit=null;
+  (D.vendedores||[]).forEach(function(v){ var p=tqNorm(v.nombre).split(' '); if(q.indexOf(p[0])>-1||(p[1]&&q.indexOf(p[1])>-1)||W.some(function(w){return p.some(function(x){return x.length>=4&&x.indexOf(w)===0;});})) hit=v.nombre; }); return hit; }
 function tqTbl(rows){ return '<table>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td class="r"'+(r[2]?' style="color:'+r[2]+'"':'')+'>'+r[1]+'</td></tr>';}).join('')+'</table>'; }
 function tqCli(v){ return (D.clientes||[]).filter(function(c){return !v||c.vend===v;}); }
 function tqAsk(t){
@@ -9711,13 +9712,15 @@ function tqAsk(t){
     if(/^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)( .*)?$/.test(q)&&q.split(' ').length<=4) r='¡Hola'+(n?', '+n:'')+'! 🐂 ¿En qué te ayudo? Puedo revisar <b>cómo vas</b>, armarte una <b>estrategia para la semana</b>, buscar un <b>cliente o su RUT</b>, ver <b>stock</b> o <b>precios</b>.';
     else if(/^(gracias|muchas gracias|vale|ok|perfecto|buena|genial|bacan|excelente)( .*)?$/.test(q)) r='¡De nada'+(n?', '+n:'')+'! Aquí estoy cuando me necesites. Vamos con todo 💪';
     else if(/quien eres|que puedes|que sabes|ayuda|como funcionas|que haces/.test(q)) r='Reviso el panel por ti 🐂. Prueba con:'+tqTbl([['<i>¿Cómo voy?</i>','tu avance del mes'],['<i>Estrategia de la semana</i>','plan con prioridades'],['<i>Rut de [cliente]</i>','datos del cliente'],['<i>Clientes sin compra</i>','a quién llamar'],['<i>Mi bono</i>','avance por meta'],['<i>Stock [producto]</i> / <i>Precio [producto]</i>','disponibilidad y lista']]);
+    else if(/molid|concurso/.test(q)) r=tqMol(S);
+    else if(/codigo|\bcod\b|\bsku\b|material/.test(q)) r=tqCodigo(q);
     else if(/\brut\b/.test(q)) r=tqRut(q.replace(/\brut\b|del|de la|de|cliente|cual es|el|la|dame|me das/g,' '),S);
     else if(/estrategia|plan|semana|como cumplo|que hago|prioridad|consejo|ayudame a cumplir|recomend/.test(q)) r=tqPlan(S);
     else if(/sin compra|no compra|no han comprado|dejaron|perdid|recuperar/.test(q)) r=tqSinCompra(S);
     else if(/mejores|top|principales|grandes/.test(q)) r=tqTop(S);
     else if(/bono|foco|meta de/.test(q)) r=tqBono(S);
     else if(/margen bajo|bajo margen|margen/.test(q)) r=tqMargen(S);
-    else if(/como voy|resumen|avance|como estoy|como vamos|venta|facturacion/.test(q)) r=tqResumen(S);
+    else if(/como voy|como va|resumen|avance|como estoy|como vamos|venta|facturacion/.test(q)) r=tqResumen(S);
     else if(/precio|lista|cuesta|vale/.test(q)) r=tqPrecio(q.replace(/precio[s]?|lista|cuanto|cuesta|vale|de la|del|de|el|la/g,' '));
     else if(/stock|inventario|hay |disponible|kilos de|critico/.test(q+' ')) r=tqStock(q.replace(/stock|inventario|hay|disponible|kilos de|tenemos|cuanto|de la|del|de|el|la/g,' '));
     else r=tqBuscar(q,S);
@@ -9803,14 +9806,38 @@ function tqBono(S){
     else if(k==='concretados'){ val=(B.cli_count||{})[S.v]||0; rows.push(['Clientes concretados',val+' / '+m,val>=m?'#2E7D32':'#C62828']); }
     else if(k==='mg_obj'){ val=(B.mg_pct||{})[S.v]||0; rows.push(['Margen bruto %',tqN(val,1)+'% / '+tqN(m,0)+'%',val>=m?'#2E7D32':'#C62828']); } });
   return '<b>Bono de gestión · '+S.v+'</b>'+tqTbl(rows)+'<div style="margin-top:4px;color:#666">El detalle por cliente está en la pestaña Bono.</div>'; }
+
+var TQ_STOP=/\b(codigo|cod|sku|material|producto|productos|del|de|la|las|el|los|un|una|que|cual|es|son|dame|me|das|por|favor|pasame|busca|buscar|tiene|tienes|numero|n)\b/g;
+function tqCodigo(q){
+  var w=tqNorm(q).replace(TQ_STOP,' ').split(' ').filter(function(x){return x.length>=3;}); if(!w.length) return 'Dime el producto, por ejemplo: <i>código posta negra</i>.';
+  var P={}, add=function(cod,desc,cat){ cod=String(cod); if(!P[cod]) P[cod]={c:cod,d:desc,cat:cat||'',kg:0,pr:null}; else if(!P[cod].cat&&cat) P[cod].cat=cat; };
+  var dh=(typeof DEM_HIST!=='undefined'&&DEM_HIST&&DEM_HIST.desc)||{};
+  Object.keys(dh).forEach(function(k){ add(k,dh[k][0],dh[k][1]); });
+  (D.stock_full||[]).forEach(function(x){ add(x.mat,x.desc,x.cat); P[String(x.mat)].kg+=(x.total_kg||0); });
+  (D.precios||[]).forEach(function(p){ String(p.mat).split('-').forEach(function(c){ c=c.trim(); if(!c) return; if(!P[c]) add(c,p.desc,''); if(P[c].pr==null) P[c].pr=p.precio_a; }); });
+  var L=Object.keys(P).map(function(k){return P[k];}).filter(function(p){ var d=tqNorm(p.d+' '+p.c); return w.every(function(x){return d.indexOf(x)>-1;}); })
+    .sort(function(a,b){return (b.kg>0)-(a.kg>0)||b.kg-a.kg||a.d.localeCompare(b.d);});
+  if(!L.length) return 'No encontré códigos para <b>'+repE(w.join(' '))+'</b>.';
+  return '<b>Códigos para «'+repE(w.join(' '))+'»</b> ('+L.length+'):'+tqTbl(L.slice(0,12).map(function(p){ return ['<b>'+p.c+'</b> '+repE(p.d)+(p.cat?' <span style="color:#999;font-size:10px">'+repE(p.cat)+'</span>':''), (p.kg>0?tqN(p.kg)+' kg':'sin stock')+(p.pr?' · $'+tqN(p.pr):''), p.kg>0?'':'#999']; }))
+    +(L.length>12?'<div style="color:#888;margin-top:3px">Hay '+(L.length-12)+' más; agrega una palabra (marca, formato) para afinar.</div>':''); }
+function tqMol(S){
+  var B=D.bono||{}, K=B.kg_mol||{}, f=(D.kpis.dias_totales||1)/Math.max(D.kpis.dias_trabajados||1,1);
+  var one=function(v){ var kg=K[v]||0, mc=(typeof molMetaV==='function')?molMetaV(v):null, mb=((B.metas||{})[v]||{}).mol, rows=[['Kilos de molida en el mes',tqN(kg,1)+' kg'],['Proyección al cierre',tqN(kg*f,0)+' kg']];
+    if(mc!=null) rows.push(['🎯 Meta concurso (personal)',tqN(mc)+' kg · '+tqN(kg/mc*100,0)+'%',kg>=mc?'#2E7D32':'#C62828']);
+    if(mb) rows.push(['Meta bono gestión',tqN(mb)+' kg · '+tqN(kg/mb*100,0)+'%',kg>=mb?'#2E7D32':'#C62828']);
+    return '<b>Molidas · '+v+'</b>'+tqTbl(rows)+'<div style="color:#666;margin-top:3px">La meta del concurso es distinta a la del bono. Detalle en la pestaña Bono.</div>'; };
+  if(S.sin) return tqNoCartera(S);
+  if(S.v) return one(S.v);
+  var V=Object.keys(K).filter(function(v){return v!=='Cuenta Sucursal';}).sort(function(a,b){return (K[b]||0)-(K[a]||0);}), tot=V.reduce(function(a,v){return a+(K[v]||0);},0);
+  return '<b>Concurso molidas · sucursal</b>'+tqTbl([['Total zona',tqN(tot,1)+' kg / '+tqN(MOL_META.zona)+' kg · '+tqN(tot/MOL_META.zona*100,0)+'%']].concat(V.map(function(v){ var mc=molMetaV(v); return [v,tqN(K[v]||0,1)+' kg'+(mc?' / '+tqN(mc)+' · '+tqN((K[v]||0)/mc*100,0)+'%':'')]; })))+'<div style="color:#666;margin-top:3px">Pregunta <i>molidas Helen</i> para ver uno.</div>'; }
 function tqStock(term){
-  var q=tqNorm(term).split(' ').filter(function(w){return w.length>=3;}), F=D.stock_full||[];
+  var q=tqNorm(term).replace(TQ_STOP,' ').split(' ').filter(function(w){return w.length>=3;}), F=D.stock_full||[];
   if(!q.length||/critico/.test(term)){ var C=(D.criticos||[]).slice(0,8); return '<b>Stock crítico</b> (estadía en rojo):'+tqTbl(C.map(function(x){return [repE(x.desc),tqN(x.total_kg)+' kg · '+x.est_max+'d','#C62828'];}))+'<div style="color:#666;margin-top:3px">Stock al '+D.kpis.fecha+'.</div>'; }
   var L=F.filter(function(x){var d=tqNorm(x.desc+' '+x.mat);return q.every(function(w){return d.indexOf(w)>-1;});}).slice(0,8);
   if(!L.length) return 'No encontré stock libre para <b>'+repE(term.trim())+'</b>.';
   return '<b>Stock disponible</b>:'+tqTbl(L.map(function(x){return [repE(x.desc)+' <span style="color:#999;font-size:10px">'+x.mat+'</span>',tqN(x.total_kg)+' kg · '+x.total_cajas+' cj · '+x.est_max+'d',x.sem==='r'?'#C62828':(x.sem==='y'?'#B26A00':'')];})); }
 function tqPrecio(term){
-  var q=tqNorm(term).split(' ').filter(function(w){return w.length>=3;}); if(!q.length) return 'Dime el producto, por ejemplo: <i>precio lomo liso</i>.';
+  var q=tqNorm(term).replace(TQ_STOP,' ').split(' ').filter(function(w){return w.length>=3;}); if(!q.length) return 'Dime el producto, por ejemplo: <i>precio lomo liso</i>.';
   var L=(D.precios||[]).filter(function(p){var d=tqNorm(p.desc+' '+p.mat);return q.every(function(w){return d.indexOf(w)>-1;});}).slice(0,8);
   if(!L.length) return 'No encontré <b>'+repE(term.trim())+'</b> en la lista de precios vigente.';
   return '<b>Lista de precios</b> ('+repE(D.precios_vig||'')+'):'+tqTbl(L.map(function(p){return [repE(p.desc),'A $'+tqN(p.precio_a)+' · Vol. $'+tqN(p.precio_vol)];})); }
