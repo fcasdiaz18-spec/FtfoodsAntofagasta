@@ -1869,10 +1869,10 @@ function rampHtml(S){
 // ===== Capacidad de camaras (donuts) · Felipe, Katherine y Ana Maria =====
 // Base: conteo de posiciones de Felipe (rack + piso) + ocupacion estimada con fotos del 03-12-2026. Editable (Firestore panel/camaras).
 var CAMARAS={ready:true, foto:'03-12-2026',
-  list:[{id:'c1c',n:'Cámara 1 Congelado',t:'CONGELADO',rack:44,piso:25,pas:10,alt:22,o_rack:44,o_piso:25,o_pas:10,nota:'Pasillo central completamente ocupado; rack superior lleno. Sobre el rack queda altura libre (posible 3er nivel).'},
-        {id:'c2c',n:'Cámara 2 Congelado',t:'CONGELADO',rack:40,piso:25,pas:6,alt:20,o_rack:34,o_piso:25,o_pas:4,nota:'Rack azul con huecos en el nivel alto (≈6 posiciones); pasillo parcialmente usado.'},
-        {id:'c1v',n:'Cámara 1 Vacío (varas)',t:'VACIO',rack:27,piso:15,pas:6,alt:0,o_rack:27,o_piso:15,o_pas:4,nota:'Piso bajo el riel de varas ocupado con pallets; la altura está limitada por el riel.'},
-        {id:'c2v',n:'Cámara 2 Vacío (chica)',t:'VACIO',rack:22,piso:10,pas:6,alt:11,o_rack:22,o_piso:10,o_pas:6,nota:'Rack y piso llenos y pasillo tomado; sobre el rack hay altura para un nivel más.'}]};
+  list:[{id:'c1c',n:'Cámara 1 Congelado',t:'CONGELADO',rack:44,piso:25,pas:16,alt:22,o_rack:44,o_piso:25,o_pas:10,nota:'Rack y piso llenos. En el pasillo aún caben pallets (el picking sale hoy). Sobre el rack queda altura libre (posible 3er nivel).'},
+        {id:'c2c',n:'Cámara 2 Congelado',t:'CONGELADO',rack:40,piso:25,pas:6,alt:20,o_rack:32,o_piso:25,o_pas:4,nota:'En el 2º nivel del rack azul caben más pallets en altura (≈8); pasillo parcialmente usado.'},
+        {id:'c1v',n:'Cámara 1 Vacío (varas)',t:'VACIO',rack:27,piso:15,pas:6,alt:0,o_rack:23,o_piso:15,o_pas:4,nota:'En el 2º nivel del rack caben pallets en altura (≈4). Piso bajo el riel de varas ocupado.'},
+        {id:'c2v',n:'Cámara 2 Vacío (chica)',t:'VACIO',rack:22,piso:10,pas:0,alt:0,o_rack:22,o_piso:10,o_pas:0,nota:'Al 100%: solo caben algunas cajas sueltas, no pallets.'}]};
 var CAM_FS=null;
 function camOk(){ var e=(currentUserEmail||'').toLowerCase(); return esFelipe()||e==='katherine.merino@ftfoods.cl'||/^ana[._-]?mar/.test(e); }
 function camListen(){ if(camListen.on||typeof fsDB==='undefined'||!fsDB) return; camListen.on=1;
@@ -1910,6 +1910,12 @@ function camRender(){
   var h='<div class="card cam-box"><div class="cam-h"><div><div class="cam-t">❄️ Capacidad de cámaras</div><div class="cam-s">Posiciones de pallet por cámara · ocupación según fotos del '+((CAM_FS&&CAM_FS.upd)?new Date(CAM_FS.upd).toLocaleDateString('es-CL'):CAMARAS.foto)+' · SAP hoy: congelado ≈'+((cam.CONGELADO||{}).ocu||'—')+' y vacío ≈'+((cam.VACIO||{}).ocu||'—')+' posiciones llenas (a '+KP+' kg/pallet)</div></div>'
     +'<div class="cam-tot"><div><span>Congelado</span><b style="color:'+(tc.ocu>tc.nom?'#C62828':'#2E7D32')+'">'+tc.ocu+'/'+tc.nom+'</b><i>'+Math.round(tc.ocu/tc.nom*100)+'%</i></div><div><span>Vacío</span><b style="color:'+(tv.ocu>tv.nom?'#C62828':'#2E7D32')+'">'+tv.ocu+'/'+tv.nom+'</b><i>'+Math.round(tv.ocu/tv.nom*100)+'%</i></div></div></div>'
     +'<div class="cam-g">'+L.map(camDonut).join('')+'</div>'
+    +(function(){ var F=[]; L.forEach(function(c){ var a=c.rack-c.o_rack, b=c.piso-c.o_piso, p=c.pas-c.o_pas;
+        if(a>0) F.push([c.t,c.n,'rack (2º nivel / altura)',a]); if(b>0) F.push([c.t,c.n,'piso',b]); if(p>0) F.push([c.t,c.n,'pasillo',p]); });
+      var tf=function(t){return F.filter(function(x){return x[0]===t;}).reduce(function(a,x){return a+x[3];},0);};
+      return '<div class="cam-plan"><b>📍 Dónde cabe hoy</b> (orden sugerido: primero rack, luego piso y al final pasillo para no bloquear el movimiento)'
+        +'<div class="cam-pg">'+['CONGELADO','VACIO'].map(function(t){ var X=F.filter(function(x){return x[0]===t;}).sort(function(a,b){ var o={'rack (2º nivel / altura)':0,piso:1,pasillo:2}; return o[a[2]]-o[b[2]]; });
+          return '<div><span>'+(t==='VACIO'?'🥩 Vacío':'❄️ Congelado')+' · '+tf(t)+' pallets</span>'+(X.length?X.map(function(x){return '<div>'+x[3]+' en '+x[1].replace(/^Cámara /,'C')+' · '+x[2]+'</div>';}).join(''):'<div style="color:#C62828">Sin espacio para pallets</div>')+'</div>'; }).join('')+'</div></div>'; })()
     +'<div class="cam-rp"><b>🚛 Próxima rampla (26 pallets)</b> · se despacha en ~4 días hábiles hasta su llegada: congelado libera ≈'+rc.sale+' posiciones y vacío ≈'+rv.sale+'.'
     +'<div class="cam-rg"><div><span>Congelado</span><b>'+rc.cabeNom+'</b> pallets sin usar pasillo · <b>'+rc.cabe+'</b> usando pasillo</div><div><span>Vacío</span><b>'+rv.cabeNom+'</b> pallets sin usar pasillo · <b>'+rv.cabe+'</b> usando pasillo</div></div>'
     +'<div class="cam-ft">Con un nivel más en altura se sumarían <b>'+tc.alt+'</b> posiciones en congelado y <b>'+tv.alt+'</b> en vacío (a validar midiendo altura de viga, pallet y techo). Ajusta los conteos en cada cámara cuando cambien; quedan guardados para todos.</div></div></div>';
@@ -10302,6 +10308,7 @@ function cmSave(){
 .cam-e{margin-top:6px;text-align:left}.cam-e summary{font-size:10px;color:#1F4E79;cursor:pointer;font-weight:700}
 .cam-in{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}.cam-in label{font-size:9.5px;color:#555;display:flex;flex-direction:column}.cam-in input{border:1px solid #DDD3C9;border-radius:5px;padding:3px 5px;font-size:11px}.cam-in button{grid-column:1/-1;background:#241F1F;color:#fff;border:0;border-radius:6px;padding:5px;font-weight:700;cursor:pointer}
 .cam-rp{margin-top:10px;background:#EEF2FA;border-radius:8px;padding:8px 12px;font-size:11px}.cam-rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin:6px 0}.cam-rg>div{background:#fff;border-radius:6px;padding:5px 9px}.cam-rg span{font-size:9px;font-weight:800;color:#1F4E79;text-transform:uppercase;margin-right:6px}.cam-rg b{font-size:14px}
+.cam-plan{margin-top:10px;background:#EEF6EE;border-radius:8px;padding:8px 12px;font-size:11px}.cam-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin-top:6px}.cam-pg>div{background:#fff;border-radius:6px;padding:5px 9px;font-size:10.5px;line-height:1.5}.cam-pg span{display:block;font-weight:800;font-size:10.5px;color:#2E5E2E}
 .cam-ft{font-size:9.5px;color:#555}
 .molv{display:contents}
 .bn-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid #f0f0f0}
