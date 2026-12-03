@@ -7759,7 +7759,7 @@ var HCLI={v:'com',sel:[],q:'',vend:'',com:'',sort:'u',exp:{},inclAnt:false,ch:nu
 (function(){try{HCLI.pin=localStorage.getItem('hcli_pin')||'';HCLI.modo=localStorage.getItem('hcli_modo')||'mes';}catch(e){}})();
 var CLI_COM_LIST=['Antofagasta','Mejillones','Tocopilla','Calama','Iquique','Taltal','María Elena','Otra']; // Sierra Gorda se cuenta en Calama
 var CLI_COM_COL={'Antofagasta':'#8A8079','Mejillones':'#1F4E79','Tocopilla':'#6A3D9A','Calama':'#8C1717','Iquique':'#C9781E','Taltal':'#2F6B3C','María Elena':'#B0558F','Sierra Gorda':'#4F7F8F','Otra':'#5B5B5B'};
-var CLI_COM_SEED={"776514268":"Mejillones","781664960":"Mejillones","781053406":"Calama","783861070":"Calama","763254607":"Calama","77874323K":"Iquique"};
+var CLI_COM_SEED={"776514268": "Mejillones", "781664960": "Mejillones", "781053406": "Calama", "783861070": "Calama", "763254607": "Calama", "77874323K": "Iquique", "118314506": "Tocopilla", "68025508": "Mejillones", "258100581": "Tocopilla", "150184916": "Tocopilla", "250233906": "Tocopilla", "771598242": "Mejillones", "251893721": "Tocopilla", "766224970": "Tocopilla", "123472497": "Tocopilla", "51446267": "Tocopilla", "108975717": "Mejillones", "268564195": "Tocopilla", "777035045": "Mejillones", "244020488": "Mejillones", "256267659": "Mejillones", "74008860": "Tocopilla", "244328849": "Mejillones", "238852889": "Mejillones", "239001718": "Tocopilla", "178857320": "Tocopilla", "105009437": "Tocopilla", "232616407": "Tocopilla", "175284850": "Tocopilla", "779371824": "Mejillones", "767147791": "Antofagasta", "221362977": "Tocopilla", "102185072": "Tocopilla", "775984724": "Mejillones", "777851349": "Mejillones", "76171351": "Tocopilla", "770886090": "Mejillones", "785346475": "Mejillones", "766072992": "Mejillones", "76919083K": "Tocopilla", "250054106": "Mejillones", "237748166": "Mejillones", "760997986": "Antofagasta", "768961077": "Tocopilla", "779961273": "Mejillones", "146906400": "Mejillones", "63175900": "Tocopilla", "765353181": "Tocopilla", "225790787": "Mejillones", "123474414": "Tocopilla", "72890914": "Tocopilla", "778118521": "Antofagasta", "777387995": "Mejillones", "150121000": "Tocopilla", "766159435": "Mejillones", "76135809K": "Tocopilla", "256690810": "Mejillones", "777646257": "Tocopilla", "258859022": "Antofagasta", "250747071": "Mejillones", "769035575": "Mejillones", "763718301": "Antofagasta", "125668461": "Mejillones", "75896891": "Mejillones", "25651785K": "Mejillones", "246344264": "Tocopilla", "235100614": "Tocopilla", "765902649": "Mejillones", "240721449": "Tocopilla", "98470425": "Tocopilla", "100804476": "Tocopilla", "254768820": "Tocopilla", "25331799K": "Mejillones", "224733046": "Antofagasta", "136449273": "Mejillones", "69565832": "Tocopilla", "93615670": "Mejillones", "771262562": "Mejillones", "74241182": "Mejillones", "783557436": "Tocopilla", "788282605": "Antofagasta", "77801677K": "Antofagasta", "211593067": "Tocopilla", "257050262": "Antofagasta", "243141095": "Mejillones", "769907343": "Mejillones", "778740591": "Mejillones", "773931208": "Antofagasta", "120668390": "Tocopilla", "778175819": "Mejillones", "194459483": "Mejillones", "244515630": "Mejillones", "778193787": "Tocopilla", "62630019": "Antofagasta", "65178834": "Tocopilla", "520036083": "Antofagasta", "780880082": "Mejillones", "760994782": "Mejillones", "120302094": "Antofagasta", "14600265K": "Tocopilla", "239674763": "Mejillones", "194969945": "Tocopilla", "287914431": "Antofagasta", "256638134": "Antofagasta", "776275026": "Tocopilla", "777498843": "Mejillones", "771957927": "Mejillones", "124404967": "Tocopilla", "226661670": "Tocopilla", "247572619": "Antofagasta", "73920051": "Mejillones", "769396063": "Taltal", "12840323K": "Antofagasta", "102239075": "Calama", "7302014K": "Tocopilla", "104498108": "Mejillones", "776918539": "Mejillones", "766226043": "Antofagasta", "779111075": "Tocopilla", "774244441": "Antofagasta", "65163985": "Tocopilla", "241861759": "Tocopilla", "150121280": "Mejillones"};
 var CLI_COM_FS=null;
 (function(){try{CLI_COM_FS=JSON.parse(localStorage.getItem('cli_com')||'null');}catch(e){}})();
 function hcliCom(cod){var m=CLI_COM_FS||{};var c=m[cod]||CLI_COM_SEED[cod]||hcliPobl(cod)||'';return c==='Sierra Gorda'?'Calama':c;}
@@ -7819,8 +7819,10 @@ function hcliRender(){
   if(HCLI.v==='com'){
     var CP=CLI_COM_LIST.filter(function(c){return c!=='Antofagasta';});
     h+='<div class="hw-bar"><div class="hw-seg"><button class="'+(HCLI.modo!=='sem'?'on':'')+'" onclick="hcliModo(\'mes\')">Mensual</button><button class="'+(HCLI.modo==='sem'?'on':'')+'" onclick="hcliModo(\'sem\')">Semanal</button></div>'
+      +'<div class="hw-seg"><button class="'+(HCLI.med!=='kg'?'on':'')+'" onclick="HCLI.med=\'nt\';hcliRender()">$</button><button class="'+(HCLI.med==='kg'?'on':'')+'" onclick="HCLI.med=\'kg\';hcliRender()">Kilos</button></div>'
+      +'<select class="hw-sel" onchange="HCLI.cv=this.value;hcliRender()"><option value="">Todos los vendedores</option>'+(D.vendedores||[]).map(function(v){return '<option'+(HCLI.cv===v.nombre?' selected':'')+'>'+v.nombre+'</option>';}).join('')+'</select>'
       +'<div class="hw-pins"><span>📌 Comuna fijada:</span><button class="'+(!HCLI.pin?'on':'')+'" onclick="hcliPinSet(\'\')">Todas</button>'+CP.map(function(c){return '<button class="'+(HCLI.pin===c?'on':'')+'" style="--c:'+CLI_COM_COL[c]+'" onclick="hcliPinSet(\''+c+'\')"><i></i>'+c+'</button>';}).join('')+'</div></div>';
-    h+=hcliFugaHtml(hcliData().filter(function(r){return HCLI.pin?r.com===HCLI.pin:true;}));
+    h+=hcliFugaHtml(hcliDataV().filter(function(r){return HCLI.pin?r.com===HCLI.pin:true;}));
   }
   h+='<div class="card" style="padding:10px 12px;margin-bottom:14px">'+(HCLI.v==='seg'?hcliSegHtml():HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemHtml():hcliComHtml()):hcliCliHtml())+'</div>';
   box.innerHTML=h;
@@ -7847,6 +7849,10 @@ function hcliWk(){
   lab[lab.length-1]+='*';
   return hcliWk.c={WK:WK,lab:lab,P:P};
 }
+function hcliDataV(){ var R=hcliData(); return HCLI.cv?R.filter(function(r){return r.vend===HCLI.cv;}):R; }
+function hcliMI(){ return HCLI.med==='kg'?1:0; }
+function hcliV(v){ if(HCLI.med==='kg'){ v=+v||0; return v>0.5?Math.round(v).toLocaleString('es-CL'):'<span style="color:#C9C2BA">—</span>'; } return hcliF(v); }
+function hcliU(v){ return HCLI.med==='kg'?Math.round(v||0).toLocaleString('es-CL')+' kg':hMM((v||0)/1e6); }
 function hcliPinSet(c){ HCLI.pin=c; try{localStorage.setItem('hcli_pin',c||'');}catch(e){} hcliRender(); }
 function hcliModo(m){ HCLI.modo=m; try{localStorage.setItem('hcli_modo',m);}catch(e){} hcliRender(); }
 function hcliFugas(R){ // clientes importantes que dejaron de comprar: promedio >= $1 MM/mes en los 3 ultimos cierres y 3+ semanas sin compra
@@ -7868,7 +7874,7 @@ function hcliFugaHtml(R){
 }
 function hcliSemHtml(){
   var X=hcliWk(); if(!X) return '<div style="color:#888">Sin datos semanales.</div>';
-  var R=hcliData(), pin=HCLI.pin||'', RR=R.filter(function(r){return pin?r.com===pin:r.com!=='Antofagasta';});
+  var R=hcliDataV(), pin=HCLI.pin||'', RR=R.filter(function(r){return pin?r.com===pin:r.com!=='Antofagasta';});
   var nw=X.WK.length, z=function(){return X.WK.map(function(){return [0,0,0,0];});};
   var T=z(); RR.forEach(function(r){ var w=X.P[r.cod]; if(!w) return; w.forEach(function(x,i){ T[i][0]+=x[0]; T[i][1]+=x[1]; T[i][2]+=x[2]; if(x[0]>0.5) T[i][3]++; }); });
   var last4=T.slice(-5,-1), prev4=T.slice(-9,-5), s4=function(A,k){return A.reduce(function(a,x){return a+x[k];},0);};
@@ -7894,7 +7900,7 @@ function hcliSemHtml(){
 function hcliSemChart(){
   var cv=document.getElementById('hcli-chw'); if(!cv||typeof Chart==='undefined') return; var X=hcliWk(); if(!X) return;
   if(HCLI.chw){try{HCLI.chw.destroy();}catch(e){}}
-  var pin=HCLI.pin||'', R=hcliData().filter(function(r){return pin?r.com===pin:r.com!=='Antofagasta';});
+  var pin=HCLI.pin||'', R=hcliDataV().filter(function(r){return pin?r.com===pin:r.com!=='Antofagasta';});
   var kg=X.WK.map(function(){return 0;}), nt=X.WK.map(function(){return 0;}), nc=X.WK.map(function(){return 0;});
   R.forEach(function(r){ var w=X.P[r.cod]; if(!w) return; w.forEach(function(x,i){ kg[i]+=x[0]; nt[i]+=x[1]; if(x[0]>0.5) nc[i]++; }); });
   var col=CLI_COM_COL[pin]||'#1F4E79';
@@ -7970,8 +7976,8 @@ function hcliSegChart(){
 }
 
 function hcliComHtml(){
-  var R=hcliData(), MS=hcliMeses(), n=MS.length, lc=n-2, G=hcliComAgg(R), nAs=R.filter(function(r){return r.asig;}).length;
-  var tot=MS.map(function(_,i){return G.reduce(function(a,g){return a+g.h[i][0];},0);});
+  var R=hcliDataV(), MI=hcliMI(), MS=hcliMeses(), n=MS.length, lc=n-2, G=hcliComAgg(R), nAs=R.filter(function(r){return r.asig;}).length;
+  var tot=MS.map(function(_,i){return G.reduce(function(a,g){return a+g.h[i][MI];},0);});
   if(HCLI.pin){ G=G.filter(function(g){return g.com===HCLI.pin;}); HCLI.exp['c_'+HCLI.pin]=true; }
   var h='<div style="font-size:11px;color:#5B5450;background:#F7F4F0;border-radius:6px;padding:7px 10px;margin-bottom:8px">'
     +'<b>'+nAs+'</b> de '+R.length+' clientes tienen comuna asignada; el resto se cuenta en <b>Antofagasta</b>. '
@@ -7979,34 +7985,34 @@ function hcliComHtml(){
     +' SAP no trae la comuna en las ventas, por eso se marca aquí una vez y queda guardada.</div>';
   // insights
   var ins=[];
-  G.forEach(function(g){ if(g.com==='Antofagasta') return; var u=g.h[lc][0],p=g.h[lc-1]?g.h[lc-1][0]:0,
-      p3=[lc-1,lc-2,lc-3].filter(function(i){return i>=0;}).map(function(i){return g.h[i][0];}), pr=p3.reduce(function(a,b){return a+b;},0)/(p3.length||1);
+  G.forEach(function(g){ if(g.com==='Antofagasta') return; var u=g.h[lc][MI],p=g.h[lc-1]?g.h[lc-1][MI]:0,
+      p3=[lc-1,lc-2,lc-3].filter(function(i){return i>=0;}).map(function(i){return g.h[i][MI];}), pr=p3.reduce(function(a,b){return a+b;},0)/(p3.length||1);
     var t=tot[lc]>0?u/tot[lc]*100:0;
-    ins.push('<b style="color:'+CLI_COM_COL[g.com]+'">'+g.com+'</b>: '+hMM(u/1e6)+' en '+MS[lc]+' ('+t.toLocaleString('es-CL',{maximumFractionDigits:1})+'% de la zona, '+g.h[lc][3]+(g.h[lc][3]===1?' cliente':' clientes')+' con compra)'
-      +(pr>0?', '+hcliPct(u,pr)+' vs promedio 3 meses':'')+(g.h[n-1][0]>0?'; en curso '+hMM(g.h[n-1][0]/1e6):'; sin compra aún este mes')+'.');});
+    ins.push('<b style="color:'+CLI_COM_COL[g.com]+'">'+g.com+'</b>: '+hcliU(u)+' en '+MS[lc]+' ('+t.toLocaleString('es-CL',{maximumFractionDigits:1})+'% de la zona, '+g.h[lc][3]+(g.h[lc][3]===1?' cliente':' clientes')+' con compra)'
+      +(pr>0?', '+hcliPct(u,pr)+' vs promedio 3 meses':'')+(g.h[n-1][MI]>0?'; en curso '+hcliU(g.h[n-1][MI]):'; sin compra aún este mes')+'.');});
   if(ins.length) h+='<div style="font-size:11.5px;line-height:1.55;margin-bottom:8px">'+ins.map(function(x){return '• '+x;}).join('<br>')+'</div>';
-  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px">FACTURACIÓN MENSUAL POR COMUNA ($ MM)</span>'
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0"><span style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px">'+(MI?'KILOS MENSUALES POR COMUNA':'FACTURACIÓN MENSUAL POR COMUNA ($ MM)')+(HCLI.cv?' · '+HCLI.cv.toUpperCase():'')+'</span>'
     +'<label style="font-size:11px;cursor:pointer"><input type="checkbox" '+(HCLI.inclAnt?'checked':'')+' onchange="HCLI.inclAnt=this.checked;hcliComChart()"> Incluir Antofagasta</label></div>'
     +'<div style="position:relative;height:210px"><canvas id="hcli-ch"></canvas></div>';
   h+='<div style="overflow-x:auto;margin-top:10px"><table style="font-size:11px;width:100%"><tr><th style="text-align:left">Comuna</th>'+MS.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Vs mes ant.</th><th>Mg % '+MS[lc]+'</th><th>Clientes '+MS[lc]+'</th></tr>';
   G.forEach(function(g){var o=HCLI.exp['c_'+g.com];
     h+='<tr style="cursor:pointer" onclick="HCLI.exp[\'c_'+g.com+'\']=!HCLI.exp[\'c_'+g.com+'\'];hcliRender()"><td style="text-align:left;font-weight:700"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+CLI_COM_COL[g.com]+';margin-right:5px"></span>'+(o?'▾ ':'▸ ')+g.com+'</td>'
-      +g.h.map(function(x){return '<td>'+hcliF(x[0])+'</td>';}).join('')+'<td>'+hcliPct(g.h[lc][0],g.h[lc-1]&&g.h[lc-1][0])+'</td><td>'+hcliMg(g.h[lc][0],g.h[lc][2])+'</td><td>'+g.h[lc][3]+'</td></tr>';
-    if(o){ g.cl.slice().sort(function(a,b){return b.h[lc][0]-a.h[lc][0]||b.h[n-1][0]-a.h[n-1][0];}).forEach(function(r){
+      +g.h.map(function(x){return '<td>'+hcliV(x[MI])+'</td>';}).join('')+'<td>'+hcliPct(g.h[lc][0],g.h[lc-1]&&g.h[lc-1][0])+'</td><td>'+hcliMg(g.h[lc][0],g.h[lc][2])+'</td><td>'+g.h[lc][3]+'</td></tr>';
+    if(o){ g.cl.slice().sort(function(a,b){return b.h[lc][MI]-a.h[lc][MI]||b.h[n-1][MI]-a.h[n-1][MI];}).forEach(function(r){
       h+='<tr style="background:#FAF8F5"><td style="text-align:left;padding-left:22px;font-size:10.5px"><a href="#" onclick="hcliPick(\''+r.cod+'\');return false" style="color:#241F1F">'+r.cli+'</a> <span style="color:#8A8079">· '+(r.vend||'')+'</span></td>'
-        +r.h.map(function(x){return '<td style="font-size:10.5px">'+hcliF(x[0])+'</td>';}).join('')+'<td style="font-size:10.5px">'+hcliPct(r.h[lc][0],r.h[lc-1]&&r.h[lc-1][0])+'</td><td style="font-size:10.5px">'+hcliMg(r.h[lc][0],r.h[lc][2])+'</td><td></td></tr>';});}
+        +r.h.map(function(x){return '<td style="font-size:10.5px">'+hcliV(x[MI])+'</td>';}).join('')+'<td style="font-size:10.5px">'+hcliPct(r.h[lc][0],r.h[lc-1]&&r.h[lc-1][0])+'</td><td style="font-size:10.5px">'+hcliMg(r.h[lc][0],r.h[lc][2])+'</td><td></td></tr>';});}
   });
-  h+='<tr style="font-weight:700;border-top:2px solid #241F1F"><td style="text-align:left">Total zona</td>'+tot.map(function(x){return '<td>'+hcliF(x)+'</td>';}).join('')+'<td>'+hcliPct(tot[lc],tot[lc-1])+'</td><td></td><td></td></tr></table></div>'
+  h+='<tr style="font-weight:700;border-top:2px solid #241F1F"><td style="text-align:left">Total zona</td>'+tot.map(function(x){return '<td>'+hcliV(x)+'</td>';}).join('')+'<td>'+hcliPct(tot[lc],tot[lc-1])+'</td><td></td><td></td></tr></table></div>'
     +'<div style="font-size:10px;color:#8A8079;margin-top:5px">* mes en curso, venta real a la fecha (no proyectada). Toca una comuna para ver sus clientes; toca un cliente para abrir su detalle.</div>';
   return h;
 }
 function hcliComChart(){
   var cv=document.getElementById('hcli-ch'); if(!cv||typeof Chart==='undefined') return;
   if(HCLI.ch){try{HCLI.ch.destroy();}catch(e){}}
-  var MS=hcliMeses(), G=hcliComAgg(hcliData()).filter(function(g){return HCLI.pin?g.com===HCLI.pin:(HCLI.inclAnt||g.com!=='Antofagasta');});
-  HCLI.ch=new Chart(cv,{type:'bar',data:{labels:MS,datasets:G.map(function(g){return {label:g.com,data:g.h.map(function(x){return Math.round(x[0]/1e5)/10;}),backgroundColor:CLI_COM_COL[g.com],borderRadius:3,maxBarThickness:38};})},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{minimumFractionDigits:1})+' MM';}}}},
-      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:function(v){return '$'+v;}}}}}});
+  var MI=hcliMI(), MS=hcliMeses(), G=hcliComAgg(hcliDataV()).filter(function(g){return HCLI.pin?g.com===HCLI.pin:(HCLI.inclAnt||g.com!=='Antofagasta');});
+  HCLI.ch=new Chart(cv,{type:'bar',data:{labels:MS,datasets:G.map(function(g){return {label:g.com,data:g.h.map(function(x){return MI?Math.round(x[1]):Math.round(x[0]/1e5)/10;}),backgroundColor:CLI_COM_COL[g.com],borderRadius:3,maxBarThickness:38};})},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+(MI?c.parsed.y.toLocaleString('es-CL')+' kg':'$'+c.parsed.y.toLocaleString('es-CL',{minimumFractionDigits:1})+' MM');}}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:function(v){return MI?v.toLocaleString('es-CL')+' kg':'$'+v;}}}}}});
 }
 // ---------- por cliente
 function hcliPick(cod){if(HCLI.sel.indexOf(cod)===-1)HCLI.sel.push(cod);HCLI.exp['k_'+cod]=1;HCLI.v='cli';hcliRender();
@@ -10288,6 +10294,7 @@ function cmSave(){
 .ktag{display:inline-block;margin-left:4px;font-size:7px;font-weight:800;border-radius:6px;padding:0 4px;vertical-align:1px;letter-spacing:.3px;text-transform:uppercase}.ktag.v{background:#E3F1E3;color:#2E5E2E}.ktag.g{background:#E3EBF7;color:#1F4E79}
 .hw-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
 .hw-seg{display:flex;background:#F3EFEA;border-radius:8px;padding:2px}.hw-seg button{border:0;background:none;font-size:11px;font-weight:700;color:#6B625C;padding:5px 12px;border-radius:6px;cursor:pointer}.hw-seg button.on{background:#fff;color:#9C1C1C;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hw-sel{border:1px solid #E3DDD6;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:600;background:#fff}
 .hw-pins{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.hw-pins span{font-size:10.5px;font-weight:700;color:#6B625C;margin-right:2px}
 .hw-pins button{border:1px solid #E3DDD6;background:#fff;border-radius:14px;padding:3px 10px;font-size:10.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.hw-pins button i{width:8px;height:8px;border-radius:50%;background:var(--c,#888)}
 .hw-pins button.on{background:#241F1F;color:#fff;border-color:#241F1F}
