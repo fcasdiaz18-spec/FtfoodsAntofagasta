@@ -7767,16 +7767,16 @@ function hcliRender(){
   hcliListen();
   var K=D.kpis||{}, MS=hcliMeses(), nC=MS.length-1;
   var h='<div class="sec" style="margin-top:4px;">&#129517; Venta por comuna y por cliente <span style="font-weight:400;color:#8A8079;font-size:11px">· meses cerrados '+MS[0]+'–'+MS[nC-1]+' + '+MS[nC].replace('*','')+' en curso ('+(K.dias_trabajados||0)+' de '+(K.dias_totales||0)+' días)</span></div>';
-  h+='<div class="fbtns" style="margin-bottom:8px"><button class="fbtn'+(HCLI.v==='com'?' on':'')+'" onclick="hcliView(\'com\')">Por comuna</button><button class="fbtn'+(HCLI.v==='cli'?' on':'')+'" onclick="hcliView(\'cli\')">Por cliente</button></div>';
+  h+='<div class="fbtns" style="margin-bottom:8px"><button class="fbtn'+(HCLI.v==='com'?' on':'')+'" onclick="hcliView(\'com\')">Por comuna</button><button class="fbtn'+(HCLI.v==='cli'?' on':'')+'" onclick="hcliView(\'cli\')">Por cliente</button><button class="fbtn'+(HCLI.v==='seg'?' on':'')+'" onclick="hcliView(\'seg\')">🥢 Comida oriental</button></div>';
   if(HCLI.v==='com'){
     var CP=CLI_COM_LIST.filter(function(c){return c!=='Antofagasta';});
     h+='<div class="hw-bar"><div class="hw-seg"><button class="'+(HCLI.modo!=='sem'?'on':'')+'" onclick="hcliModo(\'mes\')">Mensual</button><button class="'+(HCLI.modo==='sem'?'on':'')+'" onclick="hcliModo(\'sem\')">Semanal</button></div>'
       +'<div class="hw-pins"><span>📌 Comuna fijada:</span><button class="'+(!HCLI.pin?'on':'')+'" onclick="hcliPinSet(\'\')">Todas</button>'+CP.map(function(c){return '<button class="'+(HCLI.pin===c?'on':'')+'" style="--c:'+CLI_COM_COL[c]+'" onclick="hcliPinSet(\''+c+'\')"><i></i>'+c+'</button>';}).join('')+'</div></div>';
     h+=hcliFugaHtml(hcliData().filter(function(r){return HCLI.pin?r.com===HCLI.pin:true;}));
   }
-  h+='<div class="card" style="padding:10px 12px;margin-bottom:14px">'+(HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemHtml():hcliComHtml()):hcliCliHtml())+'</div>';
+  h+='<div class="card" style="padding:10px 12px;margin-bottom:14px">'+(HCLI.v==='seg'?hcliSegHtml():HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemHtml():hcliComHtml()):hcliCliHtml())+'</div>';
   box.innerHTML=h;
-  setTimeout(HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemChart:hcliComChart):hcliCliChart,30);
+  setTimeout(HCLI.v==='seg'?hcliSegChart:HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemChart:hcliComChart):hcliCliChart,30);
 }
 // ---------- por comuna
 function hcliComAgg(R){
@@ -7856,6 +7856,69 @@ function hcliSemChart(){
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
       plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:function(c){return c.dataset.yAxisID==='y'?' Kilos: '+c.parsed.y.toLocaleString('es-CL')+' kg':' Facturación: $'+c.parsed.y.toLocaleString('es-CL',{minimumFractionDigits:1})+' MM';},afterBody:function(it){return 'Clientes con compra: '+nc[it[0].dataIndex];}}}},
       scales:{x:{grid:{display:false}},y:{position:'left',ticks:{callback:function(v){return v.toLocaleString('es-CL')+' kg';}}},y1:{position:'right',grid:{display:false},ticks:{callback:function(v){return '$'+v;}}}}}});
+}
+
+// ---------- Segmento: locales de comida oriental (lista base por nombre; ajustes en Firestore panel/segmentos)
+var SEG_OR_BASE=['241371301','120668390','281206591','778998726','764755677','765200229','781395692','22687058K','766224970','780190256','783553619','220759849','146370462','217046017','146802214','768028753','772894899','247477837','226642374','227016353','240117673','250769334','226755438','146657117','249027944','775984724','236343200','764702727','799730707','236646912','147112084','212265950','243895790','776057975','768302766','220010147','229763237','234438026','145479770','233227587','225586233','229585487','218282717','146657125','252015132','235700824','145462673','147500734','211593067','219559259','23067566K','120373366','146466842','218570429','211799870','228740187','146884881','146690068','769852778','241205126','771163424','784730689','242488776','232365668'];
+var SEG_OR_DUDA={'765200229':1,'799730707':1,'784730689':1,'771163424':1,'764755677':1,'778998726':1,'768028753':1};
+var SEG_FS={add:[],del:[]};
+function segListen(){ if(segListen.on||typeof fsDB==='undefined'||!fsDB) return; segListen.on=1;
+  try{ fsDB.collection('panel').doc('segmentos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SEG_FS=(x&&x.oriental)||{add:[],del:[]}; SEG_FS.add=SEG_FS.add||[]; SEG_FS.del=SEG_FS.del||[]; if(HCLI.v==='seg') hcliRender(); }); }catch(e){} }
+function segSet(){ var o=new Set(SEG_OR_BASE); SEG_FS.add.forEach(function(k){o.add(k);}); SEG_FS.del.forEach(function(k){o.delete(k);}); return o; }
+function segSave(){ if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('segmentos').set({oriental:SEG_FS,updated:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));}); hcliRender(); }
+function segQuitar(cod){ if(!isAdmin) return; SEG_FS.add=SEG_FS.add.filter(function(k){return k!==cod;}); if(SEG_OR_BASE.indexOf(cod)>-1&&SEG_FS.del.indexOf(cod)<0) SEG_FS.del.push(cod); segSave(); }
+function segAgregar(inp){ if(!isAdmin) return; var v=(inp.value||'').trim(); if(!v) return; var R=hcliData(), q=v.toUpperCase();
+  var r=R.filter(function(x){return x.cod===v||(x.cli+' · '+x.cod).toUpperCase()===q;})[0]||R.filter(function(x){return x.cli.toUpperCase().indexOf(q)>-1;})[0];
+  if(!r){ alert('No encontré ese cliente.'); return; } SEG_FS.del=SEG_FS.del.filter(function(k){return k!==r.cod;}); if(SEG_FS.add.indexOf(r.cod)<0&&SEG_OR_BASE.indexOf(r.cod)<0) SEG_FS.add.push(r.cod); inp.value=''; segSave(); }
+function hcliSegHtml(){
+  segListen();
+  var S=segSet(), R=hcliData(), MS=hcliMeses(), n=MS.length, lc=n-2, RR=R.filter(function(r){return S.has(r.cod);});
+  var sum=function(A,i,k){return A.reduce(function(a,r){return a+r.h[i][k];},0);};
+  var act=function(A,i){return A.filter(function(r){return r.h[i][0]>0;}).length;};
+  var p6=[];for(var i=Math.max(0,lc-5);i<=lc;i++) p6.push(i);
+  var pr6=p6.reduce(function(a,i){return a+sum(RR,i,0);},0)/(p6.length||1);
+  var totZ=R.reduce(function(a,r){return a+r.h[lc][0];},0);
+  var h='<div style="font-size:11px;color:#5B5450;background:#F7F4F0;border-radius:6px;padding:7px 10px;margin-bottom:8px"><b>'+RR.length+' clientes</b> en el segmento <b>Comida oriental</b> (identificados por nombre). Los marcados <span class="sg-dd">revisar</span> son dudosos (pueden ser minimarket u otro rubro). '+(isAdmin?'Quita con ✕ o agrega abajo; los cambios quedan guardados para todos.':'')+' Vendedor según cartera actual.</div>';
+  h+='<div class="hw-k"><div><span>Venta '+MS[lc]+'</span><b>'+hMM(sum(RR,lc,0)/1e6)+'</b><i style="color:#6B625C">'+(totZ?(sum(RR,lc,0)/totZ*100).toLocaleString('es-CL',{maximumFractionDigits:1}):0)+'% de la zona · '+act(RR,lc)+' clientes con compra</i></div>'
+    +'<div><span>Promedio mensual (últimos '+p6.length+' cierres)</span><b>'+hMM(pr6/1e6)+'</b><i>'+hcliPct(sum(RR,lc,0),pr6)+' '+MS[lc]+' vs promedio</i></div>'
+    +'<div><span>Margen '+MS[lc]+'</span><b>'+hcliMg(sum(RR,lc,0),sum(RR,lc,2))+'</b><i style="color:#6B625C">'+Math.round(sum(RR,lc,1)).toLocaleString('es-CL')+' kg</i></div>'
+    +'<div><span>'+MS[n-1].replace('*','')+' en curso</span><b>'+hMM(sum(RR,n-1,0)/1e6)+'</b><i style="color:#6B625C">'+act(RR,n-1)+' clientes con compra</i></div></div>';
+  // por vendedor
+  var V={}; RR.forEach(function(r){ var v=r.vend||'Sin vendedor'; (V[v]=V[v]||[]).push(r); });
+  var VK=Object.keys(V).sort(function(a,b){return sum(V[b],lc,0)-sum(V[a],lc,0);});
+  h+='<div style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px;margin:8px 0 2px">VENTA MENSUAL DEL SEGMENTO POR VENDEDOR ($ MM)</div><div style="position:relative;height:220px"><canvas id="hcli-chs"></canvas></div>';
+  h+='<div style="overflow-x:auto;margin-top:10px"><table style="font-size:11px;width:100%"><tr><th style="text-align:left">Vendedor</th><th>Clientes</th>'+MS.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Vs mes ant.</th><th>Mg % '+MS[lc]+'</th><th>Kg '+MS[lc]+'</th><th>% del segmento</th></tr>';
+  VK.forEach(function(v){ var A=V[v], o=HCLI.exp['s_'+v], col=(D.colores||{})[v]||'#888';
+    h+='<tr style="cursor:pointer" onclick="HCLI.exp[\'s_'+v.replace(/'/g,'')+'\']=!HCLI.exp[\'s_'+v.replace(/'/g,'')+'\'];hcliRender()"><td style="text-align:left;font-weight:700"><span class="hf-dot" style="background:'+col+'"></span>'+(o?'▾ ':'▸ ')+v+'</td><td>'+A.length+'</td>'
+      +MS.map(function(_,i){return '<td>'+hcliF(sum(A,i,0))+'</td>';}).join('')+'<td>'+hcliPct(sum(A,lc,0),sum(A,lc-1,0))+'</td><td>'+hcliMg(sum(A,lc,0),sum(A,lc,2))+'</td><td>'+Math.round(sum(A,lc,1)).toLocaleString('es-CL')+'</td><td>'+(sum(RR,lc,0)?Math.round(sum(A,lc,0)/sum(RR,lc,0)*100)+'%':'')+'</td></tr>';
+    if(o) A.slice().sort(function(a,b){return b.h[lc][0]-a.h[lc][0]||b.h[n-1][0]-a.h[n-1][0];}).forEach(function(r){
+      h+='<tr style="background:#FAF8F5"><td style="text-align:left;padding-left:22px;font-size:10.5px"><a href="#" onclick="hcliPick(\''+r.cod+'\');return false" style="color:#241F1F">'+r.cli+'</a>'+(SEG_OR_DUDA[r.cod]?' <span class="sg-dd">revisar</span>':'')+' <span style="color:#8A8079">· '+r.com+'</span>'+(isAdmin?' <a href="#" title="Quitar del segmento" onclick="event.stopPropagation();segQuitar(\''+r.cod+'\');return false" style="color:#B33A3A;text-decoration:none;font-weight:800">✕</a>':'')+'</td><td></td>'
+        +r.h.map(function(x){return '<td style="font-size:10.5px">'+hcliF(x[0])+'</td>';}).join('')+'<td style="font-size:10.5px">'+hcliPct(r.h[lc][0],r.h[lc-1]&&r.h[lc-1][0])+'</td><td style="font-size:10.5px">'+hcliMg(r.h[lc][0],r.h[lc][2])+'</td><td style="font-size:10.5px">'+Math.round(r.h[lc][1]).toLocaleString('es-CL')+'</td><td></td></tr>'; });
+  });
+  h+='<tr style="font-weight:800;border-top:2px solid #241F1F"><td style="text-align:left">Total segmento</td><td>'+RR.length+'</td>'+MS.map(function(_,i){return '<td>'+hcliF(sum(RR,i,0))+'</td>';}).join('')+'<td>'+hcliPct(sum(RR,lc,0),sum(RR,lc-1,0))+'</td><td>'+hcliMg(sum(RR,lc,0),sum(RR,lc,2))+'</td><td>'+Math.round(sum(RR,lc,1)).toLocaleString('es-CL')+'</td><td>100%</td></tr></table></div>';
+  // productos del segmento (ultimas 8 semanas)
+  var X=hcliWk(), C=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null;
+  if(C&&X){ var desc=(DEM_HIST&&DEM_HIST.desc)||{}, cut=X.WK[Math.max(0,X.WK.length-8)], P={}, ics={};
+    C.cl.forEach(function(k,i){ if(S.has(k)) ics[i]=1; });
+    C.rec.forEach(function(r){ if(r.f<cut) return; Object.keys(r.x).forEach(function(v){ r.x[v].forEach(function(e){ if(!ics[e[0]]) return; var p=P[e[1]]||(P[e[1]]={kg:0,nt:0,mg:0,c:{}}); p.kg+=e[2]; p.nt+=e[3]; p.mg+=e[4]; p.c[e[0]]=1; }); }); });
+    var PL=Object.keys(P).map(function(k){var p=P[k];p.s=C.s[k];return p;}).sort(function(a,b){return b.kg-a.kg;}).slice(0,12);
+    h+='<div style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px;margin:12px 0 4px">LO QUE MÁS COMPRA EL SEGMENTO · ÚLTIMAS 8 SEMANAS</div><div style="overflow-x:auto"><table style="font-size:11px;width:100%"><tr><th style="text-align:left">Producto</th><th>Kilos</th><th>Facturación</th><th>$/kg</th><th>Mg %</th><th>Clientes</th></tr>'
+      +PL.map(function(p){var ds=desc[p.s]||[p.s,''];return '<tr><td style="text-align:left"><span style="color:#999;font-family:monospace;font-size:10px">'+p.s+'</span> '+ds[0]+' <span style="color:#8A8079;font-size:10px">· '+(ds[1]||'')+'</span></td><td>'+Math.round(p.kg).toLocaleString('es-CL')+'</td><td>'+hMM(p.nt/1000)+'</td><td>$'+Math.round(p.nt*1000/p.kg).toLocaleString('es-CL')+'</td><td>'+hcliMg(p.nt,p.mg)+'</td><td>'+Object.keys(p.c).length+'</td></tr>';}).join('')+'</table></div>';
+  }
+  if(isAdmin){ var all=R.filter(function(r){return !S.has(r.cod);});
+    h+='<div style="display:flex;gap:6px;align-items:center;margin-top:10px"><input class="sb" list="seg-dl" placeholder="Agregar cliente al segmento (nombre o RUT)…" style="flex:1;margin:0" onchange="segAgregar(this)"><datalist id="seg-dl">'+all.map(function(r){return '<option value="'+r.cli.replace(/"/g,'')+' · '+r.cod+'">';}).join('')+'</datalist></div>'
+      +(SEG_FS.del.length?'<div style="font-size:10px;color:#8A8079;margin-top:4px">Quitados: '+SEG_FS.del.map(function(k){var r=R.filter(function(x){return x.cod===k;})[0];return (r?r.cli:k)+' <a href="#" onclick="SEG_FS.del=SEG_FS.del.filter(function(x){return x!==\''+k+'\';});segSave();return false">(volver a incluir)</a>';}).join(' · ')+'</div>':''); }
+  h+='<div style="font-size:10px;color:#8A8079;margin-top:5px">* mes en curso, venta real a la fecha. Toca un vendedor para ver sus clientes del segmento; toca un cliente para abrir su detalle.</div>';
+  return h;
+}
+function hcliSegChart(){
+  var cv=document.getElementById('hcli-chs'); if(!cv||typeof Chart==='undefined') return;
+  if(HCLI.chs){try{HCLI.chs.destroy();}catch(e){}}
+  var S=segSet(), MS=hcliMeses(), RR=hcliData().filter(function(r){return S.has(r.cod);}), V={};
+  RR.forEach(function(r){ var v=r.vend||'Sin vendedor'; var a=V[v]||(V[v]=MS.map(function(){return 0;})); r.h.forEach(function(x,i){a[i]+=x[0];}); });
+  HCLI.chs=new Chart(cv,{type:'bar',data:{labels:MS,datasets:Object.keys(V).map(function(v){return {label:v,data:V[v].map(function(x){return Math.round(x/1e5)/10;}),backgroundColor:(D.colores||{})[v]||'#888',borderRadius:3,maxBarThickness:42};})},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{minimumFractionDigits:1})+' MM';}}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:function(v){return '$'+v;}}}}}});
 }
 
 function hcliComHtml(){
@@ -10158,6 +10221,7 @@ function cmSave(){
 .hf-box{background:#FFF4F2;border:1px solid #F3C6C6;border-left:4px solid #B33A3A;border-radius:8px;padding:8px 12px;margin-bottom:10px}
 .hf-t{font-size:12.5px;font-weight:800;color:#9C0006;margin-bottom:5px}.hf-t span{font-size:10.5px;font-weight:600;color:#6B625C;margin-left:6px}
 .hf-tb{width:100%;font-size:11px}.hf-tb td,.hf-tb th{text-align:center}.hf-tb a{color:#241F1F}.hf-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.sg-dd{display:inline-block;background:#FFF3E0;color:#B85C00;border-radius:5px;font-size:9px;font-weight:800;padding:0 5px}
 .hf-n{font-size:9.5px;color:#8A8079;margin-top:4px}
 .molv{display:contents}
 .bn-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid #f0f0f0}
