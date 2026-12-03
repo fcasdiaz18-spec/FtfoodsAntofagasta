@@ -2495,6 +2495,7 @@ if(fsAuth){
       setTimeout(function(){ try{ var k='toroHola_'+(D.kpis.fecha||''); if(typeof toroShow==='function'&&!sessionStorage.getItem(k)){ sessionStorage.setItem(k,'1'); var n=toroNombre();
         toroShow('<b>¡Hola'+(n?', '+n:'')+'!</b> '+(D.kpis.dias_restantes===0?'Ya está el cierre del mes en Inicio. Cuéntanos cómo partimos el próximo con una reacción.':'Datos actualizados al '+D.kpis.fecha+'. ¡Vamos con todo!'),6000,false,5); } }catch(e){} },2200);
       try{ initRepSem(); renderCliMat(); initOpsGestion(); paintTaskBtn(); }catch(e){ console.error(e); }
+      try{ document.querySelectorAll('.molv').forEach(function(el){ var v=el.getAttribute('data-v'); el.innerHTML=v==='Todos'?focoMolSucHtml():focoMolHtml(v); }); }catch(e){ console.error(e); }
       if(typeof renderStockTrendBox==='function') renderStockTrendBox();
     }else{
       document.body.classList.add('locked');
@@ -5241,7 +5242,7 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('sb-p').addEventListener('input',function(){fp(this.value);});
 
   // Bono
-  var bn=focoMolSucHtml();
+  var bn='<div class="molv" data-v="Todos">'+focoMolSucHtml()+'</div>';
   Object.keys(D.bono.metas).filter(function(vn){return vn!=='Cuenta Sucursal';}).forEach(function(vn){
     var mt=D.bono.metas[vn];
     var col=D.colores[vn]||'#888';
@@ -5328,9 +5329,9 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
         +'<div id="'+rid+'" class="cc" style="margin-bottom:6px;" onclick="event.stopPropagation()">'+listHtml+'</div></div>';
     }
     bn+='<div class="bc" data-vend="'+vn+'">'
-      +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:.5px solid #f0f0f0">'
-      +'<div class="r27av" style="background:'+col+'22;color:'+col+';width:38px;height:38px;font-size:13px">'+ini+'</div>'
-      +'<div style="font-size:15px;font-weight:600">'+vn+'</div>'
+      +'<div class="bn-hd" style="border-bottom-color:'+col+'55">'
+      +'<div class="bn-av" style="border-color:'+col+';background:'+col+'18">'+(typeof mascPose==='function'?'<img src="'+mascPose(mascOf(vn),'ok')+'" alt="">':ini)+'</div>'
+      +'<div style="min-width:0"><div class="bn-nm">'+vn+'</div><div class="bn-sb"><i style="background:'+col+'"></i>'+(typeof mascOf==='function'&&mascOf(vn)==='vaca'?'Vendedora':'Vendedor')+' · Antofagasta</div></div>'
       +(isV?'<span style="margin-left:auto;background:#DAEEF3;color:#1F4E79;padding:3px 8px;border-radius:5px;font-size:10px">KPI Binario</span>':'')
       +'</div>';
     if(isV){
@@ -5373,7 +5374,7 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
       if(mt.rec!=null){ var pr3=Math.round(rec/mt.rec*100);
         bn+=irRec('Clientes recuperados',rec+' '+plCli(rec),mt.rec+' '+plCli(mt.rec),'Sin venta Jul ni Ago, activos Sep',pr3,vn); }
     }
-    bn+=focoMolHtml(vn);
+    bn+='<div class="molv" data-v="'+vn+'">'+focoMolHtml(vn)+'</div>';
     bn+='</div>';
   });
   if(D.bono && D.bono.pendiente){
@@ -10066,6 +10067,11 @@ function cmSave(){
 .rc-toro.w{height:52px}
 .kgrp{font-size:12px;font-weight:800;color:#2E5E2E;background:#EEF6EE;border-radius:8px;padding:5px 10px;margin:4px 0 8px;display:flex;gap:8px;align-items:baseline}.kgrp span{font-size:10px;font-weight:500;color:#6B625C}.kgrp.g{color:#1F4E79;background:#EEF2FA}
 .ktag{display:inline-block;margin-left:4px;font-size:7px;font-weight:800;border-radius:6px;padding:0 4px;vertical-align:1px;letter-spacing:.3px;text-transform:uppercase}.ktag.v{background:#E3F1E3;color:#2E5E2E}.ktag.g{background:#E3EBF7;color:#1F4E79}
+.molv{display:contents}
+.bn-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid #f0f0f0}
+.bn-av{width:50px;height:50px;border-radius:50%;border:2.5px solid #ccc;overflow:hidden;flex-shrink:0;display:flex;align-items:flex-start;justify-content:center;font-weight:800}
+.bn-av img{width:150%;margin-top:-3%;}
+.bn-nm{font-size:16px;font-weight:800;color:#241F1F;line-height:1.15}.bn-sb{font-size:10.5px;color:#8A8079;margin-top:2px;display:flex;align-items:center;gap:5px}.bn-sb i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .rc-mb{display:inline-block;background:#9C1C1C;color:#fff;font-size:10.5px;font-weight:800;border-radius:12px;padding:2px 9px;margin-left:6px;vertical-align:2px}
 .rc-mt{display:block;font-size:9px;font-weight:800;color:#9C1C1C}
 .rc-h{display:flex;justify-content:space-between;margin-bottom:5px}
