@@ -7707,14 +7707,15 @@ function r27Css(){ return '<style>.r27-sec{display:flex;gap:10px;align-items:cen
 function rep27Html(full){ return r27Css()+(full?r27Resumen():'')+r27Gestion()+r27Exig(full)+r27Libro()+(full?r27Renta()+r27Refaseo()+r27Tope()+r27Comb()+'<div class="ee-n" style="margin-top:12px">Supuestos: pozos 2027 iguales a 2026 ($1.240.000 + $1.240.000); el PPTO 2027 baja la cuenta de bonos de producción, así que conviene confirmar los pozos. Real 2026 de enero a octubre según Resumen EERR; noviembre según el panel y diciembre estimado. El pago 2026 calculado con el modelo da $3.431.237 en julio vs $3.355.270 pagado (2% de diferencia por la fuente del margen).</div>':''); }
 
 // ===== Histórico: venta por cliente y por comuna (meses cerrados CLI_MES + mes en curso) =====
-var HCLI={v:'com',sel:[],q:'',vend:'',com:'',sort:'u',exp:{},inclAnt:false,ch:null,ch2:null};
-var CLI_COM_LIST=['Antofagasta','Mejillones','Tocopilla','Calama','Iquique','Taltal','María Elena','Sierra Gorda','Otra'];
+var HCLI={v:'com',sel:[],q:'',vend:'',com:'',sort:'u',exp:{},inclAnt:false,ch:null,ch2:null,chw:null,pin:'',modo:'mes'};
+(function(){try{HCLI.pin=localStorage.getItem('hcli_pin')||'';HCLI.modo=localStorage.getItem('hcli_modo')||'mes';}catch(e){}})();
+var CLI_COM_LIST=['Antofagasta','Mejillones','Tocopilla','Calama','Iquique','Taltal','María Elena','Otra']; // Sierra Gorda se cuenta en Calama
 var CLI_COM_COL={'Antofagasta':'#8A8079','Mejillones':'#1F4E79','Tocopilla':'#6A3D9A','Calama':'#8C1717','Iquique':'#C9781E','Taltal':'#2F6B3C','María Elena':'#B0558F','Sierra Gorda':'#4F7F8F','Otra':'#5B5B5B'};
 var CLI_COM_SEED={"776514268":"Mejillones","781664960":"Mejillones","781053406":"Calama","783861070":"Calama","763254607":"Calama","77874323K":"Iquique"};
 var CLI_COM_FS=null;
 (function(){try{CLI_COM_FS=JSON.parse(localStorage.getItem('cli_com')||'null');}catch(e){}})();
-function hcliCom(cod){var m=CLI_COM_FS||{};return m[cod]||CLI_COM_SEED[cod]||hcliPobl(cod)||'';}
-function hcliPobl(cod){ if(typeof NC_HIST==='undefined') return ''; var r=''; Object.keys(NC_HIST).forEach(function(k){ var c=NC_HIST[k].cli[cod]; if(c&&c[1]){ var p=c[1].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); CLI_COM_LIST.forEach(function(x){ if(x.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')===p) r=x; }); } }); return r; }
+function hcliCom(cod){var m=CLI_COM_FS||{};var c=m[cod]||CLI_COM_SEED[cod]||hcliPobl(cod)||'';return c==='Sierra Gorda'?'Calama':c;}
+function hcliPobl(cod){ if(typeof NC_HIST==='undefined') return ''; var r=''; Object.keys(NC_HIST).forEach(function(k){ var c=NC_HIST[k].cli[cod]; if(c&&c[1]){ var p=c[1].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); if(p==='SIERRA GORDA') r='Calama'; CLI_COM_LIST.forEach(function(x){ if(x.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')===p) r=x; }); } }); return r; }
 function hcliComEf(cod){return hcliCom(cod)||'Antofagasta';}
 function hcliListen(){
   if(hcliListen.on||typeof fsDB==='undefined'||!fsDB) return; hcliListen.on=1;
@@ -7767,9 +7768,15 @@ function hcliRender(){
   var K=D.kpis||{}, MS=hcliMeses(), nC=MS.length-1;
   var h='<div class="sec" style="margin-top:4px;">&#129517; Venta por comuna y por cliente <span style="font-weight:400;color:#8A8079;font-size:11px">· meses cerrados '+MS[0]+'–'+MS[nC-1]+' + '+MS[nC].replace('*','')+' en curso ('+(K.dias_trabajados||0)+' de '+(K.dias_totales||0)+' días)</span></div>';
   h+='<div class="fbtns" style="margin-bottom:8px"><button class="fbtn'+(HCLI.v==='com'?' on':'')+'" onclick="hcliView(\'com\')">Por comuna</button><button class="fbtn'+(HCLI.v==='cli'?' on':'')+'" onclick="hcliView(\'cli\')">Por cliente</button></div>';
-  h+='<div class="card" style="padding:10px 12px;margin-bottom:14px">'+(HCLI.v==='com'?hcliComHtml():hcliCliHtml())+'</div>';
+  if(HCLI.v==='com'){
+    var CP=CLI_COM_LIST.filter(function(c){return c!=='Antofagasta';});
+    h+='<div class="hw-bar"><div class="hw-seg"><button class="'+(HCLI.modo!=='sem'?'on':'')+'" onclick="hcliModo(\'mes\')">Mensual</button><button class="'+(HCLI.modo==='sem'?'on':'')+'" onclick="hcliModo(\'sem\')">Semanal</button></div>'
+      +'<div class="hw-pins"><span>📌 Comuna fijada:</span><button class="'+(!HCLI.pin?'on':'')+'" onclick="hcliPinSet(\'\')">Todas</button>'+CP.map(function(c){return '<button class="'+(HCLI.pin===c?'on':'')+'" style="--c:'+CLI_COM_COL[c]+'" onclick="hcliPinSet(\''+c+'\')"><i></i>'+c+'</button>';}).join('')+'</div></div>';
+    h+=hcliFugaHtml(hcliData().filter(function(r){return HCLI.pin?r.com===HCLI.pin:true;}));
+  }
+  h+='<div class="card" style="padding:10px 12px;margin-bottom:14px">'+(HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemHtml():hcliComHtml()):hcliCliHtml())+'</div>';
   box.innerHTML=h;
-  setTimeout(HCLI.v==='com'?hcliComChart:hcliCliChart,30);
+  setTimeout(HCLI.v==='com'?(HCLI.modo==='sem'?hcliSemChart:hcliComChart):hcliCliChart,30);
 }
 // ---------- por comuna
 function hcliComAgg(R){
@@ -7778,9 +7785,83 @@ function hcliComAgg(R){
     r.h.forEach(function(x,i){a.h[i][0]+=x[0];a.h[i][1]+=x[1];a.h[i][2]+=x[2];if(x[0]>0)a.h[i][3]++;});});
   return CLI_COM_LIST.filter(function(c){return A[c];}).map(function(c){return A[c];});
 }
+// ---------- semanal por comuna (DEM_CLIP: venta por cliente por corte) + comuna fijada + alerta de fugas
+function hcliWk(){
+  if(hcliWk.c) return hcliWk.c;
+  var C=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null; if(!C) return null;
+  var wk=function(f){ var d=new Date(f+'T00:00:00Z'), dn=(d.getUTCDay()+6)%7; return new Date(d.getTime()-dn*864e5).toISOString().slice(0,10); };
+  // el primer corte trae acumulado desde inicio de mes (dt>1): esa semana se omite para no inflar la tendencia
+  var skip=C.rec.length&&C.rec[0].dt>1?wk(C.rec[0].f):null;
+  var W={}; C.rec.forEach(function(r){ if(wk(r.f)!==skip) W[wk(r.f)]=1; }); var WK=Object.keys(W).sort(), ix={}; WK.forEach(function(k,i){ix[k]=i;});
+  var P={}; C.rec.forEach(function(r){ var w=ix[wk(r.f)]; if(w==null) return; Object.keys(r.x).forEach(function(v){ r.x[v].forEach(function(e){ var cod=C.cl[e[0]];
+    var a=P[cod]||(P[cod]=WK.map(function(){return [0,0,0];})); a[w][0]+=e[2]; a[w][1]+=e[3]*1000; a[w][2]+=e[4]*1000; }); }); });
+  var lab=WK.map(function(k){ var d=new Date(k+'T00:00:00Z'), y=new Date(Date.UTC(d.getUTCFullYear(),0,4)), n=1+Math.round(((d-y)/864e5-3+((y.getUTCDay()+6)%7))/7); return 'S'+n; });
+  lab[lab.length-1]+='*';
+  return hcliWk.c={WK:WK,lab:lab,P:P};
+}
+function hcliPinSet(c){ HCLI.pin=c; try{localStorage.setItem('hcli_pin',c||'');}catch(e){} hcliRender(); }
+function hcliModo(m){ HCLI.modo=m; try{localStorage.setItem('hcli_modo',m);}catch(e){} hcliRender(); }
+function hcliFugas(R){ // clientes importantes que dejaron de comprar: promedio >= $1 MM/mes en los 3 ultimos cierres y 3+ semanas sin compra
+  var X=hcliWk(), MS=hcliMeses(), n=MS.length, lc=n-2, out=[];
+  R.forEach(function(r){ var p3=[lc,lc-1,lc-2].filter(function(i){return i>=0;}).map(function(i){return r.h[i][0];}), pr=p3.reduce(function(a,b){return a+b;},0)/(p3.length||1);
+    if(pr<1e6) return; var w=X&&X.P[r.cod], sin=null, last=null;
+    if(w){ for(var i=w.length-1;i>=0;i--){ if(w[i][0]>0.5){ last=i; break; } } sin=last==null?w.length:(w.length-1-last); }
+    else sin=(r.h[n-1][0]>0?0:4);
+    if(sin>=3) out.push({r:r,pr:pr,sin:sin,last:last!=null&&X?X.lab[last].replace('*',''):'—'}); });
+  return out.sort(function(a,b){return b.pr-a.pr;});
+}
+function hcliFugaHtml(R){
+  var F=hcliFugas(R); if(!F.length) return '';
+  var tot=F.reduce(function(a,x){return a+x.pr;},0);
+  return '<div class="hf-box"><div class="hf-t">🚨 Clientes importantes que se fugaron <span>'+F.length+' clientes · venta promedio en riesgo '+hMM(tot/1e6)+' al mes</span></div>'
+    +'<div style="overflow-x:auto"><table class="hf-tb"><tr><th style="text-align:left">Cliente</th><th style="text-align:left">Comuna</th><th style="text-align:left">Vendedor</th><th>Prom. mensual (3 cierres)</th><th>Última compra</th><th>Semanas sin compra</th></tr>'
+    +F.slice(0,12).map(function(x){ return '<tr><td style="text-align:left"><a href="#" onclick="hcliPick(\''+x.r.cod+'\');return false"><b>'+x.r.cli+'</b></a></td><td style="text-align:left"><span class="hf-dot" style="background:'+(CLI_COM_COL[x.r.com]||'#888')+'"></span>'+x.r.com+'</td><td style="text-align:left">'+(x.r.vend||'')+'</td><td><b>'+hMM(x.pr/1e6)+'</b></td><td>'+x.last+'</td><td><b style="color:'+(x.sin>=6?'#B33A3A':'#C55A11')+'">'+x.sin+'</b></td></tr>'; }).join('')
+    +'</table></div><div class="hf-n">Clientes con venta promedio de $1 MM o más al mes en los últimos 3 cierres y 3 semanas o más sin comprar.'+(F.length>12?' Se muestran los 12 de mayor venta.':'')+'</div></div>';
+}
+function hcliSemHtml(){
+  var X=hcliWk(); if(!X) return '<div style="color:#888">Sin datos semanales.</div>';
+  var R=hcliData(), pin=HCLI.pin||'', RR=R.filter(function(r){return pin?r.com===pin:r.com!=='Antofagasta';});
+  var nw=X.WK.length, z=function(){return X.WK.map(function(){return [0,0,0,0];});};
+  var T=z(); RR.forEach(function(r){ var w=X.P[r.cod]; if(!w) return; w.forEach(function(x,i){ T[i][0]+=x[0]; T[i][1]+=x[1]; T[i][2]+=x[2]; if(x[0]>0.5) T[i][3]++; }); });
+  var last4=T.slice(-5,-1), prev4=T.slice(-9,-5), s4=function(A,k){return A.reduce(function(a,x){return a+x[k];},0);};
+  var tk=prev4.length?(s4(last4,0)/s4(prev4,0)-1)*100:null;
+  var fk=function(v){return v>0.5?Math.round(v).toLocaleString('es-CL'):'<span style="color:#C9C2BA">—</span>';};
+  var h='<div class="hw-k"><div><span>Kilos últimas 4 semanas cerradas</span><b>'+Math.round(s4(last4,0)).toLocaleString('es-CL')+' kg</b>'+(tk!=null?'<i style="color:'+(tk>=0?'#2F6B3C':'#B33A3A')+'">'+(tk>=0?'▲ +':'▼ ')+Math.round(tk)+'% vs 4 anteriores</i>':'')+'</div>'
+    +'<div><span>Facturación últimas 4 semanas</span><b>'+hMM(s4(last4,1)/1e6)+'</b><i>'+hcliMg(s4(last4,1),s4(last4,2))+' margen</i></div>'
+    +'<div><span>Promedio semanal</span><b>'+Math.round(s4(last4,0)/4).toLocaleString('es-CL')+' kg</b><i>'+hMM(s4(last4,1)/4/1e6)+' por semana</i></div>'
+    +'<div><span>Clientes con compra (sem. pasada)</span><b>'+(T[nw-2]?T[nw-2][3]:0)+'</b><i>de '+RR.length+' clientes '+(pin||'fuera de Antofagasta')+'</i></div></div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px"><span style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px">TENDENCIA SEMANAL · '+(pin||'TODAS LAS COMUNAS FUERA DE ANTOFAGASTA').toUpperCase()+' · KILOS (barras) Y FACTURACIÓN (línea)</span></div>'
+    +'<div style="position:relative;height:240px"><canvas id="hcli-chw"></canvas></div>';
+  // tabla clientes x semana
+  var L=RR.map(function(r){ var w=X.P[r.cod]||z(); return {r:r,w:w,t:w.slice(-5,-1).reduce(function(a,x){return a+x[0];},0),p:w.slice(-9,-5).reduce(function(a,x){return a+x[0];},0)}; }).filter(function(x){return x.w.some(function(y){return y[0]>0.5;});}).sort(function(a,b){return b.t-a.t||b.p-a.p;});
+  h+='<div style="overflow-x:auto;margin-top:10px"><table style="font-size:10.5px;width:100%"><tr><th style="text-align:left">Cliente (kg por semana)</th>'+X.lab.map(function(l){return '<th>'+l+'</th>';}).join('')+'<th>Tendencia</th></tr>'
+    +L.map(function(x){ var d=x.p>0?(x.t/x.p-1)*100:null, mx=Math.max.apply(null,x.w.map(function(y){return y[0];}))||1;
+      return '<tr><td style="text-align:left;white-space:nowrap"><a href="#" onclick="hcliPick(\''+x.r.cod+'\');return false" style="color:#241F1F"><b>'+x.r.cli+'</b></a> <span style="color:#8A8079">· '+(x.r.vend||'')+(pin?'':' · '+x.r.com)+'</span></td>'
+        +x.w.map(function(y){ return '<td class="hw-c" style="'+(y[0]>0.5?'background:rgba(31,78,121,'+(0.08+0.5*y[0]/mx).toFixed(2)+')':'')+'" title="'+hMM(y[1]/1e6)+'">'+fk(y[0])+'</td>'; }).join('')
+        +'<td>'+(d==null?(x.t>0?'<span style="color:#2F6B3C;font-weight:700">nuevo</span>':''):'<span style="color:'+(d>=0?'#2F6B3C':'#B33A3A')+';font-weight:700">'+(d>=0?'▲ +':'▼ ')+Math.round(d)+'%</span>')+'</td></tr>'; }).join('')
+    +'<tr style="font-weight:800;border-top:2px solid #241F1F"><td style="text-align:left">Total '+(pin||'comunas')+'</td>'+T.map(function(y){return '<td>'+fk(y[0])+'</td>';}).join('')+'<td>'+(tk!=null?'<span style="color:'+(tk>=0?'#2F6B3C':'#B33A3A')+'">'+(tk>=0?'+':'')+Math.round(tk)+'%</span>':'')+'</td></tr></table></div>'
+    +'<div style="font-size:10px;color:#8A8079;margin-top:5px">* semana en curso. Tendencia = últimas 4 semanas cerradas vs las 4 anteriores. Pasa el mouse sobre una celda para ver la facturación de esa semana.</div>';
+  return h;
+}
+function hcliSemChart(){
+  var cv=document.getElementById('hcli-chw'); if(!cv||typeof Chart==='undefined') return; var X=hcliWk(); if(!X) return;
+  if(HCLI.chw){try{HCLI.chw.destroy();}catch(e){}}
+  var pin=HCLI.pin||'', R=hcliData().filter(function(r){return pin?r.com===pin:r.com!=='Antofagasta';});
+  var kg=X.WK.map(function(){return 0;}), nt=X.WK.map(function(){return 0;}), nc=X.WK.map(function(){return 0;});
+  R.forEach(function(r){ var w=X.P[r.cod]; if(!w) return; w.forEach(function(x,i){ kg[i]+=x[0]; nt[i]+=x[1]; if(x[0]>0.5) nc[i]++; }); });
+  var col=CLI_COM_COL[pin]||'#1F4E79';
+  HCLI.chw=new Chart(cv,{data:{labels:X.lab,datasets:[
+      {type:'bar',label:'Kilos',data:kg.map(Math.round),backgroundColor:kg.map(function(_,i){return i===kg.length-1?col+'66':col;}),borderRadius:4,yAxisID:'y',order:2},
+      {type:'line',label:'Facturación $ MM',data:nt.map(function(x){return Math.round(x/1e5)/10;}),borderColor:'#9C1C1C',backgroundColor:'#9C1C1C',tension:.3,pointRadius:3,yAxisID:'y1',order:1}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:function(c){return c.dataset.yAxisID==='y'?' Kilos: '+c.parsed.y.toLocaleString('es-CL')+' kg':' Facturación: $'+c.parsed.y.toLocaleString('es-CL',{minimumFractionDigits:1})+' MM';},afterBody:function(it){return 'Clientes con compra: '+nc[it[0].dataIndex];}}}},
+      scales:{x:{grid:{display:false}},y:{position:'left',ticks:{callback:function(v){return v.toLocaleString('es-CL')+' kg';}}},y1:{position:'right',grid:{display:false},ticks:{callback:function(v){return '$'+v;}}}}}});
+}
+
 function hcliComHtml(){
   var R=hcliData(), MS=hcliMeses(), n=MS.length, lc=n-2, G=hcliComAgg(R), nAs=R.filter(function(r){return r.asig;}).length;
   var tot=MS.map(function(_,i){return G.reduce(function(a,g){return a+g.h[i][0];},0);});
+  if(HCLI.pin){ G=G.filter(function(g){return g.com===HCLI.pin;}); HCLI.exp['c_'+HCLI.pin]=true; }
   var h='<div style="font-size:11px;color:#5B5450;background:#F7F4F0;border-radius:6px;padding:7px 10px;margin-bottom:8px">'
     +'<b>'+nAs+'</b> de '+R.length+' clientes tienen comuna asignada; el resto se cuenta en <b>Antofagasta</b>. '
     +(isAdmin?'Asígnala en <a href="#" onclick="hcliView(\'cli\');return false">Por cliente</a> (columna Comuna) o carga una lista RUT;Comuna con <a href="#" onclick="hcliBulk();return false">Carga masiva</a>.':'')
@@ -7811,7 +7892,7 @@ function hcliComHtml(){
 function hcliComChart(){
   var cv=document.getElementById('hcli-ch'); if(!cv||typeof Chart==='undefined') return;
   if(HCLI.ch){try{HCLI.ch.destroy();}catch(e){}}
-  var MS=hcliMeses(), G=hcliComAgg(hcliData()).filter(function(g){return HCLI.inclAnt||g.com!=='Antofagasta';});
+  var MS=hcliMeses(), G=hcliComAgg(hcliData()).filter(function(g){return HCLI.pin?g.com===HCLI.pin:(HCLI.inclAnt||g.com!=='Antofagasta');});
   HCLI.ch=new Chart(cv,{type:'bar',data:{labels:MS,datasets:G.map(function(g){return {label:g.com,data:g.h.map(function(x){return Math.round(x[0]/1e5)/10;}),backgroundColor:CLI_COM_COL[g.com],borderRadius:3,maxBarThickness:38};})},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+c.parsed.y.toLocaleString('es-CL',{minimumFractionDigits:1})+' MM';}}}},
       scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:function(v){return '$'+v;}}}}}});
@@ -10067,6 +10148,17 @@ function cmSave(){
 .rc-toro.w{height:52px}
 .kgrp{font-size:12px;font-weight:800;color:#2E5E2E;background:#EEF6EE;border-radius:8px;padding:5px 10px;margin:4px 0 8px;display:flex;gap:8px;align-items:baseline}.kgrp span{font-size:10px;font-weight:500;color:#6B625C}.kgrp.g{color:#1F4E79;background:#EEF2FA}
 .ktag{display:inline-block;margin-left:4px;font-size:7px;font-weight:800;border-radius:6px;padding:0 4px;vertical-align:1px;letter-spacing:.3px;text-transform:uppercase}.ktag.v{background:#E3F1E3;color:#2E5E2E}.ktag.g{background:#E3EBF7;color:#1F4E79}
+.hw-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
+.hw-seg{display:flex;background:#F3EFEA;border-radius:8px;padding:2px}.hw-seg button{border:0;background:none;font-size:11px;font-weight:700;color:#6B625C;padding:5px 12px;border-radius:6px;cursor:pointer}.hw-seg button.on{background:#fff;color:#9C1C1C;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hw-pins{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.hw-pins span{font-size:10.5px;font-weight:700;color:#6B625C;margin-right:2px}
+.hw-pins button{border:1px solid #E3DDD6;background:#fff;border-radius:14px;padding:3px 10px;font-size:10.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.hw-pins button i{width:8px;height:8px;border-radius:50%;background:var(--c,#888)}
+.hw-pins button.on{background:#241F1F;color:#fff;border-color:#241F1F}
+.hw-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:6px}.hw-k>div{background:#F7F4F0;border-radius:8px;padding:7px 10px}.hw-k span{display:block;font-size:9px;font-weight:700;color:#8A8079;text-transform:uppercase;letter-spacing:.3px}.hw-k b{font-size:17px;color:#241F1F}.hw-k i{display:block;font-style:normal;font-size:10px;font-weight:700}
+.hw-c{text-align:center;font-variant-numeric:tabular-nums}
+.hf-box{background:#FFF4F2;border:1px solid #F3C6C6;border-left:4px solid #B33A3A;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.hf-t{font-size:12.5px;font-weight:800;color:#9C0006;margin-bottom:5px}.hf-t span{font-size:10.5px;font-weight:600;color:#6B625C;margin-left:6px}
+.hf-tb{width:100%;font-size:11px}.hf-tb td,.hf-tb th{text-align:center}.hf-tb a{color:#241F1F}.hf-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.hf-n{font-size:9.5px;color:#8A8079;margin-top:4px}
 .molv{display:contents}
 .bn-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid #f0f0f0}
 .bn-av{width:50px;height:50px;border-radius:50%;border:2.5px solid #ccc;overflow:hidden;flex-shrink:0;display:flex;align-items:flex-start;justify-content:center;font-weight:800}
