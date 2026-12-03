@@ -4046,6 +4046,9 @@ function semCatLostX(tr,ci){
   h+='</div><div class="scl-n">Semanas S'+W[0].w.s+'–S'+W[5].w.s+' = base (lo que compraba); S'+W[6].w.s+'–S'+W[7].w.s+' = semanas sin compra (rojo). Venta perdida = promedio semanal de la base × semanas sin compra desde su última compra. $/kg suc. hoy = precio promedio al que la sucursal vendió ese producto en las 2 últimas semanas.</div></div>';
   out(h);
 }
+var semCatLostSort={k:'perd',d:-1};
+function semCatLostTh(k,t,al){ var on=semCatLostSort.k===k; return '<th class="scl-th'+(on?' on':'')+'" style="text-align:'+al+'" onclick="semCatLostBy(\''+k+'\')">'+t+' <span>'+(on?(semCatLostSort.d<0?'▼':'▲'):'⇅')+'</span></th>'; }
+function semCatLostBy(k){ if(semCatLostSort.k===k) semCatLostSort.d*=-1; else semCatLostSort={k:k,d:(k==='cli'||k==='v'||k==='mot')?1:-1}; renderSemCat(); }
 function semCatLostTog(){ semCatLostAll=!semCatLostAll; renderSemCat(); }
 function renderSemCat(){
   var card=document.getElementById('semcat-card'); if(!card) return;
@@ -4168,6 +4171,9 @@ function renderSemCat(){
     var L=Object.keys(cnt).filter(function(c){return cnt[c]>=3&&!rs[c]&&(!_mvL||CL.vend[c]===_mvL);}).sort(function(a,b){return cnt[b]-cnt[a]||(ult[b].w.key>ult[a].w.key?1:-1);});
     var ncL=semCatF.cat==='Todas'?'':' de '+semCatF.cat.toLowerCase();
     if(L.length){
+      var SK=semCatLostSort, nmC=function(c){return (DEM_CLI.n[+c])||DEM_CLI.cl[+c];}, pf={}; L.forEach(function(c){ var x=lostCalc(DEM_CLI.cl[+c]); pf[c]=x&&x.T?x.T.perd:0; });
+      var key=function(c){ switch(SK.k){ case 'cli': return nmC(c); case 'v': return CL.vend[c]||''; case 'sem': return cnt[c]; case 'ult': return ult[c].w.key; case 'mot': var r=LOST_DB.m[lostKey(DEM_CLI.cl[+c])]; return r?(LOST_MOT[r.mot]||['',''])[1]:'~'; default: return pf[c]; } };
+      L.sort(function(a,b){ var x=key(a), y=key(b); var r=(typeof x==='string')?x.localeCompare(y,'es'):(x-y); if(!r) r=pf[b]-pf[a]; return r*SK.d; });
       var show=semCatLostAll?L:L.slice(0,12);
       lostH='<div style="background:#FFF4F4;border:1px solid #F3C6C6;border-radius:8px;padding:8px 12px;font-size:11.5px">'
         +'<div style="font-weight:800;color:#9C0006;margin-bottom:4px">⚠️ '+L.length+' cliente'+(L.length>1?'s':'')+' frecuente'+(L.length>1?'s':'')+ncL+' sin compra en S'+rows[rows.length-2].w.s+'–S'+rows[rows.length-1].w.s
@@ -4176,7 +4182,7 @@ function renderSemCat(){
             return '<div class="scl-sum"><div><span>Venta perdida estimada</span><b>$'+Math.round(tp*1000).toLocaleString('es-CL')+'</b></div><div><span>Promedio por cliente</span><b>$'+Math.round(n?tp/n*1000:0).toLocaleString('es-CL')+'</b></div>'
               +'<div><span>Con motivo registrado</span><b>'+nm+' de '+L.length+'</b></div><div class="mo">'+(Object.keys(mo).length?Object.keys(mo).sort(function(a,b){return mo[b]-mo[a];}).map(function(m){return '<span class="lm-chip">'+LOST_MOT[m][0]+' '+LOST_MOT[m][1]+' · '+mo[m]+'</span>';}).join(' '):'<span style="color:#888;font-size:10px">Toca un cliente, revisa la tendencia y registra el motivo.</span>')
               +(Object.keys(LOST_DB.m||{}).length&&(typeof isAdmin!=='undefined'&&isAdmin)?'<button class="fbtn" style="margin-left:auto" onclick="event.stopPropagation();lostLog()">📋 Registro de motivos ('+Object.keys(LOST_DB.m).length+')</button>':'')+((typeof esFelipe==='function'&&esFelipe())?'<label class="lm-cfg"><input type="checkbox" '+(LOST_DB.cfg&&LOST_DB.cfg.vend?'checked':'')+' onchange="lostCfgVend(this.checked)"> Pedir a los vendedores que completen el motivo de sus clientes</label>':'')+'</div></div>'; })()
-        +'<div class="scl-sc"><table style="font-size:11px;width:100%;margin:0"><tr><th style="text-align:left">Cliente</th>'+(semCatVend()?'':'<th style="text-align:left">Vendedor</th>')+'<th>Semanas con compra (de 6)</th><th>Última compra</th><th style="text-align:right">Venta perdida est.</th><th>Motivo</th></tr>'
+        +'<div class="scl-sc"><table style="font-size:11px;width:100%;margin:0"><tr>'+semCatLostTh('cli','Cliente','left')+(semCatVend()?'':semCatLostTh('v','Vendedor','left'))+semCatLostTh('sem','Semanas con compra (de 6)','center')+semCatLostTh('ult','Última compra','center')+semCatLostTh('perd','Venta perdida est.','right')+semCatLostTh('mot','Motivo','left')+'</tr>'
         +show.map(function(c){var v=CL.vend[c]||'', col=(D.colores||{})[v]||'#888';
           var lc=lostCalc(DEM_CLI.cl[+c]), lp=lc&&lc.T?lc.T.perd:0, lr=LOST_DB.m[lostKey(DEM_CLI.cl[+c])];
           return '<tr class="scl-r" data-c="'+c+'" data-r="'+DEM_CLI.cl[+c]+'" data-v="'+v+'" onclick="semCatLostX(this,'+c+')" title="Ver productos que dejó de comprar"><td><span class="scl-a">▸</span> <b>'+((DEM_CLI.n[+c])||DEM_CLI.cl[+c])+'</b> <span style="color:#999;font-family:monospace;font-size:10px">'+DEM_CLI.cl[+c]+'</span></td>'+(semCatVend()?'':'<td style="color:'+col+';font-weight:600">'+v+'</td>')
@@ -9993,6 +9999,7 @@ function cmSave(){
 .scl-sum>div{background:#fff;border:1px solid #F3C6C6;border-radius:8px;padding:6px 10px}.scl-sum span{display:block;font-size:9px;font-weight:700;color:#8A8079;text-transform:uppercase;letter-spacing:.3px}.scl-sum b{font-size:15px;color:#9C0006}
 .scl-sum .mo{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .lm-cfg{display:flex;gap:5px;align-items:center;font-size:10px;color:#555;width:100%;margin-top:3px;cursor:pointer}
+.scl-th{cursor:pointer;user-select:none;white-space:nowrap}.scl-th span{opacity:.55;font-size:9px}.scl-th.on span{opacity:1}.scl-th:hover{background:#3a3333 !important}
 .scl-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .scl-t th.wk,.scl-t td.wk{text-align:center;padding:3px 2px;width:34px}.scl-t th.rc{background:#9C0006 !important}
 .wc{display:inline-block;min-width:28px;height:18px;line-height:18px;border-radius:4px;background:#F1ECE6;font-size:9px;font-weight:700;color:#fff}
