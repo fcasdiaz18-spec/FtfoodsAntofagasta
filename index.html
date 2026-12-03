@@ -709,7 +709,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div class="cal-wrap"><div><div class="cal-dias"><span>Sem.</span><span>Lunes</span><span>Martes</span><span>Mi&#233;rcoles</span><span>Jueves</span><span>Viernes</span><span>S&#225;bado</span><span>Domingo</span></div><div id="cal-desp-grid"></div></div><div id="cal-desp-cons"></div></div>
   </div>
 <script>
-var CAL_DESP={"anio": 2026, "mes": 12, "nombre": "Diciembre 2026", "col": {"Calama": "#8C1717", "Mejillones": "#1F4E79", "Iquique": "#C9781E", "Tocopilla": "#6A3D9A", "Carga de varas": "#2F6B3C"}, "desp": {"1": [["Carga de varas", ""]], "2": [["Iquique", ""], ["Tocopilla", ""]], "3": [["Calama", ""]], "7": [["Mejillones", "AM"]], "9": [["Carga de varas", ""], ["Tocopilla", ""]], "10": [["Iquique", ""], ["Calama", ""]], "14": [["Mejillones", "AM"], ["Calama", ""]], "15": [["Carga de varas", ""]], "16": [["Iquique", ""], ["Tocopilla", ""]], "17": [["Calama", ""]], "18": [["Calama", ""]], "21": [["Mejillones", "AM"], ["Calama", ""]], "22": [["Carga de varas", ""], ["Iquique", ""]], "23": [["Tocopilla", ""]], "28": [["Mejillones", "AM"], ["Calama", ""]], "29": [["Carga de varas", ""], ["Iquique", ""]], "30": [["Tocopilla", ""]]}, "fer": {"8": "Feriado", "25": "Navidad"}, "et": {"8": "Carga Calama Martes (Coordinar)"}, "prev": {"30": [["Calama", ""], ["Mejillones", ""]]}, "sig_fer": {"1": "Año Nuevo"}, "et_adm": {"31": "Revisar otro T2"}, "nota_adm": "Jueves 31: revisar opción de gestionar otro T2 para ese día, según ventas de la semana."};
+var CAL_DESP={"anio": 2026, "mes": 12, "nombre": "Diciembre 2026", "col": {"Calama": "#8C1717", "Mejillones": "#1F4E79", "Iquique": "#C9781E", "Tocopilla": "#6A3D9A", "Carga de varas": "#2F6B3C"}, "desp": {"1": [["Carga de varas", ""]], "2": [["Iquique", ""], ["Tocopilla", ""]], "3": [["Calama", ""]], "7": [["Mejillones", "AM"]], "9": [["Carga de varas", ""], ["Tocopilla", ""]], "10": [["Iquique", ""], ["Calama", ""]], "14": [["Mejillones", "AM"], ["Calama", ""]], "15": [["Carga de varas", ""]], "16": [["Iquique", ""], ["Tocopilla", ""]], "8": [["Calama", "", "Carga Calama (Coordinar)"]], "17": [["Calama", ""]], "18": [["Calama", ""]], "21": [["Mejillones", "AM"], ["Calama", ""]], "22": [["Carga de varas", ""], ["Iquique", ""]], "23": [["Tocopilla", ""]], "28": [["Mejillones", "AM"], ["Calama", ""]], "29": [["Carga de varas", ""], ["Iquique", ""]], "30": [["Tocopilla", ""]]}, "fer": {"8": "Feriado", "25": "Navidad"}, "et": {}, "fer_sin_txt": {"8": 1}, "prev": {"30": [["Calama", ""], ["Mejillones", ""]]}, "sig_fer": {"1": "Año Nuevo"}, "et_adm": {"31": "Revisar otro T2"}, "nota_adm": "Jueves 31: revisar opción de gestionar otro T2 para ese día, según ventas de la semana."};
 function calDespRender(){
   var C=CAL_DESP, g=document.getElementById('cal-desp-grid'), cb=document.getElementById('cal-desp-cons'); if(!g||!cb) return;
   var ADM=(typeof isAdmin!=='undefined'&&isAdmin)||(typeof isLogistica!=='undefined'&&isLogistica);
@@ -717,12 +717,12 @@ function calDespRender(){
   var ref=(hy*100+hm)<(C.anio*100+C.mes)?0:((hy*100+hm)>(C.anio*100+C.mes)?99:hd);
   var ini=new Date(C.anio,C.mes-1,1), off=(ini.getDay()+6)%7, nd=new Date(C.anio,C.mes,0).getDate();
   var prevN=new Date(C.anio,C.mes-1,0).getDate();
-  var dest=function(L){return (L||[]).map(function(x){var c=C.col[x[0]]||'#555';return '<span class="cal-dest" style="background:'+c+'">'+x[0]+(x[1]?' '+x[1]:'')+'</span>';}).join('');};
+  var dest=function(L){return (L||[]).map(function(x){var c=C.col[x[0]]||'#555';return '<span class="cal-dest" style="background:'+c+'">'+(x[2]||(x[0]+(x[1]?' '+x[1]:'')))+'</span>';}).join('');};
   var cells=[];
   for(var i=0;i<off;i++){var d=prevN-off+1+i; cells.push('<div class="cal-d otro'+(i>=5?' fin':'')+'"><div class="n">'+d+'</div>'+dest(C.prev[String(d)])+'</div>');}
   for(var d=1;d<=nd;d++){
     var wd=(off+d-1)%7, cl='cal-d'+(wd>=5?' fin':'')+(C.fer[d]?' fer':'')+(d===ref?' hoy':'')+(d<ref?' pas':'');
-    var et=[]; if(C.fer[d]) et.push(C.fer[d]); if(C.et[d]) et.push(C.et[d]); if(ADM&&(C.et_adm||{})[d]) et.push(C.et_adm[d]);
+    var et=[]; if(C.fer[d]&&!(C.fer_sin_txt||{})[d]) et.push(C.fer[d]); if(C.et[d]) et.push(C.et[d]); if(ADM&&(C.et_adm||{})[d]) et.push(C.et_adm[d]);
     cells.push('<div class="'+cl+'"><div class="n">'+d+'</div>'+dest(C.desp[String(d)])+(et.length?'<div class="cal-et">'+et.join(' · ')+'</div>':'')+'</div>');
   }
   var k=1; while(cells.length%7){var wd2=cells.length%7; cells.push('<div class="cal-d otro'+(wd2>=5?' fin':'')+((C.sig_fer||{})[k]?' fer':'')+'"><div class="n">'+k+'</div>'+((C.sig_fer||{})[k]?'<div class="cal-et">'+C.sig_fer[k]+'</div>':'')+'</div>'); k++;}
