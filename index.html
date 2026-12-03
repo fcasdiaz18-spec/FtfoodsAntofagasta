@@ -1866,59 +1866,54 @@ function rampHtml(S){
   return h;
 }
 
-// ===== Capacidad de camaras (donuts) · Felipe, Katherine y Ana Maria =====
-// Base: conteo de posiciones de Felipe (rack + piso) + ocupacion estimada con fotos del 03-12-2026. Editable (Firestore panel/camaras).
+// ===== Capacidad de camaras (donuts) · solo Felipe, Katherine Merino y Ana Maria =====
+// Capacidad = rack + piso + pasillo (por ahora siempre se usa) + altura por completar. Ocupacion = % estimado por Felipe. Editable (Firestore panel/camaras2).
 var CAMARAS={ready:true, foto:'03-12-2026',
-  list:[{id:'c1c',n:'Cámara 1 Congelado',t:'CONGELADO',rack:44,piso:25,pas:16,alt:22,o_rack:44,o_piso:25,o_pas:10,nota:'Rack y piso llenos. En el pasillo aún caben pallets (el picking sale hoy). Sobre el rack queda altura libre (posible 3er nivel).'},
-        {id:'c2c',n:'Cámara 2 Congelado',t:'CONGELADO',rack:40,piso:25,pas:6,alt:20,o_rack:32,o_piso:25,o_pas:4,nota:'En el 2º nivel del rack azul caben más pallets en altura (≈8); pasillo parcialmente usado.'},
-        {id:'c1v',n:'Cámara 1 Vacío (varas)',t:'VACIO',rack:27,piso:15,pas:6,alt:0,o_rack:23,o_piso:15,o_pas:4,nota:'En el 2º nivel del rack caben pallets en altura (≈4). Piso bajo el riel de varas ocupado.'},
-        {id:'c2v',n:'Cámara 2 Vacío (chica)',t:'VACIO',rack:22,piso:10,pas:0,alt:0,o_rack:22,o_piso:10,o_pas:0,nota:'Al 100%: solo caben algunas cajas sueltas, no pallets.'}]};
+  list:[{id:'c1c',n:'Cámara 1 Congelado',t:'CONGELADO',rack:44,piso:25,pas:16,alt:0,pct:90,nota:'Rack, piso y pasillo en uso; falta subir altura en algunas posiciones.'},
+        {id:'c2c',n:'Cámara 2 Congelado',t:'CONGELADO',rack:40,piso:25,pas:6,alt:6,pct:85,nota:'Falta altura en 2º nivel del pasillo y en racks.'},
+        {id:'c1v',n:'Cámara 1 Vacío (varas)',t:'VACIO',rack:27,piso:15,pas:6,alt:0,pct:82,nota:'Al 80–85%: faltan cajas por subir en altura.'},
+        {id:'c2v',n:'Cámara 2 Vacío (chica)',t:'VACIO',rack:22,piso:10,pas:0,alt:3,pct:90,nota:'Al 90%: queda espacio en altura.'}]};
 var CAM_FS=null;
 function camOk(){ var e=(currentUserEmail||'').toLowerCase(); return esFelipe()||e==='katherine.merino@ftfoods.cl'||/^ana[._-]?mar/.test(e); }
 function camListen(){ if(camListen.on||typeof fsDB==='undefined'||!fsDB) return; camListen.on=1;
-  try{ fsDB.collection('panel').doc('camaras').onSnapshot(function(d){ CAM_FS=(d&&d.exists&&d.data())||null; camRender(); }); }catch(e){} }
-function camList(){ var o=(CAM_FS&&CAM_FS.c)||{}; return CAMARAS.list.map(function(c){ var x={}; Object.keys(c).forEach(function(k){x[k]=c[k];}); var f=o[c.id]||{}; Object.keys(f).forEach(function(k){x[k]=f[k];}); return x; }); }
-function camSave(id){ var box=document.getElementById('camf-'+id); if(!box) return; var o={};
-  box.querySelectorAll('input[data-k]').forEach(function(i){ o[i.getAttribute('data-k')]=Math.max(0,parseInt(i.value,10)||0); });
-  var p={c:{},upd:Date.now(),por:currentUserEmail||''}; p.c[id]=o; CAM_FS=CAM_FS||{c:{}}; CAM_FS.c=CAM_FS.c||{}; CAM_FS.c[id]=o;
-  if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('camaras').set(p,{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));});
+  try{ fsDB.collection('panel').doc('camaras2').onSnapshot(function(d){ CAM_FS=(d&&d.exists&&d.data())||null; camRender(); }); }catch(e){} }
+function camList(){ var o=(CAM_FS&&CAM_FS.c)||{}; return CAMARAS.list.map(function(c){ var x={}; Object.keys(c).forEach(function(k){x[k]=c[k];}); var f=o[c.id]||{}; Object.keys(f).forEach(function(k){x[k]=f[k];});
+  x.cap=x.rack+x.piso+x.pas+x.alt; x.ocu=Math.round(x.cap*x.pct/100); x.lib=x.cap-x.ocu; return x; }); }
+function camSave(id){ if(!camOk()) return; var box=document.getElementById('camf-'+id); if(!box) return; var o={};
+  box.querySelectorAll('input[data-k]').forEach(function(i){ o[i.getAttribute('data-k')]=Math.max(0,Math.min(i.getAttribute('data-k')==='pct'?100:999,parseInt(i.value,10)||0)); });
+  var p={c:{},upd:Date.now(),por:currentUserEmail||''}; p.c[id]=o; CAM_FS=CAM_FS||{c:{}}; CAM_FS.c=CAM_FS.c||{}; CAM_FS.c[id]=o; CAM_FS.upd=p.upd;
+  if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('camaras2').set(p,{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));});
   camRender(); }
 function camDonut(c){
-  var nom=c.rack+c.piso, max=nom+c.pas, ocu=c.o_rack+c.o_piso+c.o_pas, R=46, C=2*Math.PI*R, tot=Math.max(max,ocu)||1, acc=0;
-  var seg=function(v,col,dash){ if(v<=0) return ''; var l=C*v/tot, s='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="16" stroke-dasharray="'+Math.max(l-1.2,0.5).toFixed(1)+' '+(C-l+1.2).toFixed(1)+'" stroke-dashoffset="'+(-acc).toFixed(1)+'" transform="rotate(-90 60 60)"'+(dash?' opacity=".55"':'')+'><title></title></circle>'; acc+=l; return s; };
-  var p=Math.round(ocu/nom*100), col=p>105?'#C62828':p>=95?'#B07A12':'#2E7D32';
-  var svg='<svg viewBox="0 0 120 120" width="128" height="128"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#EEE8E2" stroke-width="16"/>'
-    +seg(c.o_rack,'#1F4E79')+seg(c.o_piso,'#5B8DB8')+seg(c.o_pas,'#C62828')+seg(Math.max(nom-c.o_rack-c.o_piso,0),'#CFE8CF')+seg(Math.max(c.pas-c.o_pas,0),'#F6D5D5',1)
-    +'<text x="60" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="'+col+'">'+p+'%</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#777">'+ocu+' de '+nom+' pallets</text></svg>';
-  var libre=nom-c.o_rack-c.o_piso, libP=c.pas-c.o_pas;
+  var R=46, C=2*Math.PI*R, col=c.pct>=95?'#C62828':c.pct>=88?'#B07A12':'#2E7D32', l=C*c.pct/100;
+  var svg='<svg viewBox="0 0 120 120" width="128" height="128"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#E4F1E4" stroke-width="16"/>'
+    +'<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="16" stroke-dasharray="'+l.toFixed(1)+' '+(C-l).toFixed(1)+'" transform="rotate(-90 60 60)"/>'
+    +'<text x="60" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="'+col+'">'+c.pct+'%</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#777">'+c.ocu+' de '+c.cap+' pallets</text></svg>';
   return '<div class="cam-c"><div class="cam-n">'+(c.t==='VACIO'?'🥩 ':'❄️ ')+c.n+'</div>'+svg
-    +'<div class="cam-r"><span><i style="background:#1F4E79"></i>Rack '+c.o_rack+'/'+c.rack+'</span><span><i style="background:#5B8DB8"></i>Piso '+c.o_piso+'/'+c.piso+'</span><span><i style="background:#C62828"></i>Pasillo '+c.o_pas+'/'+c.pas+'</span></div>'
-    +'<div class="cam-f">'+(libre>0?'<b style="color:#2E7D32">'+libre+' posiciones libres</b> en rack/piso':'<b style="color:#C62828">Sin posiciones libres</b> en rack/piso')+(libP>0?' · '+libP+' más usando pasillo':'')+(c.alt?'<br><span style="color:#1F4E79">+'+c.alt+' con un nivel más en altura</span>':'')+'</div>'
+    +'<div class="cam-r"><span>Rack '+c.rack+'</span><span>Piso '+c.piso+'</span><span>Pasillo '+c.pas+'</span>'+(c.alt?'<span>Altura +'+c.alt+'</span>':'')+'</div>'
+    +'<div class="cam-f"><b style="color:'+(c.lib>0?'#2E7D32':'#C62828')+'">'+(c.lib>0?'≈'+c.lib+' pallets libres':'Sin espacio')+'</b></div>'
     +'<div class="cam-x">'+c.nota+'</div>'
-    +(camOk()?'<details class="cam-e"><summary>Ajustar conteo</summary><div id="camf-'+c.id+'" class="cam-in">'+[['rack','Rack (cap.)'],['piso','Piso (cap.)'],['pas','Pasillo (máx.)'],['alt','Nivel extra'],['o_rack','Rack ocupado'],['o_piso','Piso ocupado'],['o_pas','Pasillo ocupado']].map(function(k){return '<label>'+k[1]+'<input type="number" min="0" data-k="'+k[0]+'" value="'+c[k[0]]+'"></label>';}).join('')+'<button onclick="camSave(\''+c.id+'\')">Guardar</button></div></details>':'')+'</div>';
+    +'<details class="cam-e"><summary>Ajustar</summary><div id="camf-'+c.id+'" class="cam-in">'+[['pct','% ocupación'],['rack','Rack (pallets)'],['piso','Piso'],['pas','Pasillo'],['alt','Altura por completar']].map(function(k){return '<label>'+k[1]+'<input type="number" min="0" data-k="'+k[0]+'" value="'+c[k[0]]+'"></label>';}).join('')+'<button onclick="camSave(\''+c.id+'\')">Guardar</button></div></details></div>';
 }
 function camRender(){
   var box=document.getElementById('cam-cap-box'); if(!box) return;
   if(!CAMARAS.ready||!camOk()){ box.style.display='none'; box.innerHTML=''; return; }
   camListen();
   var L=camList(), S=(D.supply||{}), cam=S.cam||{}, P=S.params||{}, KP=P.kg_pos||923;
-  var T=function(t){ var A=L.filter(function(c){return c.t===t;}); var r={nom:0,max:0,ocu:0,alt:0}; A.forEach(function(c){r.nom+=c.rack+c.piso; r.max+=c.rack+c.piso+c.pas; r.ocu+=c.o_rack+c.o_piso+c.o_pas; r.alt+=c.alt;}); return r; };
+  var T=function(t){ var r={cap:0,ocu:0,lib:0}; L.filter(function(c){return c.t===t;}).forEach(function(c){r.cap+=c.cap; r.ocu+=c.ocu; r.lib+=c.lib;}); return r; };
   var tc=T('CONGELADO'), tv=T('VACIO');
-  // cuanto cabe en la proxima rampla: lo libre (con pasillo) + lo que se despacha hasta la llegada
-  var rd=function(t,tt){ var vd=(cam[t]&&cam[t].vd)||0, dias=4, sale=Math.round(vd*dias/KP); return {libre:tt.max-tt.ocu, sale:sale, cabe:Math.max(0,tt.max-tt.ocu+sale), cabeNom:Math.max(0,tt.nom-tt.ocu+sale)}; };
+  var rd=function(t,tt){ var vd=(cam[t]&&cam[t].vd)||0, sale=Math.round(vd*4/KP); return {sale:sale,cabe:Math.max(0,tt.lib+sale)}; };
   var rc=rd('CONGELADO',tc), rv=rd('VACIO',tv);
-  var h='<div class="card cam-box"><div class="cam-h"><div><div class="cam-t">❄️ Capacidad de cámaras</div><div class="cam-s">Posiciones de pallet por cámara · ocupación según fotos del '+((CAM_FS&&CAM_FS.upd)?new Date(CAM_FS.upd).toLocaleDateString('es-CL'):CAMARAS.foto)+' · SAP hoy: congelado ≈'+((cam.CONGELADO||{}).ocu||'—')+' y vacío ≈'+((cam.VACIO||{}).ocu||'—')+' posiciones llenas (a '+KP+' kg/pallet)</div></div>'
-    +'<div class="cam-tot"><div><span>Congelado</span><b style="color:'+(tc.ocu>tc.nom?'#C62828':'#2E7D32')+'">'+tc.ocu+'/'+tc.nom+'</b><i>'+Math.round(tc.ocu/tc.nom*100)+'%</i></div><div><span>Vacío</span><b style="color:'+(tv.ocu>tv.nom?'#C62828':'#2E7D32')+'">'+tv.ocu+'/'+tv.nom+'</b><i>'+Math.round(tv.ocu/tv.nom*100)+'%</i></div></div></div>'
+  var tot=function(lbl,t){ var p=Math.round(t.ocu/t.cap*100); return '<div><span>'+lbl+'</span><b style="color:'+(p>=95?'#C62828':p>=88?'#B07A12':'#2E7D32')+'">'+p+'%</b><i>'+t.ocu+' de '+t.cap+' · '+t.lib+' libres</i></div>'; };
+  var F=L.filter(function(c){return c.lib>0;}).sort(function(a,b){return b.lib-a.lib;});
+  var h='<div class="card cam-box"><div class="cam-h"><div><div class="cam-t">❄️ Capacidad de cámaras <span style="font-size:10px;font-weight:600;color:#8A8079">· solo Felipe, Katherine y Ana María</span></div><div class="cam-s">Capacidad = rack + piso + pasillo (en uso por ahora) + altura por completar. Ocupación estimada al '+((CAM_FS&&CAM_FS.upd)?new Date(CAM_FS.upd).toLocaleDateString('es-CL'):CAMARAS.foto)+'.</div></div>'
+    +'<div class="cam-tot">'+tot('Congelado',tc)+tot('Vacío',tv)+'</div></div>'
     +'<div class="cam-g">'+L.map(camDonut).join('')+'</div>'
-    +(function(){ var F=[]; L.forEach(function(c){ var a=c.rack-c.o_rack, b=c.piso-c.o_piso, p=c.pas-c.o_pas;
-        if(a>0) F.push([c.t,c.n,'rack (2º nivel / altura)',a]); if(b>0) F.push([c.t,c.n,'piso',b]); if(p>0) F.push([c.t,c.n,'pasillo',p]); });
-      var tf=function(t){return F.filter(function(x){return x[0]===t;}).reduce(function(a,x){return a+x[3];},0);};
-      return '<div class="cam-plan"><b>📍 Dónde cabe hoy</b> (orden sugerido: primero rack, luego piso y al final pasillo para no bloquear el movimiento)'
-        +'<div class="cam-pg">'+['CONGELADO','VACIO'].map(function(t){ var X=F.filter(function(x){return x[0]===t;}).sort(function(a,b){ var o={'rack (2º nivel / altura)':0,piso:1,pasillo:2}; return o[a[2]]-o[b[2]]; });
-          return '<div><span>'+(t==='VACIO'?'🥩 Vacío':'❄️ Congelado')+' · '+tf(t)+' pallets</span>'+(X.length?X.map(function(x){return '<div>'+x[3]+' en '+x[1].replace(/^Cámara /,'C')+' · '+x[2]+'</div>';}).join(''):'<div style="color:#C62828">Sin espacio para pallets</div>')+'</div>'; }).join('')+'</div></div>'; })()
-    +'<div class="cam-rp"><b>🚛 Próxima rampla (26 pallets)</b> · se despacha en ~4 días hábiles hasta su llegada: congelado libera ≈'+rc.sale+' posiciones y vacío ≈'+rv.sale+'.'
-    +'<div class="cam-rg"><div><span>Congelado</span><b>'+rc.cabeNom+'</b> pallets sin usar pasillo · <b>'+rc.cabe+'</b> usando pasillo</div><div><span>Vacío</span><b>'+rv.cabeNom+'</b> pallets sin usar pasillo · <b>'+rv.cabe+'</b> usando pasillo</div></div>'
-    +'<div class="cam-ft">Con un nivel más en altura se sumarían <b>'+tc.alt+'</b> posiciones en congelado y <b>'+tv.alt+'</b> en vacío (a validar midiendo altura de viga, pallet y techo). Ajusta los conteos en cada cámara cuando cambien; quedan guardados para todos.</div></div></div>';
+    +'<div class="cam-plan"><b>📍 Dónde cabe hoy</b> (completar altura primero, luego pasillo)<div class="cam-pg">'+['CONGELADO','VACIO'].map(function(t){ var X=F.filter(function(c){return c.t===t;});
+        return '<div><span>'+(t==='VACIO'?'🥩 Vacío · ':'❄️ Congelado · ')+X.reduce(function(a,c){return a+c.lib;},0)+' pallets</span>'+(X.length?X.map(function(c){return '<div>≈'+c.lib+' en '+c.n.replace(/^Cámara /,'C')+'</div>';}).join(''):'<div style="color:#C62828">Sin espacio</div>')+'</div>'; }).join('')+'</div></div>'
+    +'<div class="cam-rp"><b>🚛 Próxima rampla (26 pallets)</b> · lo libre hoy + lo que se despacha en ~4 días hábiles hasta su llegada (congelado ≈'+rc.sale+', vacío ≈'+rv.sale+' pallets)'
+    +'<div class="cam-rg"><div><span>Congelado</span>caben ≈<b>'+rc.cabe+'</b> pallets</div><div><span>Vacío</span>caben ≈<b>'+rv.cabe+'</b> pallets</div></div>'
+    +'<div class="cam-ft">Ajusta el % de cada cámara cuando cambie; queda guardado para Felipe, Katherine y Ana María.</div></div></div>';
   box.style.display=''; box.innerHTML=h;
 }
 function renderSupply(){
