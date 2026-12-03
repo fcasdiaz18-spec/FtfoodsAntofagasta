@@ -594,7 +594,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
 </script>
 <div class="sec" id="resumen-fecha">Resumen ejecutivo &#8212; al 02-09-2026</div><div class="gauge-panel"><div class="gauge-title"><span id="tit-proy">Proyeccion de Resultados &#8212; Julio 2026</span> <span id="dias-header" style="font-size:10px;font-weight:400;color:#9CA3AF;margin-left:10px;">18/21 d&#237;as trabajados &#183; 3 restantes</span></div><div class="gauge-grid">
 <div class="gauge-card">
-  <div class="gauge-lbl" style="font-size:8px;color:#9C1C1C;">FACTURACION MM$</div>
+  <div class="gauge-lbl" style="font-size:8px;color:#9C1C1C;">FACTURACION MM$<span class="ktag v">venta</span></div>
   <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
     <canvas id="dg1" width="78" height="78"></canvas>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
@@ -606,7 +606,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div id="dg1-proy" style="font-size:8px;color:#375623;font-weight:600;text-align:center;"></div>
 </div>
 <div class="gauge-card">
-  <div class="gauge-lbl" style="font-size:8px;color:#375623;">MARGEN BRUTO MM$</div>
+  <div class="gauge-lbl" style="font-size:8px;color:#375623;">MARGEN BRUTO MM$<span class="ktag v">venta</span></div>
   <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
     <canvas id="dg2" width="78" height="78"></canvas>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
@@ -618,7 +618,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div id="dg2-proy" style="font-size:8px;color:#375623;font-weight:600;text-align:center;"></div>
 </div>
 <div class="gauge-card">
-  <div class="gauge-lbl" style="font-size:8px;color:#1F4E79;">KILOS</div>
+  <div class="gauge-lbl" style="font-size:8px;color:#1F4E79;">KILOS<span class="ktag v">venta</span></div>
   <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
     <canvas id="dg3" width="78" height="78"></canvas>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
@@ -630,7 +630,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div id="dg3-proy" style="font-size:8px;color:#375623;font-weight:600;text-align:center;"></div>
 </div>
 <div class="gauge-card" id="ro-card">
-  <div class="gauge-lbl" style="font-size:8px;color:#7D6608;">RESULTADO OP. MM$</div>
+  <div class="gauge-lbl" style="font-size:8px;color:#7D6608;">RESULTADO OP. MM$<span class="ktag v">venta</span></div>
   <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
     <canvas id="dg4" width="78" height="78"></canvas>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
@@ -642,7 +642,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div id="dg4-proy" style="font-size:8px;color:#375623;font-weight:600;text-align:center;"></div>
 </div>
 <div class="gauge-card">
-  <div class="gauge-lbl" style="font-size:8px;color:#7030A0;">MARGEN % BRUTO</div>
+  <div class="gauge-lbl" style="font-size:8px;color:#7030A0;">MARGEN % BRUTO<span class="ktag v">venta</span></div>
   <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
     <canvas id="dg5" width="78" height="78"></canvas>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
@@ -654,7 +654,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   <div id="dg5-proy" style="font-size:8px;color:#375623;font-weight:600;text-align:center;"></div>
 </div>
 <div class="gauge-card" id="ret-ini-card" title="KPI de retención: % de los clientes que compraron el mes anterior y volvieron a comprar">
-  <div class="gauge-lbl" style="font-size:8px;color:#00695C;">KPI RETENCI&Oacute;N CLIENTES</div>
+  <div class="gauge-lbl" style="font-size:8px;color:#00695C;">KPI RETENCI&Oacute;N CLIENTES<span class="ktag g">gestión</span></div>
   <div style="position:relative;width:78px;height:78px;margin:4px auto 3px;">
     <canvas id="dg6" width="78" height="78"></canvas>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
@@ -803,7 +803,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 </div>
 
 </div></div>
-<div class="page" id="page-metas"><div class="pi"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div class="mt-head"><div id="mt-dias" class="mt-dias"></div><div id="mt-cal" class="mt-cal"></div></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="rc-wrap" style="display:none"><div class="sec" style="margin-top:16px">&#127937; Carrera a la meta &#8212; ranking de vendedores</div><div class="vpx card rc-wide" id="vpx"></div></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="exec-ins" style="display:none"></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
+<div class="page" id="page-metas"><div class="pi"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div class="mt-head"><div id="mt-dias" class="mt-dias"></div><div id="mt-cal" class="mt-cal"></div></div><div class="kgrp v">📈 KPIs de venta <span>facturación · margen $ · margen % · kilos</span></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="rc-wrap" style="display:none"><div class="sec" style="margin-top:16px">&#127937; Carrera a la meta &#8212; ranking de vendedores</div><div class="vpx card rc-wide" id="vpx"></div></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="exec-ins" style="display:none"></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
 <div class="page" id="page-vendedores"><div class="pi"><div class="sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">Desempeno individual &#8212; Clic en fila para ver detalle <span id="vend-total-clientes-badge" style="font-size:11px;font-weight:700;background:#EFF4FF;color:#1F4E79;padding:4px 10px;border-radius:12px;"></span></div><div style="max-height:460px;overflow-y:auto;border-radius:8px;margin-bottom:14px"><table id="tv"></table></div>
 
 <div id="vcs"></div></div></div>
@@ -5519,9 +5519,9 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
 // ===== Carrera de vendedores: podio + pistas por indicador y ranking general =====
 var vpxM='gen', vpxOpen=null;
 var RACE_M=[
- {k:'fact',l:'Facturación',a:'F',u:'$',d:1,hi:true},{k:'mg',l:'Margen $',a:'M$',u:'$',d:1,hi:true},{k:'mgp',l:'Margen %',a:'M%',u:'%',d:1,hi:true},{k:'kg',l:'Kilos',a:'K',u:'kg',d:0,hi:true},
- {k:'cli',l:'Clientes',a:'Cl',u:'',d:0,hi:true,info:true},{k:'ret',l:'Retención',a:'R',u:'%',d:1,hi:true,mt:'85% o más'},{k:'con',l:'Concentración',a:'C',u:'%',d:1,hi:false,mt:'bajo 35%'},{k:'amp',l:'Amplitud',a:'A',u:'%',d:1,hi:false,mt:'bajo 35%'},
- {k:'nc',l:'Rechazo NC',a:'N',u:'%',d:2,hi:false,mt:'2% o menos'},{k:'bono',l:'Bono gestión',a:'B',u:'%',d:0,hi:true,mt:'100% de sus metas'}];
+ {k:'fact',g:'v',l:'Facturación',a:'F',u:'$',d:1,hi:true},{k:'mg',g:'v',l:'Margen $',a:'M$',u:'$',d:1,hi:true},{k:'mgp',g:'v',l:'Margen %',a:'M%',u:'%',d:1,hi:true},{k:'kg',g:'v',l:'Kilos',a:'K',u:'kg',d:0,hi:true},
+ {k:'cli',g:'v',l:'Clientes',a:'Cl',u:'',d:0,hi:true,info:true},{k:'ret',g:'g',l:'Retención',a:'R',u:'%',d:1,hi:true,mt:'85% o más'},{k:'con',g:'g',l:'Concentración',a:'C',u:'%',d:1,hi:false,mt:'bajo 35%'},{k:'amp',g:'g',l:'Amplitud',a:'A',u:'%',d:1,hi:false,mt:'bajo 35%'},
+ {k:'nc',g:'g',l:'Rechazo NC',a:'N',u:'%',d:2,hi:false,mt:'2% o menos'},{k:'bono',g:'g',l:'Bono gestión',a:'B',u:'%',d:0,hi:true,mt:'100% de sus metas'}];
 function raceData(){
   if(raceData._c) return raceData._c;
   var K=D.kpis||{}, f=(K.dias_totales||1)/Math.max(K.dias_trabajados||1,1), B=D.bono||{};
@@ -5581,27 +5581,29 @@ function vpxRender(){
   var pos=function(r){ var p=prog(r); return p==null?0:Math.min(p,100); };
   var metaTxt=function(r){ if(gen) return ''; var x=r.M[vpxM]; if(!x||x.m==null) return '';
     if(vpxM==='fact'||vpxM==='mg'||vpxM==='kg') return 'esperado '+raceFmt(mm,x.m); if(vpxM==='mgp') return 'meta '+raceN(x.m,1)+'%'; if(vpxM==='cli') return 'prom. '+raceN(x.m,0); return mm.mt?'meta '+mm.mt:''; };
-  var sub=function(r){ if(gen) return r.ok+' de '+r.ev+' metas · '+raceN(r.sc,0)+'%'; var p=prog(r); return raceFmt(mm,val(r))+(p!=null&&vpxM!=='bono'?' · '+raceN(p<100?Math.floor(p):p,0)+'%':''); };
+  var sub=function(r){ if(gen){ var c=function(g){ var e=HAS.filter(function(q){return !q.info&&q.g===g&&r.M[q.k].ok!=null;}); return e.filter(function(q){return r.M[q.k].ok;}).length+'/'+e.length; }; return r.ok+' de '+r.ev+' metas · '+raceN(r.sc,0)+'%<span class="rc-mt" style="color:#6B625C">📈 venta '+c('v')+' · 🧭 gestión '+c('g')+'</span>'; } var p=prog(r); return raceFmt(mm,val(r))+(p!=null&&vpxM!=='bono'?' · '+raceN(p<100?Math.floor(p):p,0)+'%':''); };
   var ini=function(n){return n.split(' ').map(function(w){return w[0];}).join('').slice(0,2);};
   var HAS=RACE_M.filter(function(q){ return R.some(function(r){ return r.M[q.k]&&r.M[q.k].v!=null; }); });
   if(!gen&&!HAS.some(function(q){return q.k===vpxM;})){ vpxM='gen'; return vpxRender(); }
-  var chips=[['gen','🏁 General']].concat(HAS.map(function(x){return [x.k,x.l];}));
-  var h='<div class="rc-h"><div><div class="vpx-t">Carrera a la meta'+(!gen&&mm.mt?' <span class="rc-mb">🎯 Meta: '+mm.mt+'</span>':(!gen&&vpxM==='mgp'?' <span class="rc-mb">🎯 Meta específica por vendedor</span>':(!gen&&(vpxM==='fact'||vpxM==='mg'||vpxM==='kg')?' <span class="rc-mb">🎯 Meta: 100% de lo esperado a la fecha</span>':'')))+'</div><div class="vpx-st">'+(gen?'Ranking general del mes en curso: % de metas cumplidas de '+(R[0]?R[0].ev:9)+' indicadores con datos · '+HAS.filter(function(q){return !q.info;}).map(function(q){return '<b>'+q.a+'</b> '+q.l;}).join(' · '):({fact:'Avance vs lo esperado a la fecha según la venta diaria de los últimos 6 cierres',mg:'Avance vs lo esperado a la fecha según el margen diario de los últimos 6 cierres',kg:'Avance vs lo esperado a la fecha según los kilos diarios de los últimos 6 cierres',mgp:'Avance vs su meta específica de margen % (bono)',cli:'Informativo · vs su promedio mensual de los últimos 6 cierres',ret:'Mes en curso · clientes del mes anterior que ya volvieron a comprar · meta 85% o más',con:'Mes en curso · meta bajo 35%',amp:'Mes en curso · meta bajo 35%',nc:'Mes en curso · meta 2% o menos',bono:'Cumplimiento promedio de sus metas específicas del bono (proyectado)'})[vpxM])+'</div></div></div>'
-    +'<div class="rc-ch">'+chips.map(function(c){return '<button class="'+(vpxM===c[0]?'on':'')+'" onclick="vpxM=\''+c[0]+'\';vpxOpen=null;vpxRender()">'+c[1]+'</button>';}).join('')+'</div>';
+  var chips=[['gen','🏁 General']].concat(HAS.map(function(x){return [x.k,x.l,x.g];}));
+  var h='<div class="rc-h"><div><div class="vpx-t">Carrera a la meta'+(!gen&&mm.mt?' <span class="rc-mb">🎯 Meta: '+mm.mt+'</span>':(!gen&&vpxM==='mgp'?' <span class="rc-mb">🎯 Meta específica por vendedor</span>':(!gen&&(vpxM==='fact'||vpxM==='mg'||vpxM==='kg')?' <span class="rc-mb">🎯 Meta: 100% de lo esperado a la fecha</span>':'')))+'</div><div class="vpx-st">'+(gen?'Ranking general del mes en curso: % de metas cumplidas de '+(R[0]?R[0].ev:9)+' indicadores con datos · 📈 Venta: '+HAS.filter(function(q){return !q.info&&q.g==='v';}).map(function(q){return '<b>'+q.a+'</b> '+q.l;}).join(', ')+' · 🧭 Gestión: '+HAS.filter(function(q){return !q.info&&q.g==='g';}).map(function(q){return '<b>'+q.a+'</b> '+q.l;}).join(', '):({fact:'Avance vs lo esperado a la fecha según la venta diaria de los últimos 6 cierres',mg:'Avance vs lo esperado a la fecha según el margen diario de los últimos 6 cierres',kg:'Avance vs lo esperado a la fecha según los kilos diarios de los últimos 6 cierres',mgp:'Avance vs su meta específica de margen % (bono)',cli:'Informativo · vs su promedio mensual de los últimos 6 cierres',ret:'Mes en curso · clientes del mes anterior que ya volvieron a comprar · meta 85% o más',con:'Mes en curso · meta bajo 35%',amp:'Mes en curso · meta bajo 35%',nc:'Mes en curso · meta 2% o menos',bono:'Cumplimiento promedio de sus metas específicas del bono (proyectado)'})[vpxM])+'</div></div></div>'
+    +'<div class="rc-ch">'+[[null,''],['v','📈 Venta'],['g','🧭 Gestión']].map(function(G){ var cs=chips.filter(function(c){return G[0]?c[2]===G[0]:!c[2];}); if(!cs.length) return '';
+      return '<div class="rc-cg'+(G[0]?' '+G[0]:'')+'">'+(G[1]?'<span class="rc-gl">'+G[1]+'</span>':'')+cs.map(function(c){return '<button class="'+(vpxM===c[0]?'on':'')+'" onclick="vpxM=\''+c[0]+'\';vpxOpen=null;vpxRender()">'+c[1]+'</button>';}).join('')+'</div>'; }).join('')+'</div>';
   // podio con empates: mismo puesto para valores iguales
   var tk=function(r){ return gen?Math.round(r.sc*10):(prog(r)!=null?Math.round(prog(r)*10):Math.round((val(r)||0)*100)); };
   var G=[], rk={}; L.forEach(function(r){ var g=G[G.length-1]; if(g&&tk(g[0])===tk(r)) g.push(r); else G.push([r]); });
   G.forEach(function(g,gi){ g.forEach(function(r){ rk[r.n]=gi+1; }); });
   var P=[G[1],G[0],G[2]], HH=[52,70,38], PL=['2°','1°','3°'];
   h+='<div class="rc-bd"><div class="rc-pod">'+P.map(function(g,i){ if(!g) return '<div class="rc-p"></div>'; var first=i===1, r=g[0];
-    return '<div class="rc-p'+(first?' w':'')+'">'+'<div class="rc-avs">'+g.map(function(x){return '<div class="rc-av" style="background:'+x.c+'" title="'+x.n+'">'+ini(x.n)+'</div>';}).join('')+'</div><div class="rc-nm">'+g.map(function(x){return x.n.split(' ')[0];}).join(' · ')+'</div><div class="rc-vl">'+sub(r)+(g.length>1?' · empate':'')+'</div>'
+    return '<div class="rc-p'+(first?' w':'')+'">'+'<div class="rc-avs">'+g.map(function(x){return '<div class="rc-av" style="background:'+x.c+'" title="'+x.n+'">'+ini(x.n)+'</div>';}).join('')+'</div><div class="rc-nm">'+g.map(function(x){return x.n.split(' ')[0];}).join(' · ')+'</div><div class="rc-vl">'+sub(r).replace(/<span class="rc-mt".*<\/span>/,'')+(g.length>1?' · empate':'')+'</div>'
       +'<div class="rc-st" style="height:'+HH[i]+'px">'+PL[i]+(typeof mascPose==='function'?'<img class="rc-toro'+(first?' w':'')+'" src="'+mascPose(mascOf(r.n),first?'win':'ok')+'" alt="">':'')+'</div></div>'; }).join('')+'</div>';
   // pistas
   h+='<div class="rc-ls">'+L.concat(nil).map(function(r,i){ var p=pos(r), x=gen?null:r.M[vpxM], st=gen?'':(x.ok===true?'<span class="ok">✓</span>':x.ok===false?'<span class="no">✗</span>':'');
-    var dots=gen?'<div class="rc-dt">'+HAS.filter(function(q){return !q.info;}).map(function(q){var o=r.M[q.k].ok;return '<i class="'+(o===true?'ok':o===false?'no':'na')+'" title="'+q.l+': '+raceFmt(q,r.M[q.k].v)+(o===true?' ✓':o===false?' ✗':'')+'">'+q.a+'</i>';}).join('')+'</div>':'';
+    var dg=function(g){ return HAS.filter(function(q){return !q.info&&q.g===g;}).map(function(q){var o=r.M[q.k].ok;return '<i class="'+(o===true?'ok':o===false?'no':'na')+'" title="'+q.l+': '+raceFmt(q,r.M[q.k].v)+(o===true?' ✓':o===false?' ✗':'')+'">'+q.a+'</i>';}).join(''); };
+    var dots=gen?'<div class="rc-dt"><span class="rc-dg v">'+dg('v')+'</span><span class="rc-dg g">'+dg('g')+'</span></div>':'';
     return '<div class="rc-l'+(vpxOpen===r.n?' op':'')+'" onclick="vpxOpen=(vpxOpen===\''+r.n+'\'?null:\''+r.n+'\');vpxRender()"><span class="rc-k">'+(val(r)==null?'–':(rk[r.n]||i+1))+'</span><div class="rc-nm2"><b>'+r.n+'</b>'+dots+'</div>'
       +'<div class="rc-tr"><i class="rc-fl"></i><div class="rc-cr" style="left:0" data-p="'+p+'">'+raceCar(r.c)+'</div></div><div class="rc-v">'+st+' '+sub(r)+(metaTxt(r)?'<span class="rc-mt">'+metaTxt(r)+'</span>':'')+'</div></div>'
-      +(vpxOpen===r.n?'<div class="rc-dx">'+HAS.map(function(q){var y=r.M[q.k];return '<div><span>'+q.l+'</span><b class="'+(y.ok===true?'ok':y.ok===false?'no':'')+'">'+raceFmt(q,y.v)+(y.ok===true?' ✓':y.ok===false?' ✗':'')+'</b><small>'+(y.t||'')+'</small></div>';}).join('')+'</div>':''); }).join('')+'</div></div>';
+      +(vpxOpen===r.n?'<div class="rc-dx">'+HAS.slice().sort(function(a,b){return a.g<b.g?1:a.g>b.g?-1:0;}).map(function(q){var y=r.M[q.k];return '<div><span>'+q.l+'</span><b class="'+(y.ok===true?'ok':y.ok===false?'no':'')+'">'+raceFmt(q,y.v)+(y.ok===true?' ✓':y.ok===false?' ✗':'')+'</b><small>'+(y.t||'')+'</small></div>';}).join('')+'</div>':''); }).join('')+'</div></div>';
   box.innerHTML=h;
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ box.querySelectorAll('.rc-cr').forEach(function(c){ c.style.left='calc('+(+c.getAttribute('data-p'))+'% - '+(+c.getAttribute('data-p'))*0.34+'px)'; }); }); });
 }
@@ -7980,7 +7982,7 @@ function kpiRender(){
       +rows+'<div style="font-size:9.5px;color:#999;margin-top:5px;line-height:1.35">'+desc+'</div></div>'; };
   var who=V?V:'Sucursal Antofagasta';
   var h='<div style="background:#F7F4F0;border-radius:12px;padding:12px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">'
-    +'<div><div style="font-size:14px;font-weight:800;color:#241F1F">&#127919; KPIs '+mesCurL+' · '+who+'</div><div style="font-size:10.5px;color:#8A8079">Avance del mes en curso con su meta. Abajo de cada uno: cómo cerró '+kpiMesCorto(rc.mes).toLowerCase()+' y el acumulado del año.</div></div>';
+    +'<div><div style="font-size:14px;font-weight:800;color:#241F1F">&#129517; KPIs de gestión · '+mesCurL+' · '+who+'</div><div style="font-size:10.5px;color:#8A8079">Avance del mes en curso con su meta. Abajo de cada uno: cómo cerró '+kpiMesCorto(rc.mes).toLowerCase()+' y el acumulado del año.</div></div>';
   if(adm) h+='<select class="sb" style="width:auto;margin:0" onchange="KPI.v=this.value;KPI.exp=\'\';kpiRender()"><option value="">Sucursal</option>'+(D.vendedores||[]).map(function(x){return x.nombre;}).filter(function(n){return n!=='Cuenta Sucursal';}).map(function(n){return '<option'+(KPI.v===n?' selected':'')+'>'+n+'</option>';}).join('')+'</select>';
   h+='</div><div style="display:flex;gap:10px;flex-wrap:wrap">';
   var cierreL='Cierre '+kpiMesCorto(rc.mes).toLowerCase();
@@ -10056,10 +10058,15 @@ function cmSave(){
 .rc-wide .rc-l{grid-template-columns:18px 170px 1fr 130px}
 @media (max-width:900px){.rc-wide .rc-bd{grid-template-columns:1fr}.rc-wide .rc-l{grid-template-columns:14px 118px 1fr 96px}}
 .rc-toro.w{height:52px}
+.kgrp{font-size:12px;font-weight:800;color:#2E5E2E;background:#EEF6EE;border-radius:8px;padding:5px 10px;margin:4px 0 8px;display:flex;gap:8px;align-items:baseline}.kgrp span{font-size:10px;font-weight:500;color:#6B625C}.kgrp.g{color:#1F4E79;background:#EEF2FA}
+.ktag{display:inline-block;margin-left:4px;font-size:7px;font-weight:800;border-radius:6px;padding:0 4px;vertical-align:1px;letter-spacing:.3px;text-transform:uppercase}.ktag.v{background:#E3F1E3;color:#2E5E2E}.ktag.g{background:#E3EBF7;color:#1F4E79}
 .rc-mb{display:inline-block;background:#9C1C1C;color:#fff;font-size:10.5px;font-weight:800;border-radius:12px;padding:2px 9px;margin-left:6px;vertical-align:2px}
 .rc-mt{display:block;font-size:9px;font-weight:800;color:#9C1C1C}
 .rc-h{display:flex;justify-content:space-between;margin-bottom:5px}
-.rc-ch{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
+.rc-ch{display:flex;flex-wrap:wrap;gap:6px 10px;margin-bottom:6px;align-items:center}
+.rc-cg{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:2px 4px;border-radius:14px}.rc-cg.v{background:#EEF6EE}.rc-cg.g{background:#EEF2FA}
+.rc-gl{font-size:9.5px;font-weight:800;color:#555;margin:0 3px 0 2px;white-space:nowrap}
+.rc-dg{display:inline-flex;gap:2px;padding:1px 2px;border-radius:4px}.rc-dg.v{background:#EEF6EE}.rc-dg.g{background:#EEF2FA;margin-left:3px}
 .rc-ch button{border:1px solid #E3DDD6;background:#fff;border-radius:12px;padding:2px 8px;font-size:9.5px;font-weight:700;color:#6B625C;cursor:pointer}
 .rc-ch button.on{background:#9C1C1C;border-color:#9C1C1C;color:#fff}
 .rc-pod{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:4px 0 8px;position:relative}
