@@ -3456,6 +3456,7 @@ function togGrpEl2(gid){
   'Noviembre':{'Aníbal Marín':69,'Apolonides Agurto':38,'Carolina Aracena':26,'Helen Carreño':76,'Hernán Angulo':80,'Cuenta Sucursal':9,'Viviangel Sánchez':65}
 };
 function renderClientesHist(){
+  try{ bolListen(); }catch(e){}
   var tbl=document.getElementById('tv-clientes-hist');
   if(!tbl) return;
   var k=D.kpis;
@@ -7907,13 +7908,27 @@ function hcliNames(){
 var BOL_SEED=['249686751','262086658','250044747','240032074','255209264','250271441','265903169','264927501','287035020','289528547','291670679','263280245']; // lista boletas Calama (foto Felipe 03-12-2026)
 var BOL_FS={add:[],del:[]};
 function bolListen(){ if(bolListen.on||typeof fsDB==='undefined'||!fsDB) return; bolListen.on=1;
-  try{ fsDB.collection('panel').doc('boleta').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; BOL_FS={add:(x&&(x.add||x.c))||[],del:(x&&x.del)||[]}; if(typeof hcliRender==='function'&&document.getElementById('hcli-box')) hcliRender(); }); }catch(e){} }
+  try{ fsDB.collection('panel').doc('boleta').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; BOL_FS={add:(x&&(x.add||x.c))||[],del:(x&&x.del)||[]}; bolRefresh(); }); }catch(e){} }
+function bolLbl(cod,n){ n=String(n||'').replace(/ \(B\)$/,''); return bolEs(cod)?n+' (B)':n; }
+// pone/quita "(B)" en los nombres de clientes de todo el panel (Clientes, Histórico, matriz, flujo)
+function bolApply(){
+  (D.clientes||[]).forEach(function(c){ c.cli=bolLbl(c.cod_cli,c.cli); });
+  (D.top_clientes||[]).forEach(function(c){ c.cli=bolLbl(c.cod_cli,c.cli); });
+  (D.vendedores||[]).forEach(function(v){ (v.clientes||[]).forEach(function(c){ c.cli=bolLbl(c.cod_cli,c.cli); }); });
+  if(typeof HIST_CLIENTES_ACTIVOS!=='undefined') Object.keys(HIST_CLIENTES_ACTIVOS).forEach(function(m){ var o=HIST_CLIENTES_ACTIVOS[m]; Object.keys(o).forEach(function(k){ o[k]=bolLbl(k,o[k]); }); });
+  if(typeof DEM_CLI!=='undefined'&&DEM_CLI&&DEM_CLI.cl) DEM_CLI.cl.forEach(function(k,i){ if(DEM_CLI.n[i]) DEM_CLI.n[i]=bolLbl(k,DEM_CLI.n[i]); });
+  if(typeof cmData==='function') cmData._d=null; if(typeof hcliNames==='function') hcliNames.c=null;
+}
+function bolRefresh(){ bolApply(); var pg=function(id){var e=document.getElementById('page-'+id);return e&&e.classList.contains('active');};
+  try{ if(pg('historico')&&typeof hcliRender==='function') hcliRender(); }catch(e){}
+  try{ if(pg('clientes')){ renderClientesHist(); renderCliMat(); cfluRender(); } }catch(e){} }
 function bolEs(cod){ var c=String(cod); return BOL_FS.del.indexOf(c)<0&&(BOL_SEED.indexOf(c)>-1||BOL_FS.add.indexOf(c)>-1); }
 function bolNat(cod){ var c=String(cod); if(c.indexOf('N:')===0) return false; var n=parseInt(c.slice(0,-1),10); return n>0&&n<50000000; }
 function bolTog(cod){ if(!isAdmin) return; var c=String(cod), rm=function(a){var i=a.indexOf(c); if(i>-1) a.splice(i,1);};
   if(bolEs(c)){ rm(BOL_FS.add); if(BOL_SEED.indexOf(c)>-1) BOL_FS.del.push(c); } else { rm(BOL_FS.del); if(BOL_SEED.indexOf(c)<0) BOL_FS.add.push(c); }
   if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('boleta').set({add:BOL_FS.add,del:BOL_FS.del,c:BOL_FS.add,upd:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));});
-  hcliRender(); }
+  bolRefresh(); }
+bolApply();
 function hcliData(){
   bolListen();
   var M=(typeof CLI_MES!=='undefined')?CLI_MES:{c:{},meses:[]}, N=hcliNames(), cur={}, L=M.meses.length;
@@ -7925,7 +7940,7 @@ function hcliData(){
     var c=cur[k]; h=h.concat([c?[c.nt,c.kg,c.mg]:[0,0,0]]);
     if(!h.some(function(x){return x[0]>0;})) return;
     var v=(typeof CLI_VEND!=='undefined'&&CLI_VEND[k])||(c&&c.vend)||'';
-    var b=bolEs(k); R.push({cod:k,cli:(N[k]||k)+(b?' (B)':''),bol:b,vend:v,com:hcliComEf(k),asig:!!hcliCom(k),h:h});
+    var b=bolEs(k); R.push({cod:k,cli:bolLbl(k,N[k]||k),bol:b,vend:v,com:hcliComEf(k),asig:!!hcliCom(k),h:h});
   });
   return R;
 }
