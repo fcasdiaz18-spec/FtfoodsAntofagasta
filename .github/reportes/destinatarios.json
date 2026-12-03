@@ -1,0 +1,10 @@
+{
+  "_nota": "Correo de cada vendedor para el reporte semanal de los lunes. 'Todos' = reporte de la zona (solo administración). Deja un correo vacío para no enviar a esa persona.",
+  "Todos": ["felipe.castillo@ftfoods.cl"],
+  "Aníbal Marín": ["anibal.marin@ftfoods.cl"],
+  "Helen Carreño": ["helen.carreno@ftfoods.cl"],
+  "Apolonides Agurto": ["apolonides.agurto@ftfoods.cl"],
+  "Hernán Angulo": ["hernan.angulo@ftfoods.cl"],
+  "Viviangel Sánchez": ["viviangel.sanchez@ftfoods.cl"],
+  "Carolina Aracena": ["carolina.aracena@ftfoods.cl"]
+}
