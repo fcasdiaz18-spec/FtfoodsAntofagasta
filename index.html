@@ -821,7 +821,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <div class="fbtns" id="cflu-v" style="margin:0 0 6px"></div>
   <div id="cflu-kpi" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
   <div style="position:relative;height:300px"><canvas id="cflu-c"></canvas></div>
-  <div style="font-size:10.5px;color:#666;margin-top:6px;line-height:1.5"><b>Sobre la línea, clientes ganados:</b> <b style="color:#7B3FA8">Nuevos</b> (primera compra registrada) · <b style="color:#3D7CC9">Reactivados</b> (vuelven tras 1 o 2 meses sin compra) · <b style="color:#00897B">Recuperados</b> (vuelven tras 3 meses o más). <b>Bajo la línea:</b> <b style="color:#C62828">Sin recompra</b> (compraron el mes anterior y este mes no). La burbuja es el saldo neto y la línea dorada el total de clientes con compra. En el mes en curso (*) solo se cuentan los clientes ganados; la línea dorada, la sin recompra y el saldo se cierran al terminar el mes. Clic en un mes para ver los nombres.</div>
+  <div style="font-size:10.5px;color:#666;margin-top:6px;line-height:1.5"><b>Sobre la línea, clientes ganados:</b> <b style="color:#7B3FA8">Nuevos</b> (sin compras antes en el año) · <b style="color:#3D7CC9">Retoman</b> (vuelven tras 1 o 2 meses sin compra) · <b style="color:#00897B">Reactivados</b> (vuelven tras 3 meses o más sin compra). Inactivo = 6 meses o más sin compra. <b>Bajo la línea:</b> <b style="color:#C62828">Sin recompra</b> (compraron el mes anterior y este mes no). La burbuja es el saldo neto y la línea dorada el total de clientes con compra. En el mes en curso (*) solo se cuentan los clientes ganados; la línea dorada, la sin recompra y el saldo se cierran al terminar el mes. Clic en un mes para ver los nombres.</div>
   <div id="cflu-det" style="margin-top:8px"></div>
 </div>
 <div class="card" id="ret-card" style="padding:12px 14px;margin-bottom:14px;display:none">
@@ -4248,7 +4248,7 @@ function cfluData(v){
       var a=r.m[i], b=r.m[i-1];
       if(a) o.act++;
       if(a&&b) o.ret++;
-      else if(a&&!b){ var antes=r.m.slice(0,i).some(function(x){return x;}); if(!antes) o.nue.push(r); else { o.vue.push(r); var sin3=i>=3&&!r.m[i-1]&&!r.m[i-2]&&!r.m[i-3]; (sin3?o.rcp:o.rea).push(r); } }
+      else if(a&&!b){ var antes=r.m.slice(0,i).some(function(x,k){return x&&cmYear(X.meses[k])===cmYear(X.meses[i]);}); if(!antes) o.nue.push(r); else { o.vue.push(r); var gp=0; for(var k2=i-1;k2>=0&&!r.m[k2];k2--) gp++; (gp>=3?o.rcp:o.rea).push(r); } }
       else if(!a&&b) o.per.push(r);
     });
     out.push(o);
@@ -4274,7 +4274,7 @@ function cfluRender(){
   var rete=u.act?Math.round(u.ret/(u.ret+u.per.length)*100):0;
   var kp=function(t,val,sub,c){return '<div style="flex:1;min-width:130px;border-radius:8px;padding:7px 10px;background:'+c+'14;border:1px solid '+c+'40"><div style="font-size:9px;font-weight:700;color:'+c+';letter-spacing:.3px">'+t+'</div><div style="font-size:17px;font-weight:800;color:#241F1F">'+val+'</div><div style="font-size:9.5px;color:#666">'+sub+'</div></div>';};
   document.getElementById('cflu-kpi').innerHTML=
-     kp('CLIENTES GANADOS · '+u.mes.split(' ')[0].toUpperCase(),'+'+(u.nue.length+u.vue.length),u.nue.length+' nuevos · '+u.rea.length+' reactivados · '+u.rcp.length+' recuperados','#2E7D32')
+     kp('CLIENTES GANADOS · '+u.mes.split(' ')[0].toUpperCase(),'+'+(u.nue.length+u.vue.length),u.nue.length+' nuevos · '+u.rcp.length+' reactivados · '+u.rea.length+' retoman','#2E7D32')
     +kp('SIN RECOMPRA · '+u.mes.split(' ')[0].toUpperCase(),'−'+u.per.length,'compraron en el mes anterior y en '+u.mes.split(' ')[0].toLowerCase()+' no','#C62828')
     +kp('SALDO NETO',((u.nue.length+u.vue.length-u.per.length)>=0?'+':'')+(u.nue.length+u.vue.length-u.per.length),'ganados menos sin recompra · '+fmt(u.act)+' clientes con compra','#8A6D0B')
     +kp('RETENCIÓN',rete+'%','de los clientes del mes anterior volvió a comprar','#1F4E79');
@@ -4307,8 +4307,8 @@ function cfluRender(){
     cx.restore(); }};
   cfluChart=new Chart(el.getContext('2d'),{type:'bar',plugins:[plug],data:{labels:labels,datasets:[
     {label:'Nuevos',data:nue,backgroundColor:'#7B3FA8',stack:'s',barPercentage:.55},
-    {label:'Reactivados',data:L.map(function(o){return o.rea.length;}),backgroundColor:'#3D7CC9',stack:'s',barPercentage:.55},
-    {label:'Recuperados',data:L.map(function(o){return o.rcp.length;}),backgroundColor:'#00897B',stack:'s',borderRadius:{topLeft:6,topRight:6},barPercentage:.55},
+    {label:'Retoman (1-2 meses)',data:L.map(function(o){return o.rea.length;}),backgroundColor:'#3D7CC9',stack:'s',barPercentage:.55},
+    {label:'Reactivados (3+ meses)',data:L.map(function(o){return o.rcp.length;}),backgroundColor:'#00897B',stack:'s',borderRadius:{topLeft:6,topRight:6},barPercentage:.55},
     {label:'Sin recompra',data:per,backgroundColor:'#D9534F',stack:'s',borderRadius:{bottomLeft:6,bottomRight:6},barPercentage:.55},
     {type:'line',label:'Clientes con compra',data:L.map(function(o){return parc(o)?null:o.act;}),spanGaps:false,yAxisID:'y2',borderColor:'#C9A227',backgroundColor:'rgba(201,162,39,.12)',fill:false,borderWidth:3,tension:.35,pointRadius:5,pointBackgroundColor:'#fff',pointBorderColor:'#C9A227',pointBorderWidth:2.5}]},
     options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:22,bottom:4}},interaction:{mode:'index',intersect:false},
@@ -4333,7 +4333,7 @@ function cfluDet(L,verNombres,v){
     return '<div style="flex:1;min-width:240px"><div style="font-size:11px;font-weight:800;color:'+c+';margin-bottom:3px">'+t+' ('+arr.length+')</div><div style="max-height:220px;overflow:auto;border:1px solid #EEE;border-radius:6px">'
       +(arr.length?arr.map(function(r){return '<div style="font-size:10.5px;padding:3px 8px;border-bottom:1px solid #F4F4F4"><b>'+repE(r.n)+'</b>'+(v?'':' <span style="color:'+((D.colores||{})[r.v]||'#888')+';font-size:9.5px">'+repE(r.v)+'</span>')+'</div>';}).join(''):'<div style="font-size:10.5px;color:#999;padding:6px 8px">Ninguno</div>')+'</div></div>'; };
   box.innerHTML='<div style="font-size:11.5px;font-weight:800;color:#9C1C1C;margin-bottom:5px">'+o.mes+' &middot; detalle de clientes</div><div style="display:flex;gap:10px;flex-wrap:wrap">'
-    +col('Nuevos','#7B3FA8',o.nue)+col('Reactivados (1-2 meses)','#3D7CC9',o.rea)+col('Recuperados (3+ meses)','#00897B',o.rcp)+col('Sin recompra','#C62828',o.per)+'</div>';
+    +col('Nuevos','#7B3FA8',o.nue)+col('Retoman (1-2 meses)','#3D7CC9',o.rea)+col('Reactivados (3+ meses)','#00897B',o.rcp)+col('Sin recompra','#C62828',o.per)+'</div>';
 }
 
 // ===== RETENCION DE CLIENTES (todos los meses con data) =====
@@ -6667,6 +6667,7 @@ var cmFilt={v:'',e:'',q:''};
 function rutFmt(c){c=String(c||'');if(c.length<2)return c;var b=c.slice(0,-1),d=c.slice(-1).toUpperCase();return b.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+d;}
 // vendedor que le vendio al cliente en el ultimo mes cerrado (CLI_MES.pv), para clientes que aun no estan en la cartera (CLI_VEND)
 function cliVendPv(k){ if(typeof CLI_MES==='undefined'||!CLI_MES.pv) return ''; if(!cliVendPv._m){ var M={},B={}; Object.keys(CLI_MES.pv).forEach(function(x){ var p=x.split('|'); if(CLI_MES.pv[x]>(B[p[0]]||0)){B[p[0]]=CLI_MES.pv[x];M[p[0]]=p[1];} }); cliVendPv._m=M; } return cliVendPv._m[k]||''; }
+function cmYear(m){ return (m||'').split(' ')[1]; }
 function cmData(){
   if(cmData._d) return cmData._d;
   var MS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -6677,23 +6678,25 @@ function cmData(){
   var rows={};
   meses.forEach(function(m,i){Object.keys(HIST_CLIENTES_ACTIVOS[m]).forEach(function(k){rows[k]=rows[k]||{c:k,n:HIST_CLIENTES_ACTIVOS[m][k],m:[]};rows[k].m[i]=1;rows[k].n=HIST_CLIENTES_ACTIVOS[m][k];});});
   Object.keys(cur).forEach(function(k){rows[k]=rows[k]||{c:k,n:cur[k].n,m:[]};rows[k].m[meses.length]=cur[k].f>0?1:0;rows[k].n=cur[k].n;rows[k].f=cur[k].f;});
-  var nm=meses.length+1, L=[];
+  var nm=meses.length+1, L=[], MA=meses.concat([mAct]);
   Object.keys(rows).forEach(function(k){
     var r=rows[k]; for(var i=0;i<nm;i++) r.m[i]=r.m[i]?1:0;
     r.v=(cur[k]&&cur[k].v)||(typeof CLI_VEND!=='undefined'&&CLI_VEND[k])||cliVendPv(k)||'Sin asignar';
     r.tot=r.m.reduce(function(a,b){return a+b;},0);
     var ult=-1; r.m.forEach(function(x,i){if(x)ult=i;}); r.ult=ult;
     var hoy=r.m[nm-1], ant=r.m[nm-2], prev=r.m.slice(0,nm-1).some(function(x){return x;});
-    var sin3=nm>=5&&!r.m[nm-2]&&!r.m[nm-3]&&!r.m[nm-4], ant4=r.m.slice(0,Math.max(nm-4,0)).some(function(x){return x;});
-    // recuperado: compra este mes tras 3 meses (o mas) sin compra
-    r.e=hoy?(ant?'act':(sin3&&ant4?'rec':(prev?'rea':'nue'))):(ant?'per':'ina');
+    // meses cerrados seguidos sin compra antes del mes actual
+    var g=0; for(var j2=nm-2;j2>=0&&!r.m[j2];j2--) g++; r.g=g;
+    var prevY=r.m.slice(0,nm-1).some(function(x,i2){return x&&cmYear(MA[i2])===cmYear(mAct);});
+    // nuevo: sin compras antes en el año · reactivado: vuelve tras 3+ meses · inactivo: 6+ meses sin compra
+    r.e=hoy?(ant?'act':(!prevY?'nue':(g>=3?'rec':'rea'))):(ant?'per':(g>=6?'ina':'sc'));
     r.sin=0; for(var j=nm-1;j>=0&&!r.m[j];j--) r.sin++;
     L.push(r);
   });
   cmData._d={meses:meses.concat([mAct]),rows:L,actual:mAct};
   return cmData._d;
 }
-var CM_E={act:['Activo','#2E7D32'],rec:['Recuperado (3+ meses sin compra)','#1565C0'],rea:['Reactivado (<3 meses sin compra)','#00838F'],nue:['Nuevo','#6A1B9A'],per:['Sin recompra este mes','#C62828'],ina:['Inactivo','#757575']};
+var CM_E={act:['Activo','#2E7D32'],rec:['Reactivado (3+ meses sin compra)','#1565C0'],rea:['Retoma (1-2 meses sin compra)','#00838F'],nue:['Nuevo (sin compras en el año)','#6A1B9A'],per:['Sin recompra este mes','#C62828'],sc:['Sin compra (1-5 meses)','#B7791F'],ina:['Inactivo (6+ meses sin compra)','#757575']};
 function cmVend(){
   if(isAdmin) return 'Todos';
   var v=(typeof repVendOf==='function')?repVendOf(currentUserEmail):null;
@@ -6732,7 +6735,7 @@ function renderCliMat(){
     var vs={}; X.rows.forEach(function(r){vs[r.v]=(vs[r.v]||0)+1;});
     sel.innerHTML='<option value="">Todos los vendedores</option>'+Object.keys(vs).sort().map(function(v){return '<option value="'+repE(v)+'">'+repE(v)+' ('+vs[v]+')</option>';}).join('');
   }
-  document.getElementById('cm-chips').innerHTML=['','act','per','rec','rea','nue','ina'].map(function(k){
+  document.getElementById('cm-chips').innerHTML=['','act','per','rec','rea','nue','sc','ina'].map(function(k){
     var lb=k?CM_E[k][0]:'Todos', n=k?(cnt[k]||0):Object.keys(cnt).reduce(function(a,b){return a+cnt[b];},0);
     return '<button class="fbtn'+(cmFilt.e===k?' on':'')+'" onclick="cmFilt.e=\''+k+'\';renderCliMat()" style="'+(k?'border-left:3px solid '+CM_E[k][1]:'')+'">'+lb+' ('+n+')</button>';
   }).join('');
@@ -6743,7 +6746,7 @@ function renderCliMat(){
     if(_cg&&!_CG[r.v]){_CG[r.v]={k:_k,h:'',n:0,m:[],e:{}};_CO.push(r.v);}
     var _rw='<tr class="'+_k+'"'+(_cg?' style="display:none"':'')+'><td class="cm-n">'+repE(r.n)+'</td><td class="cm-r">'+rutFmt(r.c)+'</td><td class="cm-vd">'+repE(r.v)+'</td>'
       +r.m.map(function(x,i){var last=i===r.m.length-1;return '<td class="cm-c '+(x?'y':'n')+(last?' cur':'')+'" title="'+repE(X.meses[i])+(x?': compró'+(last&&r.f?' $'+repN(r.f,2)+' MM':''):': no compró')+'">'+(x?'✔':'✖')+'</td>';}).join('')
-      +'<td style="text-align:center">'+r.tot+'/'+r.m.length+'</td><td><span class="cm-e" style="--d:'+CM_E[r.e][1]+'">'+CM_E[r.e][0]+(r.e==='ina'?' · '+r.sin+'m':'')+'</span></td></tr>';
+      +'<td style="text-align:center">'+r.tot+'/'+r.m.length+'</td><td><span class="cm-e" style="--d:'+CM_E[r.e][1]+'">'+CM_E[r.e][0].replace(/ \(.*\)/,'')+(r.e==='ina'||r.e==='sc'?' · '+r.g+'m':'')+'</span></td></tr>';
     if(_cg){var g=_CG[r.v];g.h+=_rw;g.n++;r.m.forEach(function(x,i){g.m[i]=(g.m[i]||0)+x;});g.e[r.e]=(g.e[r.e]||0)+1;} else h+=_rw;
   });
   if(_cg){
@@ -9684,7 +9687,7 @@ function pdfKpis(v){ // bloque KPI de retencion + insights para el alcance (vend
     ins.push('Promedio del año: <b>'+f1(avg)+'%</b> de retención · mejor mes '+best.mes.split(' ')[0].toLowerCase()+' ('+f1(best.p)+'%).');
     ins.push('Clientes con compra: <b>'+Math.round(cp)+'</b> promedio al mes en el año; '+mes+' cerró con <b>'+last+'</b> ('+(last>=cp?'sobre':'bajo')+' el promedio).');
     if(E.per) ins.push('<b style="color:#C62828">'+E.per+' clientes</b> no repitieron compra este mes: son la primera llamada de la semana.');
-    if(E.rec||E.rea||E.nue) ins.push('Recuperados '+(E.rec||0)+' · reactivados '+(E.rea||0)+' · nuevos '+(E.nue||0)+'.');
+    if(E.rec||E.rea||E.nue) ins.push('Reactivados (3+ meses) '+(E.rec||0)+' · retoman '+(E.rea||0)+' · nuevos '+(E.nue||0)+'.');
     var spark=R.map(function(x){var h=Math.max(4,(x.p-50)/50*34);return '<div style="display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:8px;color:#666">'+Math.round(x.p)+'</div><div style="width:16px;height:'+h.toFixed(0)+'px;background:'+(x===u?c:'#D8CFC6')+';border-radius:3px 3px 0 0"></div><div style="font-size:8px;color:#8A8079">'+x.mes.slice(0,3)+'</div></div>';}).join('');
     return '<div class="pd-kpi"><div class="pd-don">'+pdfDonut(u.p,c)+'<div style="font-size:10px;font-weight:800;color:#9C1C1C;letter-spacing:.4px">KPI DE RETENCIÓN</div><div style="font-size:9.5px;color:#666">'+u.mes+(v?' · '+repE(v):' · sucursal')+'</div></div>'
       +'<div style="flex:1"><div class="pd-ins-t">Insights clave</div><ul class="pd-ins">'+ins.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'
@@ -9755,10 +9758,10 @@ function wkPrint(){
 }
 function infPrint(){
   var T=infData(), X=cmData(), h='<div class="pd-t">Retención e insights</div><!--RET-->';
-  var EO={act:0,per:1,rea:2,rec:3,nue:4,ina:5};
+  var EO={act:0,per:1,rea:2,rec:3,nue:4,sc:5,ina:6};
   if(infKind==='conc'){ var d=document.createElement('div'); d.innerHTML=document.getElementById('inf-bd').innerHTML; var c=d.querySelector('.cm-card'); if(c) h+='<div class="pd-t">Resumen por vendedor y mes</div>'+c.outerHTML; }
   else { // resumen de la cartera por estado
-    var R0=infRows(), q0=repNorm(infQ), L0=R0.L.filter(function(r){return !q0||repNorm(r.n+' '+r.c+' '+rutFmt(r.c)+' '+r.v).indexOf(q0)>-1;}), vs0={}, ks=['act','per','rea','rec','nue','ina'];
+    var R0=infRows(), q0=repNorm(infQ), L0=R0.L.filter(function(r){return !q0||repNorm(r.n+' '+r.c+' '+rutFmt(r.c)+' '+r.v).indexOf(q0)>-1;}), vs0={}, ks=['act','per','rea','rec','nue','sc','ina'];
     L0.forEach(function(r){ var o=vs0[r.v]=vs0[r.v]||{t:0}; o[r.e]=(o[r.e]||0)+1; o.t++; });
     var vn=Object.keys(vs0).sort(function(a,b){return vs0[b].t-vs0[a].t;});
     h+='<div class="pd-t">Resumen de la cartera</div><table><tr><th>Vendedor</th>'+ks.map(function(k){return '<th>'+CM_E[k][0].split(' (')[0]+'</th>';}).join('')+'<th>Total</th></tr>'
