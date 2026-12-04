@@ -3423,7 +3423,18 @@ function ccFiltroHtml(src){ var ok=0, n={}; src.forEach(function(r){ var k=Strin
     +CLI_COM_LIST.filter(function(c){return n[c];}).map(function(c){return '<option'+(CC_F===c?' selected':'')+'>'+c+' ('+n[c]+')</option>';}).join('')
     +'<option value="pend"'+(CC_F==='pend'?' selected':'')+'>Por confirmar ('+pend+')</option></select>'
     +'<span class="cm-pg" id="cc-pg">'+Math.round(ok/(src.length||1)*100)+'% con comuna confirmada</span>'; }
-function ccBarRefresh(){ try{ var X=cmData(), src=X.rows.filter(function(r){return !cmFilt.v||r.v===cmFilt.v;}), b=document.getElementById('cm-tn'); if(b) b.innerHTML=tnFiltroHtml(src)+ccFiltroHtml(src); }catch(e){} }
+// donut pequeño de avance (tipo de negocio / comuna confirmada)
+function cmDon(p,col,sz){ sz=sz||30; var r=sz/2-3.5, C=2*Math.PI*r, v=Math.max(0,Math.min(100,p||0)), c=col||(v>=80?'#2E7D32':v>=40?'#C9A227':'#C62828');
+  return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'" style="vertical-align:middle;flex-shrink:0"><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="#EEE8E2" stroke-width="4"/>'
+    +(v<=0?'':'<circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 '+sz/2+' '+sz/2+')"/>')
+    +'<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="'+(sz<28?7:8.5)+'" font-weight="800" fill="#241F1F">'+Math.round(v)+'%</text></svg>'; }
+function cmAvc(rows){ var n=rows.length, t=0, c=0; rows.forEach(function(r){ var k=String(r.c); if(tnOf(k)) t++; if(hcliComSrc(k)==='man') c++; }); return {n:n,t:n?t/n*100:0,c:n?c/n*100:0,tn:t,cn:c}; }
+function cmAvHtml(rows){ var a=cmAvc(rows);
+  return '<span id="cm-av" style="display:inline-flex;align-items:center;gap:8px;background:#F7F4F0;border:1px solid #E3DDD6;border-radius:10px;padding:3px 10px;margin-left:4px">'
+    +'<span style="font-size:9.5px;font-weight:800;color:#8A8079;letter-spacing:.3px">AVANCE<br>CARTERA</span>'
+    +'<span style="display:inline-flex;align-items:center;gap:4px" title="'+a.tn+' de '+a.n+' clientes con tipo de negocio">'+cmDon(a.t)+'<span style="font-size:10px;line-height:1.15"><b>Tipo negocio</b><br><span style="color:#8A8079">'+a.tn+'/'+a.n+'</span></span></span>'
+    +'<span style="display:inline-flex;align-items:center;gap:4px" title="'+a.cn+' de '+a.n+' clientes con comuna confirmada">'+cmDon(a.c)+'<span style="font-size:10px;line-height:1.15"><b>Comuna</b><br><span style="color:#8A8079">'+a.cn+'/'+a.n+'</span></span></span></span>'; }
+function ccBarRefresh(){ try{ var X=cmData(), src=X.rows.filter(function(r){return !cmFilt.v||r.v===cmFilt.v;}), b=document.getElementById('cm-tn'); if(b) b.innerHTML=tnFiltroHtml(src)+ccFiltroHtml(src); var av=document.getElementById('cm-av'); if(av) av.outerHTML=cmAvHtml(src); }catch(e){} }
 function buildCliTable(){
   var q=document.getElementById('sb-c').value.toLowerCase();
   var _mv=miVendNoAdm(), _fbv=document.getElementById('fb-v'); if(_fbv) _fbv.style.display=_mv?'none':'';
@@ -7185,7 +7196,7 @@ function renderCliMat(){
   document.getElementById('cm-chips').innerHTML=['','act','per','rec','rea','nue','sc','ina'].map(function(k){
     var lb=k?CM_E[k][0]:'Todos', n=k?(cnt[k]||0):Object.keys(cnt).reduce(function(a,b){return a+cnt[b];},0);
     return '<button class="fbtn'+(cmFilt.e===k?' on':'')+'" onclick="cmFilt.e=\''+k+'\';renderCliMat()" style="'+(k?'border-left:3px solid '+CM_E[k][1]:'')+'">'+lb+' ('+n+')</button>';
-  }).join('');
+  }).join('')+cmAvHtml(X.rows.filter(function(r){return !cmFilt.v||r.v===cmFilt.v;}));
   var h='<thead><tr><th>Cliente</th><th>RUT</th><th>Vendedor</th>'+X.meses.map(function(m,i){var p=m.split(' ');return '<th class="cm-mh">'+p[0].slice(0,3)+(i===X.meses.length-1?'*':'')+'<br><span>'+p[1].slice(2)+'</span></th>';}).join('')+'<th style="text-align:center">Meses<br><span style="font-weight:400;font-size:9px">prom. año</span></th><th>Estado</th><th title="Tipo de negocio: complétalo para segmentar la cartera">Tipo negocio</th><th title="Comuna del local: elígela o confirma la sugerida con ✓">Comuna</th></tr></thead><tbody>';
   var _cg=mv==='Todos'&&!cmFilt.v&&!cmFilt.e&&!q&&!TN_F&&!CC_F, _CG={}, _CO=[];
   L.forEach(function(r){
@@ -7194,7 +7205,7 @@ function renderCliMat(){
     var _rw='<tr class="'+_k+'"'+(_cg?' style="display:none"':'')+'><td class="cm-n">'+repE(r.n)+'</td><td class="cm-r">'+rutFmt(r.c)+'</td><td class="cm-vd">'+repE(r.v)+'</td>'
       +r.m.map(function(x,i){var last=i===r.m.length-1;return '<td class="cm-c '+(x?'y':'n')+(last?' cur':'')+'" title="'+repE(X.meses[i])+(x?': compró'+(last&&r.f?' $'+repN(r.f,2)+' MM':''):': no compró')+'">'+(x?'✔':'✖')+'</td>';}).join('')
       +'<td style="text-align:center">'+r.tot+'/'+r.m.length+'</td><td><span class="cm-e" style="--d:'+CM_E[r.e][1]+'">'+CM_E[r.e][0].replace(/ \(.*\)/,'')+(r.e==='ina'||r.e==='sc'?' · '+r.g+'m':'')+'</span></td>'+tnCell(r)+ccCell(r)+'</tr>';
-    if(_cg){var g=_CG[r.v];g.h+=_rw;g.n++;r.m.forEach(function(x,i){g.m[i]=(g.m[i]||0)+x;});g.e[r.e]=(g.e[r.e]||0)+1;} else h+=_rw;
+    if(_cg){var g=_CG[r.v];g.h+=_rw;g.n++;g.R=(g.R||[]);g.R.push(r);r.m.forEach(function(x,i){g.m[i]=(g.m[i]||0)+x;});g.e[r.e]=(g.e[r.e]||0)+1;} else h+=_rw;
   });
   if(_cg){
     var TT=[]; _CO.forEach(function(v){_CG[v].m.forEach(function(x,i){TT[i]=(TT[i]||0)+x;});});
@@ -7204,7 +7215,7 @@ function renderCliMat(){
     _CO.forEach(function(v){var g=_CG[v], col=(D.colores||{})[v]||'#555';
       h+='<tr class="cvg-h" data-g="'+g.k+'" onclick="togCMG(this)" style="cursor:pointer;background:#FAF8F5"><td class="cm-n" style="font-weight:800;color:#241F1F"><span class="cvg-a" style="display:inline-block;width:12px;color:#888">▸</span>'+repE(v)+'</td><td class="cm-r" style="color:#666">'+g.n+' clientes</td><td class="cm-vd" style="color:#9C1C1C">ver</td>'
         +X.meses.map(function(m,i){return '<td class="cm-c" style="font-weight:700;color:#241F1F;background:#fff" title="'+repE(m)+': clientes con compra">'+(g.m[i]||0)+'</td>';}).join('')
-        +'<td style="text-align:center;font-weight:800;background:#F4EFEA" title="Promedio mensual de clientes con compra, '+X.meses[0]+' a '+X.meses[X.meses.length-1]+'">'+Math.round(g.m.reduce(function(a,b){return a+(b||0);},0)/X.meses.length)+'</td><td style="white-space:nowrap">'+['act','per','rec','rea','nue'].filter(function(e){return g.e[e];}).map(function(e){return '<span class="cm-e" title="'+CM_E[e][0]+'" style="--d:'+CM_E[e][1]+';margin-right:2px">'+CM_E[e][0].split(' ')[0]+' '+g.e[e]+'</span>';}).join('')+'</td><td></td><td></td></tr>'+g.h;
+        +'<td style="text-align:center;font-weight:800;background:#F4EFEA" title="Promedio mensual de clientes con compra, '+X.meses[0]+' a '+X.meses[X.meses.length-1]+'">'+Math.round(g.m.reduce(function(a,b){return a+(b||0);},0)/X.meses.length)+'</td><td style="white-space:nowrap">'+['act','per','rec','rea','nue'].filter(function(e){return g.e[e];}).map(function(e){return '<span class="cm-e" title="'+CM_E[e][0]+'" style="--d:'+CM_E[e][1]+';margin-right:2px">'+CM_E[e][0].split(' ')[0]+' '+g.e[e]+'</span>';}).join('')+'</td>'+(function(){var a=cmAvc(g.R||[]);return '<td style="white-space:nowrap">'+cmDon(a.t,null,28)+' <span style="font-size:9.5px;color:#8A8079">'+a.tn+'/'+a.n+'</span></td><td style="white-space:nowrap">'+cmDon(a.c,null,28)+' <span style="font-size:9.5px;color:#8A8079">'+a.cn+'/'+a.n+'</span></td>';})()+'</tr>'+g.h;
     });
   }
   if(!L.length) h+='<tr><td colspan="'+(X.meses.length+7)+'" style="text-align:center;color:#888;padding:16px">Sin clientes con ese filtro</td></tr>';
