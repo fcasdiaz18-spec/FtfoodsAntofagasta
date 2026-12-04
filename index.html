@@ -3385,8 +3385,8 @@ function togCVG(el){
   if(!op) document.querySelectorAll('#tc tr.'+k+'x').forEach(function(r){r.style.display='none';});
 }
 // ===== Tipo de negocio por cliente (lo completan los vendedores) =====
-var TN_OPC=[['CA','Carnicería'],['MK','Minimarket o Almacén'],['CH','Comida China'],['MA','Mayorista'],['RE','Restaurant u Hotel'],['HA','Hamburguesería'],['PR','Procesadora de alimentos o Empanadería'],['DR','Distribuidora']];
-var TN_COL={CA:'#9C1C1C',MK:'#1F4E79',CH:'#C0392B',MA:'#6A3D9A',RE:'#2F6B3C',HA:'#B07A12',PR:'#8E5A2B',DR:'#37474F'};
+var TN_OPC=[['CA','Carnicería'],['MK','Minimarket o Almacén'],['CH','Comida China'],['MA','Mayorista'],['RE','Restaurant u Hotel'],['HA','Hamburguesería'],['PR','Procesadora de alimentos o Empanadería'],['DR','Distribuidora'],['TB','Tienda Carnes Boutique']];
+var TN_COL={CA:'#9C1C1C',MK:'#1F4E79',CH:'#C0392B',MA:'#6A3D9A',RE:'#2F6B3C',HA:'#B07A12',PR:'#8E5A2B',DR:'#37474F',TB:'#7B3F61'};
 var TN_FS={}, TN_F='', CC_V={};
 function tnListen(){ if(tnListen.on||typeof fsDB==='undefined'||!fsDB) return; tnListen.on=1;
   try{ fsDB.collection('panel').doc('tipo_neg').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; TN_FS=(x&&x.c)||{}; CC_V=(x&&x.com)||{}; if(typeof hcliYrRows==='function'&&hcliYrRows.c) hcliYrRows.c=null; var p=document.getElementById('page-clientes'); if(p&&p.classList.contains('on')&&!(d&&d.metadata&&d.metadata.hasPendingWrites)) renderCliMat(); }); }catch(e){} }
