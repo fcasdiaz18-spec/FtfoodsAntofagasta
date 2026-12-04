@@ -7117,7 +7117,8 @@ function initRepSem(){
 }
 
 // ===== CLIENTES: seguimiento mensual (solo admin) =====
-var cmFilt={v:'',e:'',q:''};
+var cmFilt={v:'',e:'',q:''}, CM_SORT='';
+function cmSort(k){ CM_SORT=CM_SORT===k?'':k; renderCliMat(); }
 function rutFmt(c){c=String(c||'');if(c.length<2)return c;var b=c.slice(0,-1),d=c.slice(-1).toUpperCase();return b.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'-'+d;}
 // vendedor que le vendio al cliente en el ultimo mes cerrado (CLI_MES.pv), para clientes que aun no estan en la cartera (CLI_VEND)
 function cliVendPv(k){ if(typeof CLI_MES==='undefined'||!CLI_MES.pv) return ''; if(!cliVendPv._m){ var M={},B={}; Object.keys(CLI_MES.pv).forEach(function(x){ var p=x.split('|'); if(CLI_MES.pv[x]>(B[p[0]]||0)){B[p[0]]=CLI_MES.pv[x];M[p[0]]=p[1];} }); cliVendPv._m=M; } return cliVendPv._m[k]||''; }
@@ -7187,7 +7188,11 @@ function renderCliMat(){
     if(q&&repNorm(r.n+' '+r.c+' '+rutFmt(r.c)).indexOf(q)===-1) return false;
     return true;
   });
-  L.sort(function(a,b){return (a.v>b.v?1:a.v<b.v?-1:0)||(b.m[b.m.length-1]-a.m[a.m.length-1])||(b.tot-a.tot)||(a.n>b.n?1:-1);});
+  var _tnL=function(r){var t=tnOf(r.c);return t?(TN_OPC.filter(function(o){return o[0]===t;})[0]||[t,t])[1]:'~';};
+  var _ccL=function(r){var k=String(r.c);return (hcliComSrc(k)==='man'?'':'~')+hcliComEf(k);};
+  var _cmpL=function(x,y){ var ex=x.charAt(0)==='~', ey=y.charAt(0)==='~'; if(ex!==ey) return ex?1:-1; return x.replace(/^~/,'').localeCompare(y.replace(/^~/,'')); };
+  var _sk=CM_SORT==='tn'?function(a,b){return _cmpL(_tnL(a),_tnL(b));}:CM_SORT==='cc'?function(a,b){return _cmpL(_ccL(a),_ccL(b));}:CM_SORT==='n'?function(a,b){return a.n.localeCompare(b.n);}:function(){return 0;};
+  L.sort(function(a,b){return (a.v>b.v?1:a.v<b.v?-1:0)||_sk(a,b)||(b.m[b.m.length-1]-a.m[a.m.length-1])||(b.tot-a.tot)||(a.n>b.n?1:-1);});
   var cnt={}; X.rows.forEach(function(r){if(!cmFilt.v||r.v===cmFilt.v)cnt[r.e]=(cnt[r.e]||0)+1;});
   if(sel&&!sel.options.length){
     var vs={}; X.rows.forEach(function(r){vs[r.v]=(vs[r.v]||0)+1;});
@@ -7197,8 +7202,9 @@ function renderCliMat(){
     var lb=k?CM_E[k][0]:'Todos', n=k?(cnt[k]||0):Object.keys(cnt).reduce(function(a,b){return a+cnt[b];},0);
     return '<button class="fbtn'+(cmFilt.e===k?' on':'')+'" onclick="cmFilt.e=\''+k+'\';renderCliMat()" style="'+(k?'border-left:3px solid '+CM_E[k][1]:'')+'">'+lb+' ('+n+')</button>';
   }).join('')+cmAvHtml(X.rows.filter(function(r){return !cmFilt.v||r.v===cmFilt.v;}));
-  var h='<thead><tr><th>Cliente</th><th>RUT</th><th>Vendedor</th>'+X.meses.map(function(m,i){var p=m.split(' ');return '<th class="cm-mh">'+p[0].slice(0,3)+(i===X.meses.length-1?'*':'')+'<br><span>'+p[1].slice(2)+'</span></th>';}).join('')+'<th style="text-align:center">Meses<br><span style="font-weight:400;font-size:9px">prom. año</span></th><th>Estado</th><th title="Tipo de negocio: complétalo para segmentar la cartera">Tipo negocio</th><th title="Comuna del local: elígela o confirma la sugerida con ✓">Comuna</th></tr></thead><tbody>';
-  var _cg=mv==='Todos'&&!cmFilt.v&&!cmFilt.e&&!q&&!TN_F&&!CC_F, _CG={}, _CO=[];
+  var _sh=function(k,t,ti){return '<th style="cursor:pointer;white-space:nowrap" title="'+(ti||'Ordenar')+'" onclick="cmSort(\''+k+'\')">'+t+(CM_SORT===k?' ▾':' <span style="opacity:.45">⇅</span>')+'</th>';};
+  var h='<thead><tr>'+_sh('n','Cliente','Ordenar por nombre')+'<th>RUT</th><th>Vendedor</th>'+X.meses.map(function(m,i){var p=m.split(' ');return '<th class="cm-mh">'+p[0].slice(0,3)+(i===X.meses.length-1?'*':'')+'<br><span>'+p[1].slice(2)+'</span></th>';}).join('')+'<th style="text-align:center">Meses<br><span style="font-weight:400;font-size:9px">prom. año</span></th><th>Estado</th>'+_sh('tn','Tipo negocio','Ordenar por tipo de negocio')+_sh('cc','Comuna','Ordenar por comuna (confirmadas primero)')+'</tr></thead><tbody>';
+  var _cg=mv==='Todos'&&!cmFilt.v, _auto=!!(cmFilt.e||q||TN_F||CC_F), _CG={}, _CO=[];
   L.forEach(function(r){
     var _k=_cg?'cmg-'+String(r.v).replace(/[^A-Za-z]/g,''):'';
     if(_cg&&!_CG[r.v]){_CG[r.v]={k:_k,h:'',n:0,m:[],e:{}};_CO.push(r.v);}
@@ -7221,7 +7227,8 @@ function renderCliMat(){
   if(!L.length) h+='<tr><td colspan="'+(X.meses.length+7)+'" style="text-align:center;color:#888;padding:16px">Sin clientes con ese filtro</td></tr>';
   var _t=document.getElementById('cm-t'), _sc=_t.parentNode, _st=_sc?_sc.scrollTop:0, _op=[].map.call(_t.querySelectorAll('tr.cvg-h.on'),function(x){return x.getAttribute('data-g');});
   _t.innerHTML=h+'</tbody>';
-  _op.forEach(function(k){ var hr=_t.querySelector('tr.cvg-h[data-g="'+k+'"]'); if(hr) togCMG(hr); });
+  if(_auto) _op=[].map.call(_t.querySelectorAll('tr.cvg-h'),function(x){return x.getAttribute('data-g');});
+  _op.forEach(function(k){ var hr=_t.querySelector('tr.cvg-h[data-g="'+k+'"]'); if(hr&&!hr.classList.contains('on')) togCMG(hr); });
   if(_sc) _sc.scrollTop=_st;
   document.getElementById('cm-n').textContent=L.length+' clientes';
 }
