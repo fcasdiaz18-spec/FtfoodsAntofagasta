@@ -3389,7 +3389,7 @@ var TN_OPC=[['CA','Carnicería'],['MK','Minimarket o Almacén'],['CH','Comida Ch
 var TN_COL={CA:'#9C1C1C',MK:'#1F4E79',CH:'#C0392B',MA:'#6A3D9A',RE:'#2F6B3C',HA:'#B07A12',PR:'#8E5A2B',DR:'#37474F'};
 var TN_FS={}, TN_F='', CC_V={};
 function tnListen(){ if(tnListen.on||typeof fsDB==='undefined'||!fsDB) return; tnListen.on=1;
-  try{ fsDB.collection('panel').doc('tipo_neg').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; TN_FS=(x&&x.c)||{}; CC_V=(x&&x.com)||{}; if(typeof hcliYrRows==='function'&&hcliYrRows.c) hcliYrRows.c=null; var p=document.getElementById('page-clientes'); if(p&&p.classList.contains('active')&&!(d&&d.metadata&&d.metadata.hasPendingWrites)) renderCliMat(); }); }catch(e){} }
+  try{ fsDB.collection('panel').doc('tipo_neg').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; TN_FS=(x&&x.c)||{}; CC_V=(x&&x.com)||{}; if(typeof hcliYrRows==='function'&&hcliYrRows.c) hcliYrRows.c=null; var p=document.getElementById('page-clientes'); if(p&&p.classList.contains('on')&&!(d&&d.metadata&&d.metadata.hasPendingWrites)) renderCliMat(); }); }catch(e){} }
 function tnOf(cod){ return TN_FS[String(cod)]||''; }
 function tnSet(cod,v){ cod=String(cod); TN_FS[cod]=v; var o={}; o[cod]=v;
   if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('tipo_neg').set({c:o,upd:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));});
@@ -8020,8 +8020,8 @@ function hcliListen(){
   try{fsDB.collection('panel').doc('cli_comuna').onSnapshot(function(doc){
     var d=doc&&doc.exists?doc.data():null; CLI_COM_FS=(d&&d.m)||{};
     try{localStorage.setItem('cli_com',JSON.stringify(CLI_COM_FS));}catch(e){}
-    if(document.getElementById('hcli-box')&&document.getElementById('page-historico').classList.contains('active')) hcliRender();
-    var _pc=document.getElementById('page-clientes'); if(_pc&&_pc.classList.contains('active')&&typeof renderCliMat==='function'&&!(doc&&doc.metadata&&doc.metadata.hasPendingWrites)) renderCliMat();
+    if(document.getElementById('hcli-box')&&document.getElementById('page-historico').classList.contains('on')) hcliRender();
+    var _pc=document.getElementById('page-clientes'); if(_pc&&_pc.classList.contains('on')&&typeof renderCliMat==='function'&&!(doc&&doc.metadata&&doc.metadata.hasPendingWrites)) renderCliMat();
   });}catch(e){}
 }
 function hcliSetCom(cod,com){
@@ -8064,7 +8064,7 @@ function bolApply(){
   if(typeof DEM_CLI!=='undefined'&&DEM_CLI&&DEM_CLI.cl) DEM_CLI.cl.forEach(function(k,i){ if(DEM_CLI.n[i]) DEM_CLI.n[i]=bolLbl(k,DEM_CLI.n[i]); });
   if(typeof cmData==='function') cmData._d=null; if(typeof hcliNames==='function') hcliNames.c=null;
 }
-function bolRefresh(){ bolApply(); var pg=function(id){var e=document.getElementById('page-'+id);return e&&e.classList.contains('active');};
+function bolRefresh(){ bolApply(); var pg=function(id){var e=document.getElementById('page-'+id);return e&&e.classList.contains('on');};
   try{ if(pg('historico')&&typeof hcliRender==='function') hcliRender(); }catch(e){}
   try{ if(pg('clientes')){ renderClientesHist(); renderCliMat(); cfluRender(); } }catch(e){} }
 function bolEs(cod){ var c=String(cod); return BOL_FS.del.indexOf(c)<0&&(BOL_SEED.indexOf(c)>-1||BOL_FS.add.indexOf(c)>-1); }
