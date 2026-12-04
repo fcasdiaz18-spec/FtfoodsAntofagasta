@@ -510,6 +510,8 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   @media (max-width:700px){ #page-precios .pgrid{grid-template-columns:1fr} }
 </style>
 <style>
+  .cm-dd{font-size:11px;padding:4px 6px;border:1px solid #D9D0C7;border-radius:6px;background:#fff;max-width:230px}
+  .cm-pg{font-size:10px;color:#8A8079}
   /* seguimiento mensual compacto: tipo negocio y comuna dentro del cuadro (dic 2026) */
   #cm-t{font-size:10.5px}
   #cm-t th{padding:5px 4px}
@@ -3385,36 +3387,43 @@ function togCVG(el){
 // ===== Tipo de negocio por cliente (lo completan los vendedores) =====
 var TN_OPC=[['CA','Carnicería'],['MK','Minimarket o Almacén'],['CH','Comida China'],['MA','Mayorista'],['RE','Restaurant u Hotel'],['HA','Hamburguesería'],['PR','Procesadora de alimentos o Empanadería'],['DR','Distribuidora']];
 var TN_COL={CA:'#9C1C1C',MK:'#1F4E79',CH:'#C0392B',MA:'#6A3D9A',RE:'#2F6B3C',HA:'#B07A12',PR:'#8E5A2B',DR:'#37474F'};
-var TN_FS={}, TN_F='';
+var TN_FS={}, TN_F='', CC_V={};
 function tnListen(){ if(tnListen.on||typeof fsDB==='undefined'||!fsDB) return; tnListen.on=1;
-  try{ fsDB.collection('panel').doc('tipo_neg').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; TN_FS=(x&&x.c)||{}; var p=document.getElementById('page-clientes'); if(p&&p.classList.contains('active')) renderCliMat(); }); }catch(e){} }
+  try{ fsDB.collection('panel').doc('tipo_neg').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; TN_FS=(x&&x.c)||{}; CC_V=(x&&x.com)||{}; if(typeof hcliYrRows==='function'&&hcliYrRows.c) hcliYrRows.c=null; var p=document.getElementById('page-clientes'); if(p&&p.classList.contains('active')&&!(d&&d.metadata&&d.metadata.hasPendingWrites)) renderCliMat(); }); }catch(e){} }
 function tnOf(cod){ return TN_FS[String(cod)]||''; }
 function tnSet(cod,v){ cod=String(cod); TN_FS[cod]=v; var o={}; o[cod]=v;
   if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('tipo_neg').set({c:o,upd:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar: '+(e&&e.message||e));});
-  renderCliMat(); }
+  var sl=document.activeElement; if(sl&&sl.classList&&sl.classList.contains('tn-s')&&sl.closest('#cm-t')){ var t=TN_COL[v]||'#B5ACA4'; sl.style.borderColor=t; sl.style.color=t; sl.style.fontWeight=v?'800':''; ccBarRefresh(); } else renderCliMat(); }
 function tnCell(c){ var t=tnOf(c.cod_cli||c.c), col=TN_COL[t]||'#B5ACA4';
   return '<td onclick="event.stopPropagation()" style="white-space:nowrap"><select class="tn-s" title="Tipo de negocio" onchange="tnSet(\''+(c.cod_cli||c.c)+'\',this.value)" style="border-color:'+col+';color:'+col+(t?';font-weight:800':'')+'"><option value="">— elegir</option>'
     +TN_OPC.map(function(o){return '<option value="'+o[0]+'"'+(t===o[0]?' selected':'')+'>'+o[0]+' · '+o[1]+'</option>';}).join('')+'</select></td>'; }
 function tnFiltroHtml(src){ var n={}, sin=0; src.forEach(function(c){ var t=tnOf(c.cod_cli||c.c); if(t) n[t]=(n[t]||0)+1; else sin++; });
-  return '<button class="fbtn'+(TN_F===''?' on':'')+'" onclick="TN_F=\'\';renderCliMat()">Todos los tipos</button>'
-    +TN_OPC.map(function(o){ return '<button class="fbtn'+(TN_F===o[0]?' on':'')+'" title="'+o[1]+'" onclick="TN_F=\''+o[0]+'\';renderCliMat()" style="'+(TN_F===o[0]?'':'color:'+TN_COL[o[0]])+'"><b>'+o[0]+'</b> '+(n[o[0]]||0)+'</button>'; }).join('')
-    +'<button class="fbtn'+(TN_F==='-'?' on':'')+'" onclick="TN_F=\'-\';renderCliMat()" style="'+(TN_F==='-'?'':'color:#9C0006')+'">Sin tipo '+sin+'</button>'
-    +'<span style="font-size:10px;color:#8A8079;align-self:center;margin-left:4px">'+Math.round((src.length-sin)/(src.length||1)*100)+'% de la cartera con tipo de negocio</span>'; }
+  return '<label style="font-size:10px;font-weight:700;color:#8A8079">SEGMENTACIÓN</label><select class="cm-dd" onchange="TN_F=this.value;renderCliMat()"><option value="">Todos los tipos ('+src.length+')</option>'
+    +TN_OPC.map(function(o){ return '<option value="'+o[0]+'"'+(TN_F===o[0]?' selected':'')+'>'+o[0]+' · '+o[1]+' ('+(n[o[0]]||0)+')</option>'; }).join('')
+    +'<option value="-"'+(TN_F==='-'?' selected':'')+'>Sin tipo ('+sin+')</option></select>'
+    +'<span class="cm-pg">'+Math.round((src.length-sin)/(src.length||1)*100)+'% con tipo</span>'; }
 // ===== Comuna por cliente (la completan los vendedores en la matriz de Clientes, igual que tipo de negocio) =====
 var CC_F='';
 function ccCell(r){ var cod=String(r.c), src=(typeof hcliComSrc==='function')?hcliComSrc(cod):'def', com=hcliComEf(cod), ok=src==='man', col=ok?(CLI_COM_COL[com]||'#241F1F'):'#B5ACA4';
-  var sel='<select class="tn-s" title="'+(ok?'Comuna confirmada':src==='def'?'Sin comuna: elige la comuna del local':'Comuna sugerida ('+HCLI_SRC[src][0]+'): confírmala con ✓ o cámbiala')+'" onchange="ccSet(\''+cod+'\',this.value)" style="border-color:'+col+';color:'+col+(ok?';font-weight:800':';font-style:italic')+'">'
+  var sel='<select class="tn-s" title="'+(ok?'Comuna confirmada':src==='def'?'Sin comuna: elige la comuna del local':'Comuna sugerida ('+HCLI_SRC[src][0]+'): confírmala con ✓ o cámbiala')+'" onchange="ccSet(\''+cod+'\',this.value,this)" style="border-color:'+col+';color:'+col+(ok?';font-weight:800':';font-style:italic')+'">'
     +(src==='def'?'<option value="">— elegir</option>':'')+CLI_COM_LIST.map(function(c){return '<option'+(src!=='def'&&com===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select>';
-  if(!ok&&src!=='def') sel+=' <button onclick="ccSet(\''+cod+'\',\''+com+'\')" title="Confirmar '+com+'" style="font-size:10px;border:1px solid #2F6B3C;color:#2F6B3C;background:#fff;border-radius:4px;padding:0 5px;cursor:pointer">✓</button>';
+  if(!ok&&src!=='def') sel+=' <button onclick="ccSet(\''+cod+'\',\''+com+'\',this)" title="Confirmar '+com+'" style="font-size:10px;border:1px solid #2F6B3C;color:#2F6B3C;background:#fff;border-radius:4px;padding:0 5px;cursor:pointer">✓</button>';
   return '<td onclick="event.stopPropagation()" style="white-space:nowrap">'+sel+'</td>'; }
-function ccSet(cod,com){ cod=String(cod); if(!com) return; CLI_COM_FS=CLI_COM_FS||{}; CLI_COM_FS[cod]=com;
-  try{localStorage.setItem('cli_com',JSON.stringify(CLI_COM_FS));}catch(e){}
-  if(typeof fsDB!=='undefined'&&fsDB){ var o={}; o[cod]=com; fsDB.collection('panel').doc('cli_comuna').set({m:o,updated:Date.now(),by:currentUserEmail||''},{merge:true}).catch(function(e){alert('No se pudo guardar la comuna: '+(e&&e.message||e));}); }
-  renderCliMat(); }
-function ccFiltroHtml(src){ var ok=0; src.forEach(function(r){ if(hcliComSrc(String(r.c))==='man') ok++; }); var pend=src.length-ok;
-  return '<span style="font-size:10px;font-weight:700;color:#8A8079;align-self:center;margin-left:10px">📍 COMUNA:</span>'
-    +'<button class="fbtn'+(CC_F==='pend'?' on':'')+'" onclick="CC_F=CC_F===\'pend\'?\'\':\'pend\';renderCliMat()" style="'+(CC_F==='pend'?'':'color:#9C0006')+'">Por confirmar '+pend+'</button>'
-    +'<span style="font-size:10px;color:#8A8079;align-self:center;margin-left:4px">'+Math.round(ok/(src.length||1)*100)+'% de la cartera con comuna confirmada</span>'; }
+function ccSet(cod,com,el){ cod=String(cod); if(!com) return;
+  CC_V[cod]=com; var o={}; o[cod]=com;
+  if(typeof fsDB!=='undefined'&&fsDB){
+    fsDB.collection('panel').doc('tipo_neg').set({com:o,upd:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar la comuna: '+(e&&e.message||e));});
+    if(isAdmin){ CLI_COM_FS=CLI_COM_FS||{}; CLI_COM_FS[cod]=com; try{localStorage.setItem('cli_com',JSON.stringify(CLI_COM_FS));}catch(e){} fsDB.collection('panel').doc('cli_comuna').set({m:o,updated:Date.now()},{merge:true}).catch(function(){}); }
+  }
+  var td=el&&el.closest?el.closest('td'):null;
+  if(td){ var tmp=document.createElement('tbody'); tmp.innerHTML='<tr>'+ccCell({c:cod})+'</tr>'; td.replaceWith(tmp.firstChild.firstChild); }
+  ccBarRefresh(); }
+function ccFiltroHtml(src){ var ok=0, n={}; src.forEach(function(r){ var k=String(r.c); if(hcliComSrc(k)==='man') ok++; var c=hcliComEf(k); n[c]=(n[c]||0)+1; }); var pend=src.length-ok;
+  return '<label style="font-size:10px;font-weight:700;color:#8A8079;margin-left:8px">COMUNA</label><select class="cm-dd" onchange="CC_F=this.value;renderCliMat()"><option value="">Todas las comunas ('+src.length+')</option>'
+    +CLI_COM_LIST.filter(function(c){return n[c];}).map(function(c){return '<option'+(CC_F===c?' selected':'')+'>'+c+' ('+n[c]+')</option>';}).join('')
+    +'<option value="pend"'+(CC_F==='pend'?' selected':'')+'>Por confirmar ('+pend+')</option></select>'
+    +'<span class="cm-pg" id="cc-pg">'+Math.round(ok/(src.length||1)*100)+'% con comuna confirmada</span>'; }
+function ccBarRefresh(){ try{ var X=cmData(), src=X.rows.filter(function(r){return !cmFilt.v||r.v===cmFilt.v;}), b=document.getElementById('cm-tn'); if(b) b.innerHTML=tnFiltroHtml(src)+ccFiltroHtml(src); }catch(e){} }
 function buildCliTable(){
   var q=document.getElementById('sb-c').value.toLowerCase();
   var _mv=miVendNoAdm(), _fbv=document.getElementById('fb-v'); if(_fbv) _fbv.style.display=_mv?'none':'';
@@ -7162,6 +7171,7 @@ function renderCliMat(){
     if(cmFilt.v&&r.v!==cmFilt.v) return false;
     if(TN_F){ var _t=tnOf(r.c); if(TN_F==='-'?_t:_t!==TN_F) return false; }
     if(CC_F==='pend'&&hcliComSrc(String(r.c))==='man') return false;
+    if(CC_F&&CC_F!=='pend'&&hcliComEf(String(r.c))!==CC_F) return false;
     if(cmFilt.e&&r.e!==cmFilt.e) return false;
     if(q&&repNorm(r.n+' '+r.c+' '+rutFmt(r.c)).indexOf(q)===-1) return false;
     return true;
@@ -7198,7 +7208,10 @@ function renderCliMat(){
     });
   }
   if(!L.length) h+='<tr><td colspan="'+(X.meses.length+7)+'" style="text-align:center;color:#888;padding:16px">Sin clientes con ese filtro</td></tr>';
-  document.getElementById('cm-t').innerHTML=h+'</tbody>';
+  var _t=document.getElementById('cm-t'), _sc=_t.parentNode, _st=_sc?_sc.scrollTop:0, _op=[].map.call(_t.querySelectorAll('tr.cvg-h.on'),function(x){return x.getAttribute('data-g');});
+  _t.innerHTML=h+'</tbody>';
+  _op.forEach(function(k){ var hr=_t.querySelector('tr.cvg-h[data-g="'+k+'"]'); if(hr) togCMG(hr); });
+  if(_sc) _sc.scrollTop=_st;
   document.getElementById('cm-n').textContent=L.length+' clientes';
 }
 function cmCSV(){
@@ -7988,7 +8001,7 @@ var CLI_COM_FS=null;
 (function(){try{CLI_COM_FS=JSON.parse(localStorage.getItem('cli_com')||'null');}catch(e){}})();
 function hcliAnSet(){ if(hcliAnSet.s) return hcliAnSet.s; var o={}; ((typeof CLI_HIST!=='undefined'&&CLI_HIST.an)||[]).forEach(function(k){o[k]=1;}); return hcliAnSet.s=o; }
 // prioridad: comuna marcada a mano > ruta de vendedor > cartera de Aníbal Marín = Calama (historia 2023+) > población SAP
-function hcliCom(cod){var m=CLI_COM_FS||{};var c=m[cod]||CLI_COM_SEED[cod]||(hcliAnSet()[cod]?'Calama':'')||hcliPobl(cod)||'';return c==='Sierra Gorda'?'Calama':c;}
+function hcliCom(cod){var m=CLI_COM_FS||{};var c=m[cod]||(typeof CC_V!=='undefined'&&CC_V[cod])||CLI_COM_SEED[cod]||(hcliAnSet()[cod]?'Calama':'')||hcliPobl(cod)||'';return c==='Sierra Gorda'?'Calama':c;}
 function hcliPobl(cod){ if(typeof NC_HIST==='undefined') return ''; var r=''; Object.keys(NC_HIST).forEach(function(k){ var c=NC_HIST[k].cli[cod]; if(c&&c[1]){ var p=c[1].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); if(p==='SIERRA GORDA') r='Calama'; CLI_COM_LIST.forEach(function(x){ if(x.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')===p) r=x; }); } }); return r; }
 function hcliComEf(cod){return hcliCom(cod)||'Antofagasta';}
 function hcliListen(){
@@ -7997,7 +8010,7 @@ function hcliListen(){
     var d=doc&&doc.exists?doc.data():null; CLI_COM_FS=(d&&d.m)||{};
     try{localStorage.setItem('cli_com',JSON.stringify(CLI_COM_FS));}catch(e){}
     if(document.getElementById('hcli-box')&&document.getElementById('page-historico').classList.contains('active')) hcliRender();
-    var _pc=document.getElementById('page-clientes'); if(_pc&&_pc.classList.contains('active')&&typeof renderCliMat==='function') renderCliMat();
+    var _pc=document.getElementById('page-clientes'); if(_pc&&_pc.classList.contains('active')&&typeof renderCliMat==='function'&&!(doc&&doc.metadata&&doc.metadata.hasPendingWrites)) renderCliMat();
   });}catch(e){}
 }
 function hcliSetCom(cod,com){
@@ -8245,7 +8258,7 @@ function hcliYrRows(){
     return {cod:k,cli:H.n[k]||k.slice(2),vend:(!nom&&(CV[k]||cur[k]))||H.v[k]||'',com:hcliComEf(k),src:hcliComSrc(k),e:H.c[k]}; });
 }
 // origen de la comuna: man = marcada a mano, ruta = ruta del vendedor, cal = cartera historica Calama (Aníbal), sap = poblacion SAP (NC), def = sin dato (se cuenta en Antofagasta)
-function hcliComSrc(cod){ var m=CLI_COM_FS||{}; if(m[cod]) return 'man'; if(CLI_COM_SEED[cod]) return 'ruta'; if(hcliAnSet()[cod]) return 'cal'; if(hcliPobl(cod)) return 'sap'; return 'def'; }
+function hcliComSrc(cod){ var m=CLI_COM_FS||{}; if(m[cod]||(typeof CC_V!=='undefined'&&CC_V[cod])) return 'man'; if(CLI_COM_SEED[cod]) return 'ruta'; if(hcliAnSet()[cod]) return 'cal'; if(hcliPobl(cod)) return 'sap'; return 'def'; }
 var HCLI_SRC={man:['Confirmada','#2F6B3C'],ruta:['Ruta vendedor','#1F4E79'],cal:['Cartera Calama','#8C1717'],sap:['Población SAP','#C9781E'],def:['Sin dato → Antofagasta','#B33A3A']};
 function hcliYrSel(){ var R=hcliYrRows(), pin=HCLI.pin||'';
   return R.filter(function(r){ if(HCLI.cv&&r.vend!==HCLI.cv) return false; if(pin) return r.com===pin; return HCLI.cv?true:(HCLI.inclAnt||r.com!=='Antofagasta'); }); }
