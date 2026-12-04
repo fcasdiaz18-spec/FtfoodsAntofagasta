@@ -433,6 +433,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
 .gastos-card .rank-bar-track{background:#eef0f6;}
 .cred-table{border-radius:10px;overflow:hidden;table-layout:fixed;}
 .cred-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cred-table td.cr-obs{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.35;font-size:11px;}
 .cred-table td strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;}
 .cred-table th{padding:7px 9px;font-size:10px;letter-spacing:.3px;position:sticky;top:0;z-index:1;}
 .cred-table td{padding:6px 9px;font-size:11px;transition:background .15s ease;}
@@ -5018,7 +5019,7 @@ function renderCred(){
     return (a.fecha||'').localeCompare(b.fecha||'');
   });
 
-  var theadRow='<colgroup><col style="width:34px"><col style="width:100px"><col style="width:150px"><col style="width:100px"><col style="width:80px"><col style="width:52px"><col style="width:80px"><col style="width:110px"><col style="width:90px"><col style="width:170px"><col style="width:90px"></colgroup>'
+  var theadRow='<colgroup><col style="width:34px"><col style="width:100px"><col style="width:150px"><col style="width:100px"><col style="width:80px"><col style="width:52px"><col style="width:80px"><col style="width:110px"><col style="width:90px"><col style="width:260px"><col style="width:90px"></colgroup>'
     +'<tr><th>#</th><th>RUT</th><th>Cliente</th><th>Vendedor</th><th>Ingreso</th><th>D&iacute;as</th><th>Cierre</th><th>Plazo solicitado</th><th>Monto</th><th>Obs.</th><th>Estado</th></tr>';
 
   function rowsHtml(list){
@@ -5036,7 +5037,7 @@ function renderCred(){
         +'<td style="font-size:11px">'+(c.fcierre||'—')+'</td>'
         +'<td style="font-size:11px">'+condLabel(c.cond)+'</td>'
         +'<td style="font-weight:700">'+mf+'</td>'
-        +'<td style="font-size:11px;max-width:140px;">'+c.obs+(c.resolucion?('<br><span style="color:#7D6608;font-style:italic;">\u21B3 '+c.resolucion+'</span>'):'')+'</td>'
+        +'<td class="cr-obs">'+(c.obs||'—')+(c.resolucion?('<br><span style="color:#7D6608;font-style:italic;">\u21B3 '+c.resolucion+'</span>'):'')+'</td>'
         +'<td><span class="badge '+sc+'">'+c.status+'</span></td>'
         +'</tr>';
     }).join('');
@@ -8694,13 +8695,13 @@ function renderAdmin(){
       +'<td style="font-size:11px">'+(c.fcierre||'\u2014')+'</td>'
       +'<td style="font-size:11px">'+condLabel(c.cond)+'</td>'
       +'<td style="font-weight:700">'+mf+'</td>'
-      +'<td style="font-size:11px;max-width:140px;">'+c.obs+(c.resolucion?('<br><span style="color:#7D6608;font-style:italic;">\u21B3 '+c.resolucion+'</span>'):'')+'</td>'
+      +'<td class="cr-obs">'+(c.obs||'—')+(c.resolucion?('<br><span style="color:#7D6608;font-style:italic;">\u21B3 '+c.resolucion+'</span>'):'')+'</td>'
       +'<td><span class="badge '+sc+'">'+c.status+'</span></td>'
       +'<td><button onclick="adEdit('+ri+')" style="padding:3px 8px;border:none;border-radius:5px;background:#7D6608;color:#fff;font-size:11px;cursor:pointer;">&#9998; Editar</button></td>'
       +'</tr>';
   }
 
-  var theadRow='<colgroup><col style="width:34px"><col style="width:100px"><col style="width:150px"><col style="width:100px"><col style="width:80px"><col style="width:52px"><col style="width:80px"><col style="width:110px"><col style="width:90px"><col style="width:170px"><col style="width:90px"><col style="width:90px"></colgroup>'
+  var theadRow='<colgroup><col style="width:34px"><col style="width:100px"><col style="width:150px"><col style="width:100px"><col style="width:80px"><col style="width:52px"><col style="width:80px"><col style="width:110px"><col style="width:90px"><col style="width:260px"><col style="width:90px"><col style="width:90px"></colgroup>'
     +'<tr><th>#</th><th>RUT</th><th>Cliente</th><th>Vendedor</th><th>Ingreso</th><th>D&iacute;as</th><th>Cierre</th><th>Plazo solicitado</th><th>Monto</th><th>Obs.</th><th>Estado</th><th>Editar</th></tr>';
 
   if(!pendientes.length){ tblP.style.display='none'; emptyP.style.display='block'; }
