@@ -3307,6 +3307,42 @@ function fp(q){
   });
   document.querySelectorAll('#precios .pgrid').forEach(function(g){ g.style.display=(!precioGrpFilt||g.getAttribute('data-grp')===precioGrpFilt)?'':'none'; });
 }
+// ===== KPIs de gestión en la tabla de Vendedores y NC en la ficha del vendedor (dic 2026) =====
+function vkMes(){ var K=D.kpis||{}; return (K.fecha||'').slice(6,10)+'-'+(K.fecha||'').slice(3,5); }
+function vkNcMes(){ var m=vkMes(), M=(typeof NC_HIST!=='undefined')?Object.keys(NC_HIST).sort():[]; if(M.indexOf(m)>-1) return {m:m,cur:true}; var c=M.filter(function(x){return x<m;}); return c.length?{m:c[c.length-1],cur:false}:null; }
+function vkCalc(v){ var o={};
+  try{ var R=retCalc(v); o.ret=R[R.length-1]; }catch(e){}
+  try{ var C=kpiConc(v); o.con=C[C.length-1]; }catch(e){}
+  try{ o.amp=kpiAmpCalc(vkMes(),v); }catch(e){}
+  try{ var nm=vkNcMes(); if(nm){ o.nc=kpiNC(nm.m,v); o.ncm=nm; } }catch(e){}
+  return o; }
+function vkCell(k,val,tit){ if(val==null||isNaN(val)) return '<td style="text-align:center;color:#bbb">—</td>';
+  var M={ret:85,con:35,amp:35,nc:2}, g=k==='ret'?val>=M[k]:val<=M[k];
+  return '<td title="'+(tit||'')+'" style="text-align:center;font-weight:700;color:'+(g?'#2E7D32':'#C62828')+';background:'+(g?'#E8F5E9':'#FFEBEE')+'">'+Number(val).toLocaleString('es-CL',{maximumFractionDigits:1})+'%</td>'; }
+function vkCells(v){ var o=vkCalc(v), MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return vkCell('ret',o.ret&&o.ret.p,o.ret?o.ret.r+' de '+o.ret.b+' clientes del mes anterior ya volvieron a comprar':'')
+    +vkCell('con',o.con&&o.con.p,o.con?'% de la venta en sus 10 mejores clientes':'')
+    +vkCell('amp',o.amp&&o.amp.p,o.amp?o.amp.u+' de '+o.amp.n+' clientes compran 1 sola categoría':'')
+    +vkCell('nc',o.nc&&o.nc.p,o.nc?kpiM(o.nc.nc)+' netos en '+o.nc.n+' NC ('+MS[+o.ncm.m.slice(5,7)-1]+(o.ncm.cur?', mes en curso':', último mes cargado')+')':''); }
+function vkNcHtml(v){
+  if(typeof NC_HIST==='undefined') return '';
+  var M=Object.keys(NC_HIST).sort(), MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], cur=vkMes();
+  var rows=M.map(function(m){ var x=kpiNC(m,v); return {m:m,x:x}; }).filter(function(o){return o.x;});
+  if(!rows.length) return '';
+  var f1=function(x){return x==null?'—':Number(x).toLocaleString('es-CL',{maximumFractionDigits:1})+'%';};
+  var o=vkCalc(v), tile=function(t,meta,val,k,sub){ var g=val==null?null:(k==='ret'?val>=85:val<=(k==='nc'?2:35)); return '<div style="flex:1;min-width:120px;background:#fff;border:1px solid #E3DDD6;border-top:3px solid '+(g==null?'#8A8079':g?'#2E7D32':'#C62828')+';border-radius:8px;padding:6px 8px;text-align:center"><div style="font-size:9px;font-weight:800;color:#8A8079">'+t+'</div><div style="font-size:18px;font-weight:800;color:'+(g==null?'#888':g?'#2E7D32':'#C62828')+'">'+f1(val)+'</div><div style="font-size:9px;color:#888">Meta '+meta+(sub?' · '+sub:'')+'</div></div>'; };
+  var h='<div style="margin-bottom:10px"><div class="mt">KPIs de gestión · '+MS[+cur.slice(5,7)-1]+' en curso</div><div style="display:flex;gap:8px;flex-wrap:wrap">'
+    +tile('RETENCIÓN','≥85%',o.ret&&o.ret.p,'ret',o.ret?o.ret.r+'/'+o.ret.b:'')+tile('CONCENTRACIÓN','<35%',o.con&&o.con.p,'con','10 mejores')
+    +tile('AMPLITUD','<35%',o.amp&&o.amp.p,'amp',o.amp?o.amp.u+'/'+o.amp.n+' con 1 cat.':'')+tile('TASA DE RECHAZO','≤2%',o.nc&&o.nc.p,'nc',o.ncm?(o.ncm.cur?'en curso':MS[+o.ncm.m.slice(5,7)-1]+' (último cargado)'):'')+'</div></div>';
+  h+='<div class="mt">Notas de crédito y tasa de rechazo por mes</div><table style="font-size:11px;margin:0 0 8px"><tr><th style="text-align:left">Mes</th><th style="text-align:right">NC netas (sin IVA)</th><th style="text-align:right">N° NC</th><th style="text-align:right">Venta neta</th><th style="text-align:center">Tasa rechazo</th></tr>'
+    +rows.map(function(r){ return '<tr><td style="text-align:left">'+MS[+r.m.slice(5,7)-1]+' '+r.m.slice(0,4)+(r.m===cur?' <i style="color:#888">(en curso, al '+r.x.corte.split('-').reverse().slice(0,2).join('-')+')</i>':'')+'</td><td style="text-align:right">'+kpiM(r.x.nc)+'</td><td style="text-align:right">'+r.x.n+'</td><td style="text-align:right">'+(r.x.venta!=null?kpiM(r.x.venta):'—')+'</td>'+vkCell('nc',r.x.p)+'</tr>'; }).join('')+'</table>';
+  var last=rows[rows.length-1], A={}; last.x.L.forEach(function(d){ var a=A[d.cod]||(A[d.cod]={m:0,n:0,f:[]}); a.m+=d.m; a.n++; if(d.f&&a.f.indexOf(d.f)<0) a.f.push(d.f); });
+  var ks=Object.keys(A).sort(function(p,q){return A[q].m-A[p].m;});
+  h+='<div class="mt">Detalle NC '+MS[+last.m.slice(5,7)-1]+' '+last.m.slice(0,4)+' ('+ks.length+' clientes)</div>'
+    +(ks.length?'<table style="font-size:11px;margin:0"><tr><th style="text-align:left">Cliente</th><th style="text-align:left">Fecha(s)</th><th style="text-align:right">N° NC</th><th style="text-align:right">Monto neto</th><th style="text-align:right">% del total</th></tr>'
+      +ks.map(function(k){ var c=(NC_HIST[last.m].cli[k]||[]); return '<tr><td style="text-align:left">'+(c[0]||k)+'<div style="font-size:9px;color:#999">'+k+(c[1]?' · '+c[1]:'')+'</div></td><td style="text-align:left;font-size:10px">'+A[k].f.map(function(f){return String(f).split('-').reverse().slice(0,2).join('-');}).join(', ')+'</td><td style="text-align:right">'+A[k].n+'</td><td style="text-align:right;font-weight:700">'+kpiM(A[k].m)+'</td><td style="text-align:right">'+(last.x.nc?Math.round(A[k].m/last.x.nc*100):0)+'%</td></tr>'; }).join('')+'</table>'
+      :'<div style="font-size:11px;color:#2E7D32">Sin notas de crédito este mes.</div>');
+  return '<div style="background:#FAF8F5;border:1px solid #E3DDD6;border-radius:8px;padding:8px 10px;margin-bottom:10px">'+h+'</div>'; }
 function showV(n){
   document.querySelectorAll('.vc').forEach(function(c){c.style.display='none';});
   if(n){
@@ -5398,7 +5434,9 @@ document.addEventListener('DOMContentLoaded',function(){
     +'<tr class="ro-only"><td><strong>Resultado Op.</strong></td><td><strong>$'+k.meta_ro+'M</strong></td><td style="color:'+(k.avance_ro>=100?'#375623':'#C00000')+';font-weight:700">$'+k.ro+'M</td><td>'+((k.margen<k.gastos_op)?'<span class="badge ba">Bajo equilibrio</span>':'<span class="badge '+(k.avance_ro>=100?'bg':'ba')+'">'+k.avance_ro+'%</span>')+'</td></tr>'):'');
 
   // Tabla vendedores
-  var vtr='<tr style="position:sticky;top:0;z-index:2;background:#333;"><th>Vendedor</th><th>Facturacion</th><th>Kilos</th><th>Margen $</th><th>Margen %</th><th>Part. %</th><th>Clientes</th></tr>';
+  var _ncm=vkNcMes(), _MSv=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var vtr='<tr style="position:sticky;top:0;z-index:2;background:#333;"><th>Vendedor</th><th>Facturacion</th><th>Kilos</th><th>Margen $</th><th>Margen %</th><th>Part. %</th><th>Clientes</th>'
+    +'<th title="% de clientes del mes anterior que ya volvieron a comprar · meta 85% o más" style="border-left:2px solid #666">Retención<br><span style="font-weight:400;font-size:9px">meta ≥85%</span></th><th title="% de la venta en los 10 mejores clientes · meta bajo 35%">Concentración<br><span style="font-weight:400;font-size:9px">meta &lt;35%</span></th><th title="% de clientes que compran 1 sola categoría · meta bajo 35%">Amplitud<br><span style="font-weight:400;font-size:9px">meta &lt;35%</span></th><th title="NC sin IVA ÷ venta neta · meta 2% o menos">Rechazo NC<br><span style="font-weight:400;font-size:9px">meta ≤2%'+(_ncm&&!_ncm.cur?' · '+_MSv[+_ncm.m.slice(5,7)-1]:'')+'</span></th></tr>';
   var vendTotalFact=D.vendedores.reduce(function(s,v){return s+v.fact;},0)||1;
   var vendTotalCli=D.vendedores.reduce(function(s,v){return s+(v.n_cli||0);},0);
   var vendSorted=D.vendedores.slice().sort(function(a,b){return b.fact-a.fact;});
@@ -5412,12 +5450,12 @@ document.addEventListener('DOMContentLoaded',function(){
       +'<td>$'+v.margen_clp+'M</td>'
       +'<td><span class="badge '+mb+'">'+v.margen_pct+'%</span></td>'
       +'<td>'+partPct+'%</td>'
-      +'<td style="text-align:center;font-weight:700">'+(v.n_cli||0)+'</td></tr>';
+      +'<td style="text-align:center;font-weight:700">'+(v.n_cli||0)+'</td>'+(function(){try{return v.nombre==='Cuenta Sucursal'?'<td colspan="4" style="text-align:center;color:#bbb;font-size:10px">no aplica</td>':vkCells(v.nombre);}catch(e){return '<td></td><td></td><td></td><td></td>';}})()+'</tr>';
   });
   vtr+='<tr style="background:#1F1F1F;color:#fff;font-weight:700;position:sticky;bottom:0;z-index:2;">'
     +'<td>TOTAL SUCURSAL</td><td>$'+D.kpis.fact+'M</td><td>'+Number(D.kpis.kg).toLocaleString('es-CL')+' Kg</td>'
     +'<td>$'+D.kpis.margen+'M</td><td>'+D.kpis.margen_pct+'%</td><td>100%</td>'
-    +'<td style="text-align:center">'+vendTotalCli+'</td></tr>';
+    +'<td style="text-align:center">'+vendTotalCli+'</td>'+(function(){try{return vkCells(null);}catch(e){return '<td></td><td></td><td></td><td></td>';}})()+'</tr>';
   document.getElementById('tv').innerHTML=vtr;
   var badgeCli=document.getElementById('vend-total-clientes-badge');
   if(badgeCli) badgeCli.textContent='\u{1F465} '+vendTotalCli+' clientes concretados en la sucursal';
@@ -5464,6 +5502,7 @@ document.addEventListener('DOMContentLoaded',function(){
         +'<div class="bar"><div class="bf" style="width:'+pr+'%;background:'+bc(pr)+'"></div></div>'
         +'</div>'):'')
       +cliSinCompraHtml(v.nombre)
+      +(function(){try{return vkNcHtml(v.nombre);}catch(e){return '';}})()
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
       +'<div><div class="mt">Top 10 Productos</div>'
       +(top?('<table style="font-size:11px;margin:0">'+encTop.replace('NOMBRE','Producto')+top+'</table>'):'<div style="font-size:11px;color:#888;padding:8px 0">Sin datos</div>')+'</div>'
