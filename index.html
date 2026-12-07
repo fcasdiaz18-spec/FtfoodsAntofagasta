@@ -2150,8 +2150,8 @@ function demDelta(ant,rec,d,unit,txt){
 var DEM_CON={
   sube:['▲ Crece la demanda','#375623','Vende más con precio y margen estables y con stock: es demanda real.'],
   cae:['▼ Cae la demanda','#C00000','Vende menos teniendo stock y con precio estable: revisa qué clientes dejaron de comprar (abre la fila).'],
-  precio:['$ Efecto precio','#7B1FA2','El cambio de volumen lo explica el precio: sube con descuento o baja tras un alza de precio/margen.'],
-  stock:['◼ Efecto stock','#E65100','El cambio lo explica el stock: baja por quiebre o sube porque volvió el producto. No es cambio de demanda.']};
+  precio:['$ Por precio','#7B1FA2','El cambio de volumen lo explica el precio: sube con descuento o baja tras un alza de precio/margen.'],
+  stock:['◼ Por quiebre de stock','#E65100','El cambio lo explica el stock: baja por quiebre o sube porque volvió el producto. No es cambio de demanda.']};
 var DEM_LEC2CON={vol:'sube',otro:'cae',otro_ok:'cae',desc:'precio',precio:'precio',quiebre:'stock',repos:'stock'};
 var DEM_LEC={desc:'sube con descuento (bajó el $/kg o el margen)',vol:'sube sin sacrificar precio ni margen',precio:'baja tras subir el $/kg o el margen',
   otro:'baja con precio estable y stock parcial',quiebre:'baja porque hubo cortes sin stock en las semanas recientes',repos:'sube porque antes faltó stock',
@@ -2163,12 +2163,38 @@ function demStkTxt(x){
   var p=function(q){return q==null?'—':Math.round(q*100)+'%';};
   return 'Cortes sin stock: '+demHalf()+' sem anteriores '+p(x.q_ant)+' · '+demHalf()+' sem recientes '+p(x.q_rec);
 }
+// ---- explicación en palabras (dic 2026): semanas reales, quiebres por semana, precio y margen con valores
+function demRng(a,b){ return 'S'+demSemNum(a)+(a!==b?'–S'+demSemNum(b):''); }
+function demSg(v,u){ return (v>0?'+':'')+String(v).replace('.',',')+(u||'%'); }
+function demQsem(x,a,b){ var o=[]; for(var i=a;i<=b;i++){ var k=demSk(x,i); if(k.n&&k.z) o.push('S'+demSemNum(i)+(k.z===k.n?' (toda la semana)':' ('+k.z+' de '+k.n+' cortes)')); } return o; }
+function demWk(x){ var M=D.demanda.meta, NW=demNW(), i=NW-1, j=NW-2, di=(M.dsem||[])[i]||0, dj=(M.dsem||[])[j]||0;
+  var a=dj?x.sem[j]/dj:null, b=di?x.sem[i]/di:null; return {i:i,j:j,a:a,b:b,p:(a>0&&b!=null)?Math.round((b/a-1)*100):null}; }
+function demExp(x,full){
+  var NW=demNW(), HF=demHalf(), A=demRng(0,HF-1), R=demRng(HF,NW-1), t=x.tend, c=demCon(x); if(!c) return '';
+  var pT=x.dp!=null?'precio '+demSg(x.dp)+' ($'+nf(x.p_ant)+' → $'+nf(x.p_rec)+'/kg)':'', mT=x.dmg!=null?'margen '+demSg(x.dmg,' pts')+' ('+demPct(x.mg_ant)+' → '+demPct(x.mg_rec)+')':'';
+  var vol=full?((t>0?'Sube ':'Baja ')+demSg(t)+' la venta diaria ('+nf(x.vd_ant)+' → '+nf(x.vd_rec)+' kg/día) de '+A+' a '+R+'. '):'';
+  var qr=demQsem(x,HF,NW-1), qa=demQsem(x,0,HF-1), j=function(L){ return L.length>1?L.slice(0,-1).join(', ')+' y '+L[L.length-1]:L.join(''); };
+  var cap=function(t){ return t.charAt(0).toUpperCase()+t.slice(1); };
+  switch(x.lec){
+    case 'desc': return vol+'Se vendió más barato: '+[x.dp!=null&&x.dp<=-3?pT:'',x.dmg!=null&&x.dmg<=-2?mT:''].filter(Boolean).join(' y ')+'. Volumen comprado con precio.';
+    case 'precio': return vol+'Subió el '+[x.dp!=null&&x.dp>=3?pT:'',x.dmg!=null&&x.dmg>=2?mT:''].filter(Boolean).join(' y el ')+': el cliente compró menos por el alza.';
+    case 'quiebre': return vol+'<b>Quiebre de stock</b> en '+(j(qr)||R)+': es venta perdida, no menos demanda.';
+    case 'repos': return vol+'En '+(j(qa)||A)+' hubo <b>quiebre</b>; ahora volvió el stock y se recupera la venta (no es demanda nueva).';
+    case 'vol': return vol+'Con '+(pT||'precio estable')+(mT?' y '+mT:'')+' y con stock: es demanda real.';
+    default:
+      if(qr.length===HF&&qa.length===HF) return vol+'Sin stock en bodega en las '+NW+' semanas (venta directa o bajo pedido), '+(pT||'precio estable')+': bajaron los pedidos, revisa qué clientes dejaron de comprar.';
+      if(qr.length&&qa.length) return vol+'Faltó stock antes y ahora (no es un quiebre nuevo), '+(pT||'precio estable')+': bajaron los pedidos, revisa clientes.';
+      return vol+'Con stock '+(qr.length?'casi siempre (faltó en '+j(qr)+')':'todas las semanas')+' y '+(pT||'precio estable')+': demanda real a la baja, revisa qué clientes dejaron de comprar.';
+  }
+}
 function demLec(x){
   var ex='', c=demCon(x);
   if(x.sin_hoy) ex+='<div style="margin-top:2px"><span title="Hoy no hay stock y el producto tiene venta reciente" style="font-size:8.5px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:8px;background:#E6510018;color:#E65100">⚠ sin stock hoy</span></div>';
   if(x.directo) ex+='<div style="margin-top:2px"><span title="'+demStkTxt(x)+'" style="font-size:8.5px;white-space:nowrap;padding:1px 6px;border-radius:8px;background:#eee;color:#666">venta directa</span></div>';
   if(!c) return (ex?ex:'<span style="color:#ccc">—</span>'); var o=DEM_CON[c];
-  return '<span title="'+o[2]+' Detalle: '+(DEM_LEC[x.lec]||'')+'. '+demStkTxt(x)+'" style="font-size:9px;font-weight:700;white-space:nowrap;padding:1px 7px;border-radius:8px;background:'+o[1]+'18;color:'+o[1]+'">'+o[0]+'</span>'+ex; }
+  var lb={precio:x.lec==='desc'?'$ Sube por descuento':'$ Baja por alza de precio',stock:x.lec==='quiebre'?'◼ Baja por quiebre':'◼ Sube: volvió el stock'}[c]||o[0];
+  return '<span style="font-size:9px;font-weight:700;white-space:nowrap;padding:1px 7px;border-radius:8px;background:'+o[1]+'18;color:'+o[1]+'">'+lb+'</span>'
+    +'<div style="font-size:9px;color:#444;line-height:1.3;margin-top:2px;min-width:230px;max-width:330px;white-space:normal;text-align:left">'+demExp(x)+'</div>'+ex; }
 // clientes del SKU: kg por semana desde DEM_CLIP (mismo calendario que la tabla)
 function demCli(mat){
   if(typeof DEM_CLIP==='undefined'||!DEM_CLIP) return null;
@@ -2208,7 +2234,7 @@ function demCliHtml(x){
 }
 function demDet(x){
   var M=D.demanda.meta, NW=demNW(), HF=demHalf(), h='<div style="padding:6px 10px;background:#FAFAFA;">';
-  var c=demCon(x); if(c) h+='<div style="font-size:10.5px;margin-bottom:5px"><b style="color:'+DEM_CON[c][1]+'">'+DEM_CON[c][0]+':</b> '+DEM_CON[c][2]+' <span style="color:#777">('+DEM_LEC[x.lec]+'.)</span></div>';
+  var c=demCon(x); if(c) h+='<div style="font-size:10.5px;margin-bottom:5px"><b style="color:'+DEM_CON[c][1]+'">'+DEM_CON[c][0]+':</b> '+demExp(x,true)+'</div>';
   h+='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div><table style="font-size:9.5px;width:auto;margin:0"><tr style="background:#f0f0f0"><th style="text-align:left">Semana</th><th>Días</th><th style="text-align:right">Kg</th><th style="text-align:right">Kg/día</th><th style="text-align:right">$/kg</th><th style="text-align:right">Margen %</th><th style="text-align:left">Stock</th></tr>';
   for(var i=0;i<NW;i++){
     var dd=M.dsem[i]||0;
@@ -2289,9 +2315,12 @@ function renderDemanda(){
   var top=function(arr,n){ return arr.slice().sort(function(a,b){return b.vd-a.vd;}).slice(0,n).map(function(x){return x.desc+' ('+(x.tend>0?'+':'')+x.tend+'%)';}).join(', '); };
   var con=[];
   if(G.cae.length) con.push('<b style="color:#C00000">'+G.cae.length+' productos caen con stock disponible</b> — es demanda real; revisa sus clientes: '+top(G.cae,3)+'.');
-  if(G.stock.filter(function(x){return x.lec==='quiebre';}).length) con.push('<b style="color:#E65100">'+G.stock.filter(function(x){return x.lec==='quiebre';}).length+' bajan por quiebre de stock</b> (venta perdida, no menos demanda): '+top(G.stock.filter(function(x){return x.lec==='quiebre';}),3)+'.');
+  if(G.stock.filter(function(x){return x.lec==='quiebre';}).length) con.push('<b style="color:#E65100">'+G.stock.filter(function(x){return x.lec==='quiebre';}).length+' bajan por quiebre de stock</b> (venta perdida, no menos demanda): '+G.stock.filter(function(x){return x.lec==='quiebre';}).sort(function(a,b){return b.vd-a.vd;}).slice(0,3).map(function(x){var q=demQsem(x,HF,NW-1);return x.desc+' ('+demSg(x.tend)+(q.length?', sin stock en '+q.map(function(z){return z.split(' ')[0];}).join(', '):'')+')';}).join(', ')+'.');
   if(G.sube.length) con.push('<b style="color:#375623">'+G.sube.length+' crecen sin bajar precio</b>: '+top(G.sube,3)+'.');
-  if(G.precio.length) con.push('<b style="color:#7B1FA2">'+G.precio.length+' se mueven por precio</b> (descuento o alza): '+top(G.precio,2)+'.');
+  var _pd=G.precio.filter(function(x){return x.lec==='desc';}), _pa=G.precio.filter(function(x){return x.lec==='precio';}), _rp=G.stock.filter(function(x){return x.lec==='repos';});
+  if(_pa.length) con.push('<b style="color:#7B1FA2">'+_pa.length+' bajan después de subirles el precio o el margen</b>: '+top(_pa,3)+'.');
+  if(_pd.length) con.push('<b style="color:#7B1FA2">'+_pd.length+' suben porque se vendieron con descuento</b> (bajó el $/kg o el margen): '+top(_pd,3)+'.');
+  if(_rp.length) con.push('<b style="color:#E65100">'+_rp.length+' suben porque volvió el stock</b> tras un quiebre (recuperan venta, no es demanda nueva): '+top(_rp,3)+'.');
   if(G.sinhoy.length) con.push('<b style="color:#E65100">'+G.sinhoy.length+' sin stock hoy</b> con venta activa.');
   var h='<div style="margin-top:8px;background:#F7F7F7;border-left:3px solid #8C1717;border-radius:0 6px 6px 0;padding:7px 11px;margin-bottom:9px;font-size:10.5px;color:#333;line-height:1.55">'
    +'<div style="font-size:10px;color:#666;margin-bottom:3px">S'+demSemNum(0)+'–S'+demSemNum(NW-1)+' ('+demSemIni(0)+' → '+demF(M.hasta)+', '+M.dias+' días hábiles). Se comparan las últimas '+HF+' semanas con las '+HF+' anteriores (kg/día, $/kg y margen) y se cruza con el stock. Total: <b>'+nf(tk)+' kg</b> · '+nf(tk/(M.dias||1))+' kg/día · $'+nf(tn/(tk||1))+'/kg · margen '+demPct(tn?Math.round(tm/tn*1000)/10:null)+'.</div>'
@@ -2305,10 +2334,13 @@ function renderDemanda(){
     h+='<div role="button" title="'+(DEM_CON[o[0]]?DEM_CON[o[0]][2]:'')+'" onclick="filtDem(\''+o[0]+'\')" style="cursor:pointer;border:'+(act?'2px':'1px')+' solid '+o[2]+(act?'':'55')+';border-radius:6px;padding:4px 10px;font-size:10.5px;background:'+(act?o[2]+'18':'#fff')+'"><b style="color:'+o[2]+'">'+G[o[0]].length+'</b> '+o[1]+'</div>';
   });
   var th=function(k,t,al){ return '<th style="text-align:'+(al||'right')+';cursor:pointer;white-space:nowrap" onclick="demSortBy(\''+k+'\')">'+t+(DEM_SORT.k===k?(DEM_SORT.d>0?' ▴':' ▾'):'')+'</th>'; };
-  h+='</div><div style="overflow-x:auto;"><table style="font-size:10px;"><tr>'+th('mat','SKU','left')+th('desc','Producto','left')+'<th style="text-align:center">'+NW+' semanas</th>'
-   +th('kg6','Kg '+NW+' sem')+th('vd','Venta/d')+'<th style="text-align:center">Kg/día '+HF+'s ant → rec</th>'
-   +th('tend','Tendencia','center')+th('dp','$/kg ant → rec','center')+th('dmg','Margen ant → rec','center')
-   +'<th style="text-align:center">Conclusión</th>'+th('stock','Stock')+th('cob','Cobertura')+'</tr>';
+  var RA=demRng(0,HF-1), RR=demRng(HF,NW-1), RT=demRng(0,NW-1), WL='S'+demSemNum(NW-1), WP='S'+demSemNum(NW-2);
+  h+='</div><div style="font-size:9.5px;color:#666;margin:-2px 0 6px">Cómo leer: se compara el promedio de <b>'+RR+'</b> (últimas '+HF+' semanas) contra <b>'+RA+'</b> (las '+HF+' anteriores). '
+   +'<b>Kg/día</b> = kilos vendidos ÷ días hábiles de esas semanas. La columna <b>'+WL+' vs '+WP+'</b> compara solo la última semana con la anterior.</div>'
+   +'<div style="overflow-x:auto;"><table style="font-size:10px;"><tr>'+th('mat','SKU','left')+th('desc','Producto','left')+'<th style="text-align:center">Kg por semana<br><span style="font-weight:400">'+RT+'</span></th>'
+   +th('kg6','Kg vendidos<br>'+RT)+th('vd','Kg/día<br>promedio')+'<th style="text-align:center">Kg/día<br>'+RA+' → '+RR+'</th>'
+   +th('tend','Tendencia<br>'+RR+' vs '+RA,'center')+'<th style="text-align:center">'+WL+' vs '+WP+'<br><span style="font-weight:400">kg/día</span></th>'+th('dp','$/kg<br>'+RA+' → '+RR,'center')+th('dmg','Margen<br>'+RA+' → '+RR,'center')
+   +'<th style="text-align:center">Conclusión y motivo</th>'+th('stock','Stock hoy')+th('cob','Cobertura')+'</tr>';
   V.forEach(function(x){
     var cob=demCob(x), op=!!DEM_ABIERTO[x.mat];
     h+='<tr onclick="togDem(\''+x.mat+'\')" style="cursor:pointer'+(op?';background:#FDF6F6':'')+'"><td style="font-family:monospace;color:#888">'+(x.mats?x.mats.join('<br>'):x.mat)+'</td>'
@@ -2317,14 +2349,15 @@ function renderDemanda(){
       +'<td style="text-align:right">'+nf(x.kg6)+'</td><td style="text-align:right;font-weight:700">'+nf(x.vd)+'</td>'
       +'<td style="text-align:center;white-space:nowrap"><span style="color:#999">'+nf(x.vd_ant)+'</span> → <b>'+nf(x.vd_rec)+'</b></td>'
       +'<td style="text-align:center">'+demTend(x.tend)+'</td>'
+      +(function(){ var w=demWk(x); return '<td style="text-align:center;white-space:nowrap">'+(w.b==null?'—':'<span style="color:#999">'+nf(w.a||0)+'</span> → <b>'+nf(w.b)+'</b>'+(w.p!=null?' <span style="font-weight:700;color:'+(w.p>=10?'#375623':w.p<=-10?'#C00000':'#888')+'">('+demSg(w.p)+')</span>':''))+'</td>'; })()
       +'<td style="text-align:center;white-space:nowrap">'+demDelta(x.p_ant,x.p_rec,x.dp,'%',function(v){return v?'$'+nf(v):'—';})+'</td>'
       +'<td style="text-align:center;white-space:nowrap">'+demDelta(x.mg_ant,x.mg_rec,x.dmg,'pp',demPct)+'</td>'
       +'<td style="text-align:center">'+demLec(x)+'</td>'
       +'<td style="text-align:right;white-space:nowrap;line-height:1.25">'+(x.stock>0?'<b>'+nf(x.stock)+' kg</b><div style="font-size:9px;color:#1F4E79;font-weight:700">'+nf(spCjM(x.mat).cj)+' cjs</div>':'—')+'</td>'
       +'<td style="text-align:right;color:'+(cob!==null&&cob<7?'#C00000':'#666')+';white-space:nowrap">'+(cob===null?(x.stock>0?'sin venta':'—'):cob+' d')+'</td></tr>';
-    if(op) h+='<tr><td colspan="12" style="padding:0">'+demDet(x)+'</td></tr>';
+    if(op) h+='<tr><td colspan="13" style="padding:0">'+demDet(x)+'</td></tr>';
   });
-  if(!V.length) h+='<tr><td colspan="12" style="color:#888;padding:8px">Sin productos en este filtro.</td></tr>';
+  if(!V.length) h+='<tr><td colspan="13" style="color:#888;padding:8px">Sin productos en este filtro.</td></tr>';
   box.innerHTML=h+'</table></div><div style="font-size:9.5px;color:#888;margin-top:5px">SKUs del mismo corte con costo a menos de $500/kg se analizan juntos (marcados como \"SKU unidos\"): cuando llega un código nuevo no se lee como quiebre. Barras = kg por semana (oscuras = últimas '+HF+'); línea dorada = margen %; franja bajo la barra = stock esa semana (verde con stock · naranjo faltó algunos días · rojo sin stock). Toca un producto para ver la semana a semana y qué clientes explican el cambio. Ordena tocando los encabezados.</div>';
 }
 
