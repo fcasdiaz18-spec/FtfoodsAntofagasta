@@ -3238,19 +3238,18 @@ function renderPrecios(){
         });
         h+='</table></div>'; return;
       }
-      h+='<table class="ptbl"><colgroup><col style="width:86px"><col><col style="width:78px"><col style="width:88px"></colgroup>'
+      h+='<table class="ptbl"><colgroup><col style="width:86px"><col><col style="width:76px"><col style="width:84px"><col style="width:46px"></colgroup>'
         +'<tr><th class="th-cod">Código</th><th class="th-prod">Producto</th>'
         +'<th class="th-a">Lista A<span>$/kg</span></th>'
-        +'<th class="th-v">Lista Vol.<span>$/kg</span></th></tr>';
+        +'<th class="th-v">Lista Vol.<span>$/kg</span></th><th title="Ahorro de la lista Volumen frente a la lista A" style="text-align:center">Dif.</th></tr>';
       bySec[sec].forEach(function(p){
         var pa=p.precio_a, pv=p.precio_vol;
         var dif=(pa&&pv)?Math.round((pa-pv)/pa*100):null;
         h+='<tr><td class="pcode">'+p.mat+'</td>'
-          +'<td class="pdesc">'+p.desc
-          +(dif!==null&&dif>0?'<span class="pdif" title="Ahorro de la lista Volumen frente a la lista A">−'+dif+'%</span>':'')
-          +'</td>'
+          +'<td class="pdesc">'+p.desc+'</td>'
           +'<td class="pa">'+(pa?'$'+Number(pa).toLocaleString('es-CL'):'<span class="pna">—</span>')+'</td>'
-          +'<td class="pv">'+(pv?'$'+Number(pv).toLocaleString('es-CL'):'<span class="pna">—</span>')+'</td></tr>';
+          +'<td class="pv">'+(pv?'$'+Number(pv).toLocaleString('es-CL'):'<span class="pna">—</span>')+'</td>'
+          +'<td style="text-align:center;padding:3px 2px">'+(dif!==null&&dif>0?'<span class="pdif" style="margin:0" title="Ahorro de la lista Volumen frente a la lista A">−'+dif+'%</span>':'<span class="pna">—</span>')+'</td></tr>';
       });
       h+='</table></div>';
     });
@@ -3324,25 +3323,55 @@ function vkCells(v){ var o=vkCalc(v), MS=['ene','feb','mar','abr','may','jun','j
     +vkCell('con',o.con&&o.con.p,o.con?'% de la venta en sus 10 mejores clientes':'')
     +vkCell('amp',o.amp&&o.amp.p,o.amp?o.amp.u+' de '+o.amp.n+' clientes compran 1 sola categoría':'')
     +vkCell('nc',o.nc&&o.nc.p,o.nc?kpiM(o.nc.nc)+' netos en '+o.nc.n+' NC ('+MS[+o.ncm.m.slice(5,7)-1]+(o.ncm.cur?', mes en curso':', último mes cargado')+')':''); }
+var VK_SEL={};
+function vkPer(v,ym){ // ym='' = acumulado 2026 (meses cerrados)
+  var mAct=vkMes(), MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], o={};
+  var R=retCalc(v), Rc=R.slice(0,-1), Cs=kpiConc(v), Cc=Cs.slice(0,-1).filter(function(x){return x.p!=null;});
+  var AM=kpiAmpMeses().filter(function(m){return m<mAct&&((typeof CLI_CAT!=='undefined'&&CLI_CAT.m[m])||m>='2026-10');});
+  var NM=(typeof NC_HIST!=='undefined')?Object.keys(NC_HIST).sort():[];
+  if(!ym){
+    var b=Rc.reduce(function(s,x){return s+x.b;},0), r=Rc.reduce(function(s,x){return s+x.r;},0); o.ret={p:b?r/b*100:null,sub:r+'/'+b};
+    o.con={p:Cc.length?Cc.reduce(function(s,x){return s+x.p;},0)/Cc.length:null,sub:'promedio '+Cc.length+' meses'};
+    var U=0,N=0; AM.forEach(function(m){ var x=kpiAmpCalc(m,v); U+=x.u; N+=x.n; }); o.amp={p:N?U/N*100:null,sub:U+'/'+N+' con 1 cat.'};
+    var nc=0,ve=0,L=[],nm=0; NM.filter(function(m){return m<mAct;}).forEach(function(m){ var x=kpiNC(m,v); if(!x) return; nc+=x.nc; ve+=x.venta||0; nm++; x.L.forEach(function(d){ L.push({cod:d.cod,f:d.f,m:d.m,ym:m}); }); });
+    o.nc={p:ve?nc/ve*100:null,sub:kpiM(nc)+' en '+nm+' meses',L:L,tot:nc};
+    o.lbl='Acumulado 2026 · meses cerrados';
+  } else {
+    var mi=+ym.slice(5,7)-1, cur=ym===mAct;
+    var rr=cur?R[R.length-1]:Rc.filter(function(x){return kpiYM(x.mes)===ym;})[0]; o.ret={p:rr?rr.p:null,sub:rr?rr.r+'/'+rr.b:''};
+    var cc=cur?Cs[Cs.length-1]:Cs.slice(0,-1).filter(function(x){return kpiMesCorto(x.mes)===MS[mi];})[0]; o.con={p:cc?cc.p:null,sub:'10 mejores'};
+    var ax=(cur||kpiAmpMeses().indexOf(ym)>-1)?kpiAmpCalc(ym,v):null; o.amp={p:ax?ax.p:null,sub:ax?ax.u+'/'+ax.n+' con 1 cat.':''};
+    var nx=NM.indexOf(ym)>-1?kpiNC(ym,v):null; o.nc={p:nx?nx.p:null,sub:nx?kpiM(nx.nc)+' en '+nx.n+' NC'+(cur?' (al '+nx.corte.split('-').reverse().slice(0,2).join('-')+')':''):'sin NC cargadas',L:nx?nx.L.map(function(d){return {cod:d.cod,f:d.f,m:d.m,ym:ym};}):[],tot:nx?nx.nc:0};
+    o.lbl=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][mi]+' '+ym.slice(0,4)+(cur?' · en curso':' · cerrado');
+  }
+  return o; }
+function vkSel(v,ym){ VK_SEL[v]=ym; var e=document.getElementById('vkn-'+v.replace(/ /g,'_')); if(e) e.outerHTML=vkNcHtml(v); }
 function vkNcHtml(v){
   if(typeof NC_HIST==='undefined') return '';
-  var M=Object.keys(NC_HIST).sort(), MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], cur=vkMes();
-  var rows=M.map(function(m){ var x=kpiNC(m,v); return {m:m,x:x}; }).filter(function(o){return o.x;});
-  if(!rows.length) return '';
+  var MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], MSL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'], cur=vkMes(), sel=VK_SEL[v]||'';
   var f1=function(x){return x==null?'—':Number(x).toLocaleString('es-CL',{maximumFractionDigits:1})+'%';};
-  var o=vkCalc(v), tile=function(t,meta,val,k,sub){ var g=val==null?null:(k==='ret'?val>=85:val<=(k==='nc'?2:35)); return '<div style="flex:1;min-width:120px;background:#fff;border:1px solid #E3DDD6;border-top:3px solid '+(g==null?'#8A8079':g?'#2E7D32':'#C62828')+';border-radius:8px;padding:6px 8px;text-align:center"><div style="font-size:9px;font-weight:800;color:#8A8079">'+t+'</div><div style="font-size:18px;font-weight:800;color:'+(g==null?'#888':g?'#2E7D32':'#C62828')+'">'+f1(val)+'</div><div style="font-size:9px;color:#888">Meta '+meta+(sub?' · '+sub:'')+'</div></div>'; };
-  var h='<div style="margin-bottom:10px"><div class="mt">KPIs de gestión · '+MS[+cur.slice(5,7)-1]+' en curso</div><div style="display:flex;gap:8px;flex-wrap:wrap">'
-    +tile('RETENCIÓN','≥85%',o.ret&&o.ret.p,'ret',o.ret?o.ret.r+'/'+o.ret.b:'')+tile('CONCENTRACIÓN','<35%',o.con&&o.con.p,'con','10 mejores')
-    +tile('AMPLITUD','<35%',o.amp&&o.amp.p,'amp',o.amp?o.amp.u+'/'+o.amp.n+' con 1 cat.':'')+tile('TASA DE RECHAZO','≤2%',o.nc&&o.nc.p,'nc',o.ncm?(o.ncm.cur?'en curso':MS[+o.ncm.m.slice(5,7)-1]+' (último cargado)'):'')+'</div></div>';
+  var meses={}; retCalc(v).forEach(function(x){ meses[kpiYM(x.mes)]=1; }); Object.keys(NC_HIST).forEach(function(m){ meses[m]=1; }); meses[cur]=1;
+  var ML=Object.keys(meses).filter(function(m){return m.slice(0,4)===cur.slice(0,4);}).sort().reverse();
+  var o=vkPer(v,sel);
+  var tile=function(t,meta,x,k){ var val=x&&x.p, g=val==null?null:(k==='ret'?val>=85:val<=(k==='nc'?2:35)); return '<div style="flex:1;min-width:120px;background:#fff;border:1px solid #E3DDD6;border-top:3px solid '+(g==null?'#8A8079':g?'#2E7D32':'#C62828')+';border-radius:8px;padding:6px 8px;text-align:center"><div style="font-size:9px;font-weight:800;color:#8A8079">'+t+'</div><div style="font-size:18px;font-weight:800;color:'+(g==null?'#888':g?'#2E7D32':'#C62828')+'">'+f1(val)+'</div><div style="font-size:9px;color:#888">Meta '+meta+(x&&x.sub?' · '+x.sub:'')+'</div></div>'; };
+  var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px"><div class="mt" style="margin:0">KPIs de gestión · '+o.lbl+'</div>'
+    +'<select class="sb" style="width:auto;margin:0;font-size:11px" onchange="vkSel(\''+v.replace(/'/g,"\\'")+'\',this.value)"><option value="">Acumulado '+cur.slice(0,4)+'</option>'
+    +ML.map(function(m){return '<option value="'+m+'"'+(sel===m?' selected':'')+'>'+MSL[+m.slice(5,7)-1]+' '+m.slice(0,4)+(m===cur?' (en curso)':'')+'</option>';}).join('')+'</select></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
+    +tile('RETENCIÓN','≥85%',o.ret,'ret')+tile('CONCENTRACIÓN','<35%',o.con,'con')+tile('AMPLITUD','<35%',o.amp,'amp')+tile('TASA DE RECHAZO','≤2%',o.nc,'nc')+'</div>';
+  // tasa de rechazo por mes (siempre, con el mes elegido destacado)
+  var rows=Object.keys(NC_HIST).sort().map(function(m){ return {m:m,x:kpiNC(m,v)}; }).filter(function(r){return r.x;});
   h+='<div class="mt">Notas de crédito y tasa de rechazo por mes</div><table style="font-size:11px;margin:0 0 8px"><tr><th style="text-align:left">Mes</th><th style="text-align:right">NC netas (sin IVA)</th><th style="text-align:right">N° NC</th><th style="text-align:right">Venta neta</th><th style="text-align:center">Tasa rechazo</th></tr>'
-    +rows.map(function(r){ return '<tr><td style="text-align:left">'+MS[+r.m.slice(5,7)-1]+' '+r.m.slice(0,4)+(r.m===cur?' <i style="color:#888">(en curso, al '+r.x.corte.split('-').reverse().slice(0,2).join('-')+')</i>':'')+'</td><td style="text-align:right">'+kpiM(r.x.nc)+'</td><td style="text-align:right">'+r.x.n+'</td><td style="text-align:right">'+(r.x.venta!=null?kpiM(r.x.venta):'—')+'</td>'+vkCell('nc',r.x.p)+'</tr>'; }).join('')+'</table>';
-  var last=rows[rows.length-1], A={}; last.x.L.forEach(function(d){ var a=A[d.cod]||(A[d.cod]={m:0,n:0,f:[]}); a.m+=d.m; a.n++; if(d.f&&a.f.indexOf(d.f)<0) a.f.push(d.f); });
-  var ks=Object.keys(A).sort(function(p,q){return A[q].m-A[p].m;});
-  h+='<div class="mt">Detalle NC '+MS[+last.m.slice(5,7)-1]+' '+last.m.slice(0,4)+' ('+ks.length+' clientes)</div>'
-    +(ks.length?'<table style="font-size:11px;margin:0"><tr><th style="text-align:left">Cliente</th><th style="text-align:left">Fecha(s)</th><th style="text-align:right">N° NC</th><th style="text-align:right">Monto neto</th><th style="text-align:right">% del total</th></tr>'
-      +ks.map(function(k){ var c=(NC_HIST[last.m].cli[k]||[]); return '<tr><td style="text-align:left">'+(c[0]||k)+'<div style="font-size:9px;color:#999">'+k+(c[1]?' · '+c[1]:'')+'</div></td><td style="text-align:left;font-size:10px">'+A[k].f.map(function(f){return String(f).split('-').reverse().slice(0,2).join('-');}).join(', ')+'</td><td style="text-align:right">'+A[k].n+'</td><td style="text-align:right;font-weight:700">'+kpiM(A[k].m)+'</td><td style="text-align:right">'+(last.x.nc?Math.round(A[k].m/last.x.nc*100):0)+'%</td></tr>'; }).join('')+'</table>'
-      :'<div style="font-size:11px;color:#2E7D32">Sin notas de crédito este mes.</div>');
-  return '<div style="background:#FAF8F5;border:1px solid #E3DDD6;border-radius:8px;padding:8px 10px;margin-bottom:10px">'+h+'</div>'; }
+    +rows.map(function(r){ var on=r.m===sel; return '<tr style="cursor:pointer'+(on?';outline:2px solid #241F1F;outline-offset:-2px':'')+'" onclick="vkSel(\''+v.replace(/'/g,"\\'")+'\',\''+(on?'':r.m)+'\')" title="Ver este mes"><td style="text-align:left">'+MS[+r.m.slice(5,7)-1]+' '+r.m.slice(0,4)+(r.m===cur?' <i style="color:#888">(en curso, al '+r.x.corte.split('-').reverse().slice(0,2).join('-')+')</i>':'')+'</td><td style="text-align:right">'+kpiM(r.x.nc)+'</td><td style="text-align:right">'+r.x.n+'</td><td style="text-align:right">'+(r.x.venta!=null?kpiM(r.x.venta):'—')+'</td>'+vkCell('nc',r.x.p)+'</tr>'; }).join('')
+    +'<tr style="font-weight:700;border-top:2px solid #241F1F'+(!sel?';outline:2px solid #241F1F;outline-offset:-2px':'')+'"><td style="text-align:left">Acumulado (meses cerrados)</td><td style="text-align:right">'+kpiM(rows.filter(function(r){return r.m<cur;}).reduce(function(s,r){return s+r.x.nc;},0))+'</td><td style="text-align:right">'+rows.filter(function(r){return r.m<cur;}).reduce(function(s,r){return s+r.x.n;},0)+'</td><td style="text-align:right">'+kpiM(rows.filter(function(r){return r.m<cur;}).reduce(function(s,r){return s+(r.x.venta||0);},0))+'</td>'+vkCell('nc',o.nc&&!sel?o.nc.p:vkPer(v,'').nc.p)+'</tr></table>';
+  // detalle NC del período elegido
+  var A={}; (o.nc.L||[]).forEach(function(d){ var a=A[d.cod]||(A[d.cod]={m:0,n:0,f:[],ym:d.ym}); a.m+=d.m; a.n++; if(d.f&&a.f.indexOf(d.f)<0) a.f.push(d.f); a.ym=d.ym; });
+  var ks=Object.keys(A).sort(function(p,q){return A[q].m-A[p].m;}), nmC=function(k,ym){ var c=(NC_HIST[ym]&&NC_HIST[ym].cli[k])||[]; if(!c[0]) Object.keys(NC_HIST).forEach(function(m){ if(!c[0]&&NC_HIST[m].cli[k]) c=NC_HIST[m].cli[k]; }); return c; };
+  h+='<div class="mt">Detalle NC · '+(sel?MSL[+sel.slice(5,7)-1]+' '+sel.slice(0,4):'acumulado '+cur.slice(0,4)+' (meses cerrados)')+' ('+ks.length+' clientes)</div>'
+    +(ks.length?'<div style="max-height:260px;overflow:auto"><table style="font-size:11px;margin:0"><tr><th style="text-align:left">Cliente</th><th style="text-align:left">Fecha(s)</th><th style="text-align:right">N° NC</th><th style="text-align:right">Monto neto</th><th style="text-align:right">% del total</th></tr>'
+      +ks.map(function(k){ var c=nmC(k,A[k].ym); return '<tr><td style="text-align:left">'+(c[0]||k)+'<div style="font-size:9px;color:#999">'+k+(c[1]?' · '+c[1]:'')+'</div></td><td style="text-align:left;font-size:10px">'+A[k].f.slice(0,6).map(function(f){return String(f).split('-').reverse().slice(0,2).join('-');}).join(', ')+(A[k].f.length>6?'…':'')+'</td><td style="text-align:right">'+A[k].n+'</td><td style="text-align:right;font-weight:700">'+kpiM(A[k].m)+'</td><td style="text-align:right">'+(o.nc.tot?Math.round(A[k].m/o.nc.tot*100):0)+'%</td></tr>'; }).join('')+'</table></div>'
+      :'<div style="font-size:11px;color:#2E7D32">Sin notas de crédito en este período.</div>');
+  return '<div id="vkn-'+v.replace(/ /g,'_')+'" style="background:#FAF8F5;border:1px solid #E3DDD6;border-radius:8px;padding:8px 10px;margin-bottom:10px">'+h+'</div>'; }
 function showV(n){
   document.querySelectorAll('.vc').forEach(function(c){c.style.display='none';});
   if(n){
