@@ -3359,11 +3359,21 @@ function vkNcHtml(v){
     +ML.map(function(m){return '<option value="'+m+'"'+(sel===m?' selected':'')+'>'+MSL[+m.slice(5,7)-1]+' '+m.slice(0,4)+(m===cur?' (en curso)':'')+'</option>';}).join('')+'</select></div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
     +tile('RETENCIÓN','≥85%',o.ret,'ret')+tile('CONCENTRACIÓN','<35%',o.con,'con')+tile('AMPLITUD','<35%',o.amp,'amp')+tile('TASA DE RECHAZO','≤2%',o.nc,'nc')+'</div>';
-  // tasa de rechazo por mes (siempre, con el mes elegido destacado)
-  var rows=Object.keys(NC_HIST).sort().map(function(m){ return {m:m,x:kpiNC(m,v)}; }).filter(function(r){return r.x;});
-  h+='<div class="mt">Notas de crédito y tasa de rechazo por mes</div><table style="font-size:11px;margin:0 0 8px"><tr><th style="text-align:left">Mes</th><th style="text-align:right">NC netas (sin IVA)</th><th style="text-align:right">N° NC</th><th style="text-align:right">Venta neta</th><th style="text-align:center">Tasa rechazo</th></tr>'
-    +rows.map(function(r){ var on=r.m===sel; return '<tr style="cursor:pointer'+(on?';outline:2px solid #241F1F;outline-offset:-2px':'')+'" onclick="vkSel(\''+v.replace(/'/g,"\\'")+'\',\''+(on?'':r.m)+'\')" title="Ver este mes"><td style="text-align:left">'+MS[+r.m.slice(5,7)-1]+' '+r.m.slice(0,4)+(r.m===cur?' <i style="color:#888">(en curso, al '+r.x.corte.split('-').reverse().slice(0,2).join('-')+')</i>':'')+'</td><td style="text-align:right">'+kpiM(r.x.nc)+'</td><td style="text-align:right">'+r.x.n+'</td><td style="text-align:right">'+(r.x.venta!=null?kpiM(r.x.venta):'—')+'</td>'+vkCell('nc',r.x.p)+'</tr>'; }).join('')
-    +'<tr style="font-weight:700;border-top:2px solid #241F1F'+(!sel?';outline:2px solid #241F1F;outline-offset:-2px':'')+'"><td style="text-align:left">Acumulado (meses cerrados)</td><td style="text-align:right">'+kpiM(rows.filter(function(r){return r.m<cur;}).reduce(function(s,r){return s+r.x.nc;},0))+'</td><td style="text-align:right">'+rows.filter(function(r){return r.m<cur;}).reduce(function(s,r){return s+r.x.n;},0)+'</td><td style="text-align:right">'+kpiM(rows.filter(function(r){return r.m<cur;}).reduce(function(s,r){return s+(r.x.venta||0);},0))+'</td>'+vkCell('nc',o.nc&&!sel?o.nc.p:vkPer(v,'').nc.p)+'</tr></table>';
+  // KPIs por mes: meses en filas, KPIs en columnas (dic 2026)
+  var vq=v.replace(/'/g,"\\'"), ncOf=function(m){ return NC_HIST[m]?kpiNC(m,v):null; };
+  var MA=ML.slice().sort();
+  var th=function(t,meta,al){ return '<th style="text-align:'+(al||'center')+'">'+t+(meta?'<div style="font-size:8px;font-weight:400;opacity:.75">Meta '+meta+'</div>':'')+'</th>'; };
+  var cel=function(k,x){ return vkCell(k,x&&x.p,x&&x.sub?x.sub:''); };
+  var A0=sel?vkPer(v,''):o, cl=MA.filter(function(m){return m<cur;}).map(ncOf).filter(function(x){return x;});
+  h+='<div class="mt">KPIs por mes · '+cur.slice(0,4)+'</div><div style="overflow-x:auto"><table style="font-size:11px;margin:0 0 8px"><tr>'+th('Mes','','left')+th('Retención','≥85%')+th('Concentración','<35%')+th('Amplitud','<35%')+th('Tasa rechazo','≤2%')+th('NC netas (sin IVA)','','right')+th('N° NC','','right')+th('Venta neta','','right')+'</tr>'
+    +MA.map(function(m){ var P=vkPer(v,m), x=ncOf(m), on=m===sel;
+      return '<tr style="cursor:pointer'+(on?';outline:2px solid #241F1F;outline-offset:-2px':'')+'" onclick="vkSel(\''+vq+'\',\''+(on?'':m)+'\')" title="Ver este mes"><td style="text-align:left;white-space:nowrap">'+MS[+m.slice(5,7)-1]+' '+m.slice(0,4)+(m===cur?' <i style="color:#888">(en curso'+(x?', NC al '+x.corte.split('-').reverse().slice(0,2).join('-'):'')+')</i>':'')+'</td>'
+        +cel('ret',P.ret)+cel('con',P.con)+cel('amp',P.amp)+cel('nc',P.nc)
+        +'<td style="text-align:right">'+(x?kpiM(x.nc):'—')+'</td><td style="text-align:right">'+(x?x.n:'—')+'</td><td style="text-align:right">'+(x&&x.venta!=null?kpiM(x.venta):'—')+'</td></tr>'; }).join('')
+    +'<tr style="font-weight:700;border-top:2px solid #241F1F;cursor:pointer'+(!sel?';outline:2px solid #241F1F;outline-offset:-2px':'')+'" onclick="vkSel(\''+vq+'\',\'\')" title="Ver acumulado"><td style="text-align:left">Acumulado (meses cerrados)</td>'
+      +cel('ret',A0.ret)+cel('con',A0.con)+cel('amp',A0.amp)+cel('nc',A0.nc)
+      +'<td style="text-align:right">'+kpiM(cl.reduce(function(s,x){return s+x.nc;},0))+'</td><td style="text-align:right">'+cl.reduce(function(s,x){return s+x.n;},0)+'</td><td style="text-align:right">'+kpiM(cl.reduce(function(s,x){return s+(x.venta||0);},0))+'</td></tr></table></div>'
+    +'<div style="font-size:9px;color:#888;margin:-4px 0 8px">Toca un mes para ver sus tarjetas y el detalle de NC. Concentración = peso de los 10 mejores clientes; amplitud = clientes que compran 1 sola categoría.</div>';
   // detalle NC del período elegido
   var A={}; (o.nc.L||[]).forEach(function(d){ var a=A[d.cod]||(A[d.cod]={m:0,n:0,f:[],ym:d.ym}); a.m+=d.m; a.n++; if(d.f&&a.f.indexOf(d.f)<0) a.f.push(d.f); a.ym=d.ym; });
   var ks=Object.keys(A).sort(function(p,q){return A[q].m-A[p].m;}), nmC=function(k,ym){ var c=(NC_HIST[ym]&&NC_HIST[ym].cli[k])||[]; if(!c[0]) Object.keys(NC_HIST).forEach(function(m){ if(!c[0]&&NC_HIST[m].cli[k]) c=NC_HIST[m].cli[k]; }); return c; };
