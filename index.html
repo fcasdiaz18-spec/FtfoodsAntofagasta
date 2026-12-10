@@ -11083,7 +11083,7 @@ function infXls(){
 <script>
 // ===== CUENTAS CORRIENTES (dic 2026): partidas abiertas SAP, solo documentos 2026 =====
 var CC_FULL_EMAILS=['felipe.castillo@ftfoods.cl','katherine.merino@ftfoods.cl','marcela.cordero@ftfoods.cl','maria.bendezu@ftfoods.cl'];
-var CC_LIVE=false; // false = solo Felipe la ve (en revisión)
+var CC_LIVE=true; // habilitada para todos (10-12-2026): vista total CC_FULL_EMAILS, vendedores solo su cartera; el resto (despacho, etc.) no la ve
 var CC_CLA={RV:['Factura','#1F4E79','#E3EEF9'],DB:['Cargo (DB)','#5B3A8E','#EEE7F8'],DG:['Nota de crédito','#B23B3B','#FCE8E8'],DZ:['Ingreso de pago','#2E7D32','#E6F4E7'],AB:['Abono','#0F7C80','#E0F3F3'],SK:['Pago parcial','#8A6D00','#FFF4D6']};
 var CCS={v:'',est:'',tramo:'',pob:'',cla:'',cond:'',q:'',sort:'saldo',open:{},all:false,como:''};
 function ccMail(){ return (typeof currentUserEmail!=='undefined'?currentUserEmail:'')||''; }
