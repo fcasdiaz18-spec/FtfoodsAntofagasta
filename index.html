@@ -11093,12 +11093,14 @@ function ccMiVend(){ try{ var v=repVendOf(ccMail()); return (v&&v!=='Todos')?v:'
 function ccOk(){ if(typeof CC_HIST==='undefined') return false; if(!CC_LIVE) return ccEsFel(); return ccFull()||!!ccMiVend(); }
 function ccTabSync(){ var t=document.getElementById('tab-cc'); if(t) t.style.display=ccOk()?'':'none'; }
 var CC_CHK=300000; // saldo a favor / NC sin aplicar desde este monto -> corroborar con María Bendezu
+var CC_VEND_FIX={'88157478':'Helen Carreño'}; // Marco Oyanedel -> Helen (dic 2026)
 var _ccVM=null;
 function ccVendMap(){ if(_ccVM) return _ccVM; var M={}, ok=function(v){ return v&&!/^Sin cartera/.test(v); };
   try{ if(typeof CLI_VEND!=='undefined') Object.keys(CLI_VEND).forEach(function(k){ if(ok(CLI_VEND[k])) M[k]=CLI_VEND[k]; }); }catch(e){}
   try{ if(typeof CLI_HIST!=='undefined'&&CLI_HIST.v) Object.keys(CLI_HIST.v).forEach(function(k){ if(ok(CLI_HIST.v[k])&&!M[k]) M[k]=CLI_HIST.v[k]; }); }catch(e){}
   try{ if(typeof DEM_CLI!=='undefined') DEM_CLI.rec.forEach(function(r){ Object.keys(r.x).forEach(function(ic){ var v=DEM_CLI.v[+Object.keys(r.x[ic])[0]]; if(ok(v)) M[DEM_CLI.cl[+ic]]=v; }); }); }catch(e){}
   try{ (D.clientes||[]).forEach(function(c){ if(ok(c.vend)) M[String(c.cod_cli)]=c.vend; }); }catch(e){} // vendedor de la última factura SAP manda
+  Object.keys(CC_VEND_FIX).forEach(function(k){ M[k]=CC_VEND_FIX[k]; }); // asignaciones manuales de Felipe
   _ccVM=M; return M; }
 function ccVend(rut,pob){ var v=ccVendMap()[rut]; if(v) return v; if(/calama|sierra gorda/i.test(pob||'')) return 'Aníbal Marín'; return 'Sin asignar'; }
 function ccM(x){ var n=Math.round(x||0); return (n<0?'-$':'$')+Math.abs(n).toLocaleString('es-CL'); }
