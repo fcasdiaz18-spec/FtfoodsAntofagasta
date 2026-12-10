@@ -923,7 +923,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div id="cam-cap-box" style="display:none"></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
 
 <div class="stk-chips" id="stk-chips"></div>
-<div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
+<div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; filete importado y cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
 <div class="acc" id="acc-sply" style="display:none;"><div class="acc-h" onclick="togAcc('acc-sply')"><span class="acc-t">&#128230; Control de reposici&#243;n</span><span class="acc-s" id="acc-sply-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="sply-box" style="display:none;"></div></div></div>
 <div class="acc" id="acc-dem" style="display:none;"><div class="acc-h" onclick="togAcc('acc-dem')"><span class="acc-t" id="acc-dem-t">&#128200; Tendencia de demanda (8 semanas m&#243;viles)</span><span class="acc-s" id="acc-dem-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="dem-box"></div></div></div>
 <div class="acc" id="inv-box"><div class="acc-h" onclick="togAcc('inv-box')"><span class="acc-t" style="color:#9C1B6B;">&#9888; Gestionables urgentes</span><span class="acc-s" id="urg-count-txt"></span><span class="acc-a">&#9660;</span></div><div class="acc-b">
@@ -4829,8 +4829,74 @@ function retRender(v,adm,mv){
     t+='<tr style="border-top:1px solid #F0ECE7'+(n==='Sucursal'?';font-weight:800':'')+'"><td style="padding:5px 4px;white-space:nowrap">'+repE(n)+'</td>'+R.map(function(x){return '<td style="text-align:center;background:'+col(x.p)+'" title="'+x.r+' de '+x.b+'">'+(x.p==null?'—':Math.round(x.p)+'%')+'</td>';}).join('')+'<td style="text-align:center;font-weight:800">'+Math.round(a)+'%</td><td style="text-align:center;font-weight:700">'+(function(){var X=cmData(),t=X.meses.map(function(){return 0;});X.rows.forEach(function(r){if(n!=='Sucursal'&&r.v!==n)return;r.m.forEach(function(x,i){t[i]+=x?1:0;});});return Math.round(t.reduce(function(s,x){return s+x;},0)/t.length);})()+'</td></tr>'; });
   document.getElementById('ret-t').innerHTML=t+'</table><div style="font-size:9.5px;color:#999;margin-top:4px">Verde = 85% o más · amarillo = bajo 75% · rojo = bajo 65%. Pasa el cursor para ver cuántos clientes.</div>';
 }
+// ===== FILETE IMPORTADO · asignación por margen $/kg (dic 2026) =====
+function asgFilMarca(d){ d=String(d||'').toUpperCase(); if(/NEULAND/.test(d)) return 'Neuland'; if(/CAMPO\s*LARGO/.test(d)) return 'Campo Largo'; var m=d.replace(/FILETE|\bV\b|\bVAC\b|\bFT\b|\bCON\b|IMP(ORTADO)?/g,'').trim(); return m?m.charAt(0)+m.slice(1).toLowerCase():'Otra'; }
+function asgFilData(){
+  if(asgFilData._c) return asgFilData._c;
+  var H=(typeof DEM_VSKU!=='undefined')?DEM_VSKU:null; if(!H||!H.rec.length) return null;
+  var esF=function(desc,cat){ return cat==='VACUNO IMPORTADO'&&/FILETE/i.test(desc||''); };
+  var SK={}; Object.keys(H.n||{}).forEach(function(k){ var n=H.n[k]; if(esF(n[0],n[1])) SK[k]={sk:k,desc:n[0],marca:asgFilMarca(n[0]),stock:0,tr:0,costo:0}; });
+  (D.stock_full||[]).forEach(function(x){ if(esF(x.desc,x.cat)){ var o=SK[x.mat]||(SK[x.mat]={sk:x.mat,desc:x.desc,marca:asgFilMarca(x.desc),stock:0,tr:0,costo:0}); o.stock=x.total_kg; } });
+  (D.transito||[]).forEach(function(x){ if(SK[x.mat]) SK[x.mat].tr=x.total_kg; else if(esF(x.desc,x.cat)) SK[x.mat]={sk:x.mat,desc:x.desc,marca:asgFilMarca(x.desc),stock:0,tr:x.total_kg,costo:0}; });
+  Object.keys(SK).forEach(function(k){ SK[k].costo=(D.costos||{})[k]||0; });
+  var hasta=H.rec[H.rec.length-1].f, hd=new Date(hasta+'T12:00:00'), lun=new Date(hd); lun.setDate(hd.getDate()-((hd.getDay()+6)%7)-7*7);
+  var desde=lun.toISOString().slice(0,10), dias=0, V={};
+  H.rec.forEach(function(r){ if(r.f<desde) return; dias+=r.d||0;
+    Object.keys(r.x).forEach(function(iv){ var v=H.v[+iv]; if(v==='Cuenta Sucursal') return;
+      Object.keys(r.x[iv]).forEach(function(is){ var sk=H.s[+is]; if(!SK[sk]) return; var e=r.x[iv][is], m=SK[sk].marca;
+        var o=V[v]||(V[v]={v:v,kg:0,nt:0,mg:0,M:{}}), b=o.M[m]||(o.M[m]={m:m,kg:0,nt:0,mg:0}); o.kg+=e[0]; o.nt+=e[1]; o.mg+=e[2]; b.kg+=e[0]; b.nt+=e[1]; b.mg+=e[2]; }); }); });
+  var sem=Math.max(dias/5,1), R=Object.keys(V).map(function(k){ var o=V[k]; o.mgkg=o.kg>0?o.mg/o.kg:0; o.pk=o.kg>0?o.nt/o.kg:0; o.mgp=o.nt>0?o.mg/o.nt*100:0; o.ksem=o.kg/sem; return o; }).filter(function(o){ return o.kg>=5&&o.nt>0; });
+  R.sort(function(a,b){ return b.mgkg-a.mgkg; }); R.forEach(function(o,i){ o.rk=i+1; });
+  // ranking dentro de cada marca
+  var MK={}; R.forEach(function(o){ Object.keys(o.M).forEach(function(m){ var b=o.M[m]; b.mgkg=b.kg>0?b.mg/b.kg:0; b.pk=b.kg>0?b.nt/b.kg:0; b.mgp=b.nt>0?b.mg/b.nt*100:0; b.ck=b.kg>0?(b.nt-b.mg)/b.kg:0; if(b.kg>=5) (MK[m]=MK[m]||[]).push(o); }); });
+  Object.keys(MK).forEach(function(m){ MK[m].sort(function(a,b){ return b.M[m].mgkg-a.M[m].mgkg; }); MK[m].forEach(function(o,i){ o.M[m].rk=i+1; o.M[m].n=MK[m].length; }); });
+  // resumen por marca
+  var B={}; Object.keys(SK).forEach(function(k){ var x=SK[k], b=B[x.marca]||(B[x.marca]={m:x.marca,stock:0,tr:0,costo:0,kg:0,nt:0,mg:0,skus:[]}); b.stock+=x.stock; b.tr+=x.tr; b.costo=Math.max(b.costo,x.costo); b.skus.push(x); });
+  R.forEach(function(o){ Object.keys(o.M).forEach(function(m){ var b=B[m]; if(b){ b.kg+=o.M[m].kg; b.nt+=o.M[m].nt; b.mg+=o.M[m].mg; } }); });
+  var T={kg:0,nt:0,mg:0,stock:0,tr:0}; Object.keys(B).forEach(function(m){ var b=B[m]; T.stock+=b.stock; T.tr+=b.tr; T.kg+=b.kg; T.nt+=b.nt; T.mg+=b.mg; });
+  T.mgkg=T.kg?T.mg/T.kg:0; T.vd=dias?T.kg/dias:0; T.cob=T.vd>0?T.stock/T.vd:null;
+  asgFilData._c={R:R,B:B,T:T,SK:SK,dias:dias,desde:desde,hasta:hasta,sem:sem}; return asgFilData._c;
+}
+function asgFilCli(v,X){ // clientes del vendedor en filete (DEM_CLIP, misma ventana)
+  var H=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null; if(!H) return [];
+  var iv=H.v.indexOf(v); if(iv<0) return []; var C={};
+  H.rec.forEach(function(r){ if(r.f<X.desde||r.f>X.hasta) return; (r.x[String(iv)]||[]).forEach(function(e){ var sk=H.s[e[1]]; if(!X.SK[sk]) return; var k=H.cl[e[0]], o=C[k]||(C[k]={cl:k,n:H.n[e[0]]||k,kg:0,nt:0,mg:0,M:{}}); o.kg+=e[2]; o.nt+=e[3]*1000; o.mg+=e[4]*1000; o.M[X.SK[sk].marca]=1; }); });
+  return Object.keys(C).map(function(k){ var o=C[k]; o.pk=o.kg>0?o.nt/o.kg:0; o.mgp=o.nt?o.mg/o.nt*100:0; o.mgkg=o.kg>0?o.mg/o.kg:0; return o; }).filter(function(o){ return o.kg>0.5; }).sort(function(a,b){ return b.mg-a.mg; });
+}
+function asgFilHtml(){
+  var X=asgFilData(); if(!X||!X.R.length) return '';
+  var disp=X.T.stock+(ASG.tr?X.T.tr:0), al={}, d=disp; X.R.forEach(function(o){ var q=Math.min(Math.max(d,0),o.ksem); al[o.v]=q; d-=q; });
+  var MC={'Neuland':'#1F4E79','Campo Largo':'#7F6000'}, mcol=function(m){ return MC[m]||'#5B3A8E'; }, F=function(x){ return x.split('-').reverse().join('-'); };
+  var h='<div style="border:2px solid #7A1F1F;border-radius:12px;padding:10px 12px;margin:2px 0 14px;background:#FFFCFA">'
+   +'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:baseline"><div style="font-size:13.5px;font-weight:800;color:#7A1F1F">🥩 Filete importado · asignación por margen $/kg</div><div style="font-size:10.5px;color:#888">Todas las marcas juntas · ventas últimas 8 semanas ('+F(X.desde)+' al '+F(X.hasta)+', '+X.dias+' días hábiles)</div></div>';
+  // marcas
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
+   +'<div style="flex:1;min-width:150px;background:#7A1F1F;color:#fff;border-radius:10px;padding:8px 10px"><div style="font-size:10px;font-weight:700;opacity:.85">TOTAL FILETE</div><div style="font-size:18px;font-weight:800">'+asgN(X.T.stock)+' kg</div><div style="font-size:10px;opacity:.9">'+(X.T.tr?'+'+asgN(X.T.tr)+' kg tránsito · ':'')+asgN(X.T.vd,1)+' kg/día · cobertura '+(X.T.cob==null?'—':asgN(X.T.cob,0)+' días')+'</div><div style="font-size:10px;opacity:.9">Margen sucursal $'+asgN(X.T.mgkg)+'/kg</div></div>'
+   +Object.keys(X.B).sort(function(a,b){ return X.B[b].kg-X.B[a].kg; }).map(function(m){ var b=X.B[m]; return '<div style="flex:1;min-width:170px;background:#fff;border:1px solid #E6DED6;border-left:4px solid '+mcol(m)+';border-radius:10px;padding:8px 10px"><div style="font-size:11px;font-weight:800;color:'+mcol(m)+'">'+repE(m)+' <span style="font-weight:400;color:#999;font-family:monospace">'+b.skus.map(function(x){return x.sk;}).join(', ')+'</span></div>'
+     +'<div style="font-size:16px;font-weight:800">'+asgN(b.stock)+' kg <span style="font-size:10px;font-weight:600;color:#888">stock'+(b.tr?' · +'+asgN(b.tr)+' tránsito':'')+'</span></div>'
+     +'<div style="font-size:10px;color:#555">Costo inventario $'+asgN(b.costo)+'/kg · venta '+asgN(b.kg)+' kg a $'+asgN(b.kg?b.nt/b.kg:0)+'/kg · margen '+asgN(b.nt?b.mg/b.nt*100:0,1)+'% ($'+asgN(b.kg?b.mg/b.kg:0)+'/kg)</div></div>'; }).join('')+'</div>';
+  // ranking
+  h+='<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-bottom:5px"><input type="checkbox" '+(ASG.tr?'checked':'')+' onchange="asgSet(\'tr\',this.checked)"> incluir tránsito en la asignación</label>'
+   +'<div style="overflow-x:auto"><table style="width:100%;font-size:11.5px;margin:0"><tr><th style="text-align:center">Prioridad</th><th>Vendedor</th><th style="text-align:right">Margen $/kg</th><th style="text-align:right">Margen %</th><th style="text-align:right">Precio $/kg</th><th style="text-align:right">Kg 8 sem.</th><th>Mix de marcas</th><th style="text-align:right">Kg/semana</th><th style="text-align:right">Asignación sugerida</th><th></th></tr>';
+  X.R.forEach(function(o){ var on=ASG.fil===o.v, a=al[o.v]||0, ms=Object.keys(o.M).sort(function(x,y){ return o.M[y].kg-o.M[x].kg; });
+    h+='<tr style="cursor:pointer'+(o.rk===1?';background:#FAF5EF':'')+'" onclick="asgSet(\'fil\',ASG.fil===\''+o.v+'\'?\'\':\''+o.v+'\')"><td style="text-align:center;font-weight:800">'+(o.rk===1?'🥇':o.rk===2?'🥈':o.rk===3?'🥉':o.rk)+'</td><td style="font-weight:'+(o.rk===1?800:600)+'">'+repE(o.v)+'</td>'
+      +'<td style="text-align:right;font-weight:800">$'+asgN(o.mgkg)+' <span style="font-size:9.5px;color:'+(o.mgkg>=X.T.mgkg?'#2E7D32':'#C62828')+'">'+(o.mgkg>=X.T.mgkg?'▲':'▼')+'</span></td><td style="text-align:right">'+asgN(o.mgp,1)+'%</td><td style="text-align:right">$'+asgN(o.pk)+'</td><td style="text-align:right">'+asgN(o.kg)+'</td>'
+      +'<td style="min-width:120px"><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:#eee">'+ms.map(function(m){ return '<div title="'+m+': '+asgN(o.M[m].kg)+' kg" style="width:'+(o.M[m].kg/o.kg*100)+'%;background:'+mcol(m)+'"></div>'; }).join('')+'</div><div style="font-size:9.5px;color:#888">'+ms.map(function(m){ return m+' '+asgN(o.M[m].kg/o.kg*100,0)+'%'; }).join(' · ')+'</div></td>'
+      +'<td style="text-align:right">'+asgN(o.ksem)+'</td><td style="text-align:right;font-weight:800">'+(a>0?asgN(a)+' kg':'<span style="color:#bbb">—</span>')+'</td><td><span style="display:inline-block;border:1px solid #9C1C1C;color:#9C1C1C;border-radius:12px;padding:2px 8px;font-size:10px;font-weight:700;white-space:nowrap">'+(on?'Cerrar ▲':'Detalle ▼')+'</span></td></tr>';
+    if(on){
+      var cl=asgFilCli(o.v,X);
+      h+='<tr><td colspan="10" style="background:#FAF8F5;padding:8px 12px"><div style="font-size:11.5px;font-weight:800;margin-bottom:5px">'+repE(o.v)+' · desglose por marca</div>'
+        +'<table style="width:100%;font-size:11px;background:#fff;margin:0 0 8px"><tr style="color:#888"><th>Marca</th><th style="text-align:right">Kg</th><th style="text-align:right">Precio $/kg</th><th style="text-align:right">Costo $/kg</th><th style="text-align:right">Margen %</th><th style="text-align:right">Margen $/kg</th><th style="text-align:right">Margen $</th><th style="text-align:center">Ranking en la marca</th></tr>'
+        +ms.map(function(m){ var b=o.M[m], ref=X.B[m]&&X.B[m].kg?X.B[m].mg/X.B[m].kg:0; return '<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+mcol(m)+'"></span> <b>'+repE(m)+'</b></td><td style="text-align:right">'+asgN(b.kg)+'</td><td style="text-align:right">$'+asgN(b.pk)+'</td><td style="text-align:right">$'+asgN(b.ck)+'</td><td style="text-align:right">'+asgN(b.mgp,1)+'%</td><td style="text-align:right;font-weight:800">$'+asgN(b.mgkg)+' <span style="font-size:9.5px;color:'+(b.mgkg>=ref?'#2E7D32':'#C62828')+'">'+(b.mgkg>=ref?'▲':'▼')+'</span></td><td style="text-align:right">$'+asgN(b.mg/1e6,2)+'M</td><td style="text-align:center;font-weight:700">'+(b.rk?'#'+b.rk+' de '+b.n:'<span style="color:#bbb">bajo 5 kg</span>')+'</td></tr>'; }).join('')+'</table>'
+        +(cl.length?'<div style="font-size:11px;font-weight:800;margin-bottom:4px">Clientes que compraron filete ('+cl.length+')</div><table style="width:100%;font-size:11px;background:#fff;margin:0"><tr style="color:#888"><th>Cliente</th><th>Marcas</th><th style="text-align:right">Kg aprox.</th><th style="text-align:right">Precio $/kg</th><th style="text-align:right">Margen %</th><th style="text-align:right">Margen $/kg</th><th style="text-align:right">Margen $</th></tr>'
+          +cl.slice(0,12).map(function(c){ return '<tr><td>'+repE(c.n)+'</td><td style="font-size:10px">'+Object.keys(c.M).join(', ')+'</td><td style="text-align:right">'+asgN(c.kg)+'</td><td style="text-align:right">$'+asgN(c.pk)+'</td><td style="text-align:right;color:'+(c.mgp<5?'#C62828':'#333')+'">'+asgN(c.mgp,1)+'%</td><td style="text-align:right">$'+asgN(c.mgkg)+'</td><td style="text-align:right">$'+asgN(c.mg)+'</td></tr>'; }).join('')+'</table>'+(cl.length>12?'<div style="font-size:9.5px;color:#888">Mostrando 12 de '+cl.length+', ordenados por margen $.</div>':''):'')
+        +'</td></tr>'; }
+  });
+  h+='</table></div><div style="font-size:9.5px;color:#888;margin-top:5px">Prioridad = margen $ por kilo de filete (todas las marcas juntas). Asignación sugerida: el stock de filete se reparte en ese orden, hasta cubrir una semana de venta habitual de cada vendedor. ▲/▼ = sobre o bajo el margen por kilo de la sucursal (o de la marca, en el desglose). Kg por cliente aproximados desde el precio medio del vendedor.</div></div>';
+  return h;
+}
 // ===== ASIGNACION POR MARGEN · CADENA DE VALOR (solo administrador) =====
-var ASG={vista:'prod',f:'riesgo',q:'',v:'',open:{},tr:false,cat:''};
+var ASG={vista:'prod',f:'riesgo',q:'',v:'',open:{},tr:false,cat:'',fil:''};
 function asgM(x,d){return (x<0?'−$':'$')+asgN(Math.abs(x),d);}
 function asgN(x,d){return Number(x||0).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
 function asgBase(d){ // nombre del corte sin marca, origen, formato ni sufijos de SAP
@@ -4896,6 +4962,8 @@ function renderAsig(){
   document.getElementById('acc-asig-s').textContent=nR+' productos en quiebre o riesgo · ranking de vendedores por margen';
   var vs=Object.keys(X.IV).sort(function(a,b){return (X.IV[b].idx||0)-(X.IV[a].idx||0);});
   var h='<div style="font-size:10.5px;color:#888;margin:6px 0 8px">Solo tú · ventas del '+X.desde.split('-').reverse().join('-')+' al '+X.hasta.split('-').reverse().join('-')+' ('+X.dias+' días hábiles). La prioridad de asignación ordena a los vendedores por <b>margen por kilo</b> ($ de margen que deja cada kg vendido), porque en un quiebre el recurso escaso son los kilos.</div>';
+  h+=asgFilHtml();
+  h+='<div style="font-size:12.5px;font-weight:800;margin:6px 0 6px;color:#1F4E79">Resto de los cortes</div>';
   // KPI cadena de valor
   h+='<div style="font-size:12px;font-weight:800;margin:4px 0 6px">🔗 Índice de cadena de valor por vendedor</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px">'
    +vs.map(function(v){var o=X.IV[v],c=o.idx>=105?'#2E7D32':o.idx>=95?'#B26A00':'#C62828';
