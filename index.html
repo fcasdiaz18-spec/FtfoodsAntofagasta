@@ -1406,6 +1406,7 @@ function go(n,el){
   if(n==='ops' && typeof renderInventarioGestion==='function'){ try{ renderInventarioGestion(); }catch(e){} }
   if(n==='seguridad') renderAccesos();
   if(n==='reportes') renderReportes();
+  try{ if(typeof ccTabSync==='function') ccTabSync(); }catch(e){}
   if(n==='cc'){ try{ ccRender(); }catch(e){ console.error(e); } }
   if(n==='clientes'){ try{ renderCliMat(); }catch(e){} setTimeout(function(){ try{ cfluRender(); }catch(e){} },60); }
   if(n==='logistica') renderLogistica();
@@ -11187,6 +11188,27 @@ function ccCsv(){
   var a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+rows.map(function(r){return r.map(function(x){ x=String(x==null?'':x); return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; }).join(';');}).join('\n'));
   a.download='Cuentas_corrientes_'+CC_HIST.corte+'.csv'; a.click();
 }
+function ccDonut(segs,center,sub,size){ size=size||120; var r=size/2-10, C=2*Math.PI*r, tot=segs.reduce(function(s,x){return s+x[0];},0), off=0, h='';
+  h+='<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'"><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="#EEE9E3" stroke-width="14"/>';
+  if(tot>0) segs.forEach(function(x){ if(!(x[0]>0)) return; var L=x[0]/tot*C; h+='<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+x[1]+'" stroke-width="14" stroke-dasharray="'+L+' '+(C-L)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 '+size/2+' '+size/2+')"><title>'+x[2]+': '+ccM(x[0])+' ('+Math.round(x[0]/tot*100)+'%)</title></circle>'; off+=L; });
+  h+='<text x="50%" y="48%" text-anchor="middle" font-size="'+(size/5.2)+'" font-weight="800" fill="'+center[1]+'">'+center[0]+'</text><text x="50%" y="63%" text-anchor="middle" font-size="'+(size/12)+'" fill="#888">'+sub+'</text></svg>';
+  return h; }
+function ccDonuts(base,adm){
+  var A={}; base.forEach(function(c){ var a=A[c.vend]||(A[c.vend]={n:0,venc:0,pv:0,nV:0,tr:{}}); a.n++; a.venc+=c.venc; a.pv+=c.pv; if(c.venc>0) a.nV++; Object.keys(c.tr).forEach(function(k){ a.tr[k]=(a.tr[k]||0)+c.tr[k]; }); });
+  var ks=Object.keys(A).filter(function(k){ return A[k].venc+A[k].pv>0; }).sort(function(a,b){ return (A[b].venc+A[b].pv)-(A[a].venc+A[a].pv); });
+  if(!ks.length) return '';
+  var tot={venc:0,pv:0}; ks.forEach(function(k){ tot.venc+=A[k].venc; tot.pv+=A[k].pv; });
+  var col=function(p){ return p>20?'#C62828':p>5?'#EF6C00':'#2E7D32'; };
+  var one=function(k,a,big){ var ab=a.venc+a.pv, p=ab?a.venc/ab*100:0, tr=a.tr;
+    var segs=[[(tr.pv||0)+(tr.hoy||0),'#43A047','Por vencer / vence hoy'],[tr.t1||0,'#F9A825','Vencido 1–7 días'],[(tr.t2||0)+(tr.t3||0),'#EF6C00','Vencido 8–30 días'],[(tr.t4||0)+(tr.t5||0),'#B71C1C','Vencido más de 30 días']];
+    return '<div '+(adm&&!big?'onclick="ccSet(\'v\',\''+k.replace(/'/g,"\\'")+'\')" ':'')+'style="'+(adm&&!big?'cursor:pointer;':'')+'flex:1;min-width:'+(big?190:165)+'px;max-width:'+(big?240:210)+'px;background:'+(big?'#FAF7F3':'#fff')+';border:1px solid #E3DDD6;border-radius:10px;padding:8px;text-align:center">'
+      +'<div style="font-size:11px;font-weight:800;color:#241F1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+k+'</div>'
+      +ccDonut(segs,[Math.round(p)+'%',col(p)],'vencido',big?130:118)
+      +'<div style="font-size:10px;color:#666;line-height:1.45">Crédito abierto <b style="color:#1F4E79">'+ccMM(ab)+'</b><br>Vencido <b style="color:#C62828">'+ccMM(a.venc)+'</b> · '+a.nV+' de '+a.n+' clientes</div></div>'; };
+  var h='<div class="card" style="padding:9px 12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:10px;font-weight:800;color:#8A8079;margin-bottom:7px"><span>% VENCIDO SOBRE EL CRÉDITO ABIERTO'+(adm&&ks.length>1?' POR VENDEDOR (toca uno para filtrar)':'')+'</span><span style="font-weight:600"><span style="color:#43A047">●</span> por vencer <span style="color:#F9A825">●</span> 1–7 d <span style="color:#EF6C00">●</span> 8–30 d <span style="color:#B71C1C">●</span> +30 d</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">';
+  if(ks.length>1){ var T={n:base.length,venc:tot.venc,pv:tot.pv,nV:0,tr:{}}; base.forEach(function(c){ if(c.venc>0) T.nV++; Object.keys(c.tr).forEach(function(k){ T.tr[k]=(T.tr[k]||0)+c.tr[k]; }); }); h+=one('Total sucursal',T,true); }
+  ks.forEach(function(k){ h+=one(k,A[k],ks.length===1); });
+  return h+'</div></div>'; }
 function ccRender(){
   var R=document.getElementById('cc-root'); if(!R||typeof CC_HIST==='undefined') return;
   if(!ccOk()){ R.innerHTML='<div class="card">Sin acceso.</div>'; return; }
@@ -11219,6 +11241,7 @@ function ccRender(){
     CC_TR.forEach(function(t){ var v=T.tr[t[0]]||0; if(!v) return; var p=v/tot*100; h+='<div title="'+t[1]+': '+ccM(v)+'" onclick="ccSet(\'tramo\',\''+(CCS.tramo===t[0]?'':t[0])+'\')" style="cursor:pointer;width:'+p+'%;background:'+t[2]+';opacity:'+(CCS.tramo&&CCS.tramo!==t[0]?.35:1)+';color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap">'+(p>7?Math.round(p)+'%':'')+'</div>'; });
     h+='</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:5px;font-size:10px">'+CC_TR.map(function(t){ var v=T.tr[t[0]]||0; return '<span style="cursor:pointer;'+(CCS.tramo===t[0]?'font-weight:800;text-decoration:underline':'')+'" onclick="ccSet(\'tramo\',\''+(CCS.tramo===t[0]?'':t[0])+'\')"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+t[2]+'"></span> '+t[1]+' <b>'+ccMM(v)+'</b></span>'; }).join('')+'</div></div>';
   }
+  h+=ccDonuts(base,adm&&!V);
   // resumen por vendedor (vista admin sin vendedor elegido)
   if(adm&&!V){
     var A={}; base.forEach(function(c){ var a=A[c.vend]||(A[c.vend]={n:0,saldo:0,venc:0,pv:0,nc:0,favor:0,nV:0}); a.n++; a.saldo+=c.saldo; a.venc+=c.venc; a.pv+=c.pv; a.nc+=c.nc; a.favor+=c.favor; if(c.venc>0) a.nV++; });
@@ -11265,6 +11288,9 @@ function ccRender(){
 }
 // el detalle se arma al abrir (render perezoso)
 var _ccTogOrig=ccTog; ccTog=function(r){ var e=document.getElementById('ccd-'+r); if(e&&!e.innerHTML){ e.innerHTML=ccDocsHtml(ccModel()[r]); } _ccTogOrig(r); };
+
+try{ ccTabSync(); }catch(e){}
+(function(){ var n=0, t=setInterval(function(){ try{ ccTabSync(); }catch(e){} if(++n>40) clearInterval(t); },1500); })();
 
 </script>
 </body>
