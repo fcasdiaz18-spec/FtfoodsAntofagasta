@@ -11092,7 +11092,15 @@ function ccFull(){ return ccEsFel()||CC_FULL_EMAILS.indexOf(ccMail().toLowerCase
 function ccMiVend(){ try{ var v=repVendOf(ccMail()); return (v&&v!=='Todos')?v:''; }catch(e){ return ''; } }
 function ccOk(){ if(typeof CC_HIST==='undefined') return false; if(!CC_LIVE) return ccEsFel(); return ccFull()||!!ccMiVend(); }
 function ccTabSync(){ var t=document.getElementById('tab-cc'); if(t) t.style.display=ccOk()?'':'none'; }
-function ccVend(rut){ var v=(typeof CLI_VEND!=='undefined')&&CLI_VEND[rut]; if(!v||/^Sin cartera/.test(v)) return 'Sin cartera'; return v; }
+var CC_CHK=300000; // saldo a favor / NC sin aplicar desde este monto -> corroborar con María Bendezu
+var _ccVM=null;
+function ccVendMap(){ if(_ccVM) return _ccVM; var M={}, ok=function(v){ return v&&!/^Sin cartera/.test(v); };
+  try{ if(typeof CLI_VEND!=='undefined') Object.keys(CLI_VEND).forEach(function(k){ if(ok(CLI_VEND[k])) M[k]=CLI_VEND[k]; }); }catch(e){}
+  try{ if(typeof CLI_HIST!=='undefined'&&CLI_HIST.v) Object.keys(CLI_HIST.v).forEach(function(k){ if(ok(CLI_HIST.v[k])&&!M[k]) M[k]=CLI_HIST.v[k]; }); }catch(e){}
+  try{ if(typeof DEM_CLI!=='undefined') DEM_CLI.rec.forEach(function(r){ Object.keys(r.x).forEach(function(ic){ var v=DEM_CLI.v[+Object.keys(r.x[ic])[0]]; if(ok(v)) M[DEM_CLI.cl[+ic]]=v; }); }); }catch(e){}
+  try{ (D.clientes||[]).forEach(function(c){ if(ok(c.vend)) M[String(c.cod_cli)]=c.vend; }); }catch(e){} // vendedor de la última factura SAP manda
+  _ccVM=M; return M; }
+function ccVend(rut,pob){ var v=ccVendMap()[rut]; if(v) return v; if(/calama|sierra gorda/i.test(pob||'')) return 'Aníbal Marín'; return 'Sin asignar'; }
 function ccM(x){ var n=Math.round(x||0); return (n<0?'-$':'$')+Math.abs(n).toLocaleString('es-CL'); }
 function ccMM(x){ var a=Math.abs(x||0); var t=a>=1e6?(a/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+' MM':Math.round(a).toLocaleString('es-CL'); return (x<0?'-$':'$')+t; }
 function ccF(d){ return d?d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(0,4):''; }
@@ -11113,7 +11121,7 @@ function ccModel(){
       var g=gi[k]; if(!g){ g=gi[k]={docs:[],net:0,inv:null}; G.push(g); }
       g.docs.push(d); g.net+=d[5]; if(d[3]==='RV'||d[3]==='DB'){ if(!g.inv||d[8]>g.inv[8]) g.inv=d; }
     });
-    var c={rut:rut,nom:(H.cli[rut]||[])[0]||rut,pob:(H.cli[rut]||[])[1]||'',vend:ccVend(rut),G:G,docs:L,saldo:0,venc:0,pv:0,favor:0,nc:0,ncN:0,maxDem:null,tr:{}};
+    var c={rut:rut,nom:(H.cli[rut]||[])[0]||rut,pob:(H.cli[rut]||[])[1]||'',vend:ccVend(rut,(H.cli[rut]||[])[1]),G:G,docs:L,saldo:0,venc:0,pv:0,favor:0,nc:0,ncN:0,maxDem:null,tr:{}};
     G.forEach(function(g){
       c.saldo+=g.net;
       if(g.inv){
@@ -11122,6 +11130,7 @@ function ccModel(){
       } else c.favor+=g.net;
       g.docs.forEach(function(d){ if(d[3]==='DG'){ c.nc+=d[5]; c.ncN++; } });
     });
+    c.chk=c.favor<=-CC_CHK;
     c.est=c.venc>0?'venc':(c.pv>0?'aldia':(c.saldo<0?'favor':'cero'));
     C[rut]=c;
   });
@@ -11133,27 +11142,34 @@ function ccVista(){ // vendedor efectivo: '' = todos
   return ccMiVend()||'__none';
 }
 function ccEsAdmVista(){ if(ccEsFel()&&CCS.como&&CCS.como!=='__adm') return false; return ccFull(); }
-function ccFiltrar(sinEst){
+function ccFiltrar(sinEst,sinTramo){
   var M=ccModel(), V=ccVista(), q=ccNorm(CCS.q), out=[];
   Object.keys(M).forEach(function(r){ var c=M[r];
     if(V&&c.vend!==V) return;
-    if(!ccEsAdmVista()&&c.vend==='Sin cartera') return;
+    if(!ccEsAdmVista()&&(c.vend==='Sin asignar'||c.vend==='Compras personal')) return;
     if(CCS.pob&&c.pob!==CCS.pob) return;
     if(q&&ccNorm(c.nom).indexOf(q)<0&&ccNorm(c.rut).indexOf(q)<0) return;
     if(CCS.cla&&!c.docs.some(function(d){return d[3]===CCS.cla;})) return;
-    if(CCS.tramo&&!(c.tr[CCS.tramo]>0)) return;
+    if(!sinTramo&&CCS.tramo&&!(c.tr[CCS.tramo]>0)) return;
     if(!sinEst){
       if(CCS.est==='venc'&&!(c.venc>0)) return;
       if(CCS.est==='aldia'&&(c.venc>0||!(c.pv>0))) return;
       if(CCS.est==='favor'&&!(c.favor<0)) return;
       if(CCS.est==='nc'&&!c.ncN) return;
+      if(CCS.est==='chk'&&!c.chk) return;
     }
     out.push(c);
   });
-  var S=CCS.sort;
-  out.sort(function(a,b){ if(S==='nom') return a.nom.localeCompare(b.nom); if(S==='dem') return (b.maxDem===null?-1e9:b.maxDem)-(a.maxDem===null?-1e9:a.maxDem); if(S==='venc') return b.venc-a.venc; return b.saldo-a.saldo; });
+  var S=CCS.sort||'saldo', asc=!!CCS.asc, num=function(c){ return S==='dem'?(c.maxDem===null?-1e9:c.maxDem):S==='favor'?-c.favor:(c[S]||0); };
+  out.sort(function(a,b){ var r;
+    if(S==='nom') r=a.nom.localeCompare(b.nom);
+    else if(S==='vend') r=a.vend.localeCompare(b.vend)||(asc?b.saldo-a.saldo:a.saldo-b.saldo);
+    else r=num(a)-num(b);
+    return asc?r:-r; });
   return out;
 }
+function ccSort(k){ if(CCS.sort===k) CCS.asc=!CCS.asc; else { CCS.sort=k; CCS.asc=(k==='nom'||k==='vend'); } CCS.open={}; ccRender(); }
+function ccLimpiar(){ CCS.est='';CCS.tramo='';CCS.cla='';CCS.pob='';CCS.q='';CCS.v='';CCS.open={}; ccRender(); }
 function ccSet(k,v){ CCS[k]=v; if(k!=='open'&&k!=='all') CCS.open={}; ccRender(); }
 function ccTog(r){ CCS.open[r]=!CCS.open[r]; var e=document.getElementById('ccd-'+r); if(e){ e.style.display=CCS.open[r]?'':'none'; var a=document.getElementById('cca-'+r); if(a) a.textContent=CCS.open[r]?'▾':'▸'; } }
 function ccAll(){ CCS.all=!CCS.all; CCS.open={}; ccRender(); }
@@ -11179,7 +11195,8 @@ function ccDocsHtml(c){
     });
     if(g.inv&&g.docs.length>1) rows+='<tr><td></td><td colspan="4" style="font-size:10px;color:#888;text-align:right">Saldo factura '+g.inv[2]+(g.net<=0?' · compensada':'')+'</td><td style="text-align:right;font-weight:800;border-top:1px solid #ccc">'+ccM(g.net)+'</td><td colspan="3"></td></tr>';
   });
-  return '<table style="font-size:12px;margin:0;border-radius:0;border:none"><tr><th style="width:26px">St</th><th>Asignación</th><th>Nº doc.</th><th>Clase</th><th>Fecha doc.</th><th style="text-align:right">Importe</th><th>Texto</th><th>Venc. neto</th><th>Demora</th></tr>'+rows
+  var ban=c.chk?'<div style="background:#FFF4D6;border:1px solid #E0B84A;border-left:4px solid #C99700;color:#5C4400;border-radius:6px;padding:7px 10px;margin-bottom:7px;font-size:11px"><b>&#9888;&#65039; Corroborar información con María Bendezu.</b> El cliente tiene '+ccM(c.favor)+' en notas de crédito, pagos o abonos sin aplicar a facturas. Antes de cobrar o descontar, confirma con ella que el saldo esté correcto.</div>':'';
+  return ban+'<table style="font-size:12px;margin:0;border-radius:0;border:none"><tr><th style="width:26px">St</th><th>Asignación</th><th>Nº doc.</th><th>Clase</th><th>Fecha doc.</th><th style="text-align:right">Importe</th><th>Texto</th><th>Venc. neto</th><th>Demora</th></tr>'+rows
     +'<tr style="background:#F6F1EA;font-weight:800"><td></td><td colspan="4">Total cliente · '+c.rut+'</td><td style="text-align:right;color:'+(c.saldo<0?'#B23B3B':'#222')+'">'+ccM(c.saldo)+'</td><td colspan="3" style="font-size:10px;color:#666;font-weight:600">'+(c.venc>0?'Vencido '+ccM(c.venc)+' · ':'')+(c.pv>0?'Por vencer '+ccM(c.pv)+' · ':'')+(c.favor<0?'A favor '+ccM(c.favor):'')+'</td></tr></table>';
 }
 function ccCsv(){
@@ -11204,7 +11221,7 @@ function ccDonuts(base,adm){
     return '<div '+(adm&&!big?'onclick="ccSet(\'v\',\''+k.replace(/'/g,"\\'")+'\')" ':'')+'style="'+(adm&&!big?'cursor:pointer;':'')+'flex:1;min-width:'+(big?190:165)+'px;max-width:'+(big?240:210)+'px;background:'+(big?'#FAF7F3':'#fff')+';border:1px solid #E3DDD6;border-radius:10px;padding:8px;text-align:center">'
       +'<div style="font-size:11px;font-weight:800;color:#241F1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+k+'</div>'
       +ccDonut(segs,[Math.round(p)+'%',col(p)],'vencido',big?130:118)
-      +'<div style="font-size:10px;color:#666;line-height:1.45">Crédito abierto <b style="color:#1F4E79">'+ccMM(ab)+'</b><br>Vencido <b style="color:#C62828">'+ccMM(a.venc)+'</b> · '+a.nV+' de '+a.n+' clientes</div></div>'; };
+      +'<div style="font-size:10px;color:#666;line-height:1.45">Crédito abierto <b style="color:#1F4E79">'+ccMM(ab)+'</b><br>Vencido <b style="color:#C62828">'+ccMM(a.venc)+'</b> · '+a.nV+' de '+a.n+' clientes</div>'+(adm&&!big?'<div style="margin-top:6px"><span style="display:inline-block;border:1px solid #9C1C1C;color:#9C1C1C;border-radius:14px;padding:3px 10px;font-size:10px;font-weight:700">Ver clientes ›</span></div>':'')+'</div>'; };
   var h='<div class="card" style="padding:9px 12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:10px;font-weight:800;color:#8A8079;margin-bottom:7px"><span>% VENCIDO SOBRE EL CRÉDITO ABIERTO'+(adm&&ks.length>1?' POR VENDEDOR (toca uno para filtrar)':'')+'</span><span style="font-weight:600"><span style="color:#43A047">●</span> por vencer <span style="color:#F9A825">●</span> 1–7 d <span style="color:#EF6C00">●</span> 8–30 d <span style="color:#B71C1C">●</span> +30 d</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">';
   if(ks.length>1){ var T={n:base.length,venc:tot.venc,pv:tot.pv,nV:0,tr:{}}; base.forEach(function(c){ if(c.venc>0) T.nV++; Object.keys(c.tr).forEach(function(k){ T.tr[k]=(T.tr[k]||0)+c.tr[k]; }); }); h+=one('Total sucursal',T,true); }
   ks.forEach(function(k){ h+=one(k,A[k],ks.length===1); });
@@ -11216,13 +11233,13 @@ function ccRender(){
   var base=ccFiltrar(true), L=ccFiltrar();
   var T={saldo:0,venc:0,pv:0,favor:0,nc:0,ncN:0,nV:0,tr:{}};
   L.forEach(function(c){ T.saldo+=c.saldo; T.venc+=c.venc; T.pv+=c.pv; T.favor+=c.favor; T.nc+=c.nc; T.ncN+=c.ncN; if(c.venc>0) T.nV++; Object.keys(c.tr).forEach(function(k){ T.tr[k]=(T.tr[k]||0)+c.tr[k]; }); });
-  var cnt={venc:0,aldia:0,favor:0,nc:0}; base.forEach(function(c){ if(c.venc>0) cnt.venc++; else if(c.pv>0) cnt.aldia++; if(c.favor<0) cnt.favor++; if(c.ncN) cnt.nc++; });
+  var cnt={venc:0,aldia:0,favor:0,nc:0,chk:0}; base.forEach(function(c){ if(c.chk) cnt.chk++; if(c.venc>0) cnt.venc++; else if(c.pv>0) cnt.aldia++; if(c.favor<0) cnt.favor++; if(c.ncN) cnt.nc++; });
   var M=ccModel(), vends={}, pobs={}; Object.keys(M).forEach(function(r){ vends[M[r].vend]=1; if(!V||M[r].vend===V) pobs[M[r].pob]=1; });
   var h='';
   // encabezado
   h+='<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div><div class="sec" style="margin:0">&#128179; Cuentas corrientes'+(V&&V!=='__none'?' · '+V:'')+'</div>'
     +'<div style="font-size:11px;color:#888">Partidas abiertas SAP al <b>'+ccF(CC_HIST.corte)+'</b> · montos con IVA · solo documentos desde 2026'+(CC_LIVE?'':' · <span style="color:#C55A11;font-weight:700">en revisión: solo tú ves esta pestaña</span>')+'</div></div>';
-  if(ccEsFel()) h+='<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#666">Ver como '+'<select class="sb" style="width:auto;margin:0;font-size:11px;padding:6px 8px" onchange="CCS.como=this.value;CCS.v=\'\';CCS.open={};ccRender()"><option value="">Administrador</option>'+Object.keys(vends).filter(function(v){return v!=='Sin cartera';}).sort().map(function(v){return '<option'+(CCS.como===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select></div>';
+  if(ccEsFel()) h+='<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#666">Ver como '+'<select class="sb" style="width:auto;margin:0;font-size:11px;padding:6px 8px" onchange="CCS.como=this.value;CCS.v=\'\';CCS.open={};ccRender()"><option value="">Administrador</option>'+Object.keys(vends).filter(function(v){return v!=='Sin asignar'&&v!=='Compras personal';}).sort().map(function(v){return '<option'+(CCS.como===v?' selected':'')+'>'+v+'</option>';}).join('')+'</select></div>';
   h+='</div>';
   // tarjetas
   var card=function(t,v,s,col,bg){ return '<div style="flex:1;min-width:150px;background:'+(bg||'#fff')+';border:1px solid #E3DDD6;border-top:3px solid '+col+';border-radius:10px;padding:9px 12px"><div style="font-size:10px;font-weight:800;color:#8A8079;letter-spacing:.3px">'+t+'</div><div style="font-size:20px;font-weight:800;color:'+col+'">'+v+'</div><div style="font-size:10px;color:#888">'+s+'</div></div>'; };
@@ -11234,44 +11251,48 @@ function ccRender(){
     +card('POR VENCER',ccMM(T.pv),'al día','#2E7D32')
     +card('NOTAS DE CRÉDITO',ccMM(T.nc),T.ncN+' NC 2026','#B23B3B')
     +card('SALDOS A FAVOR',ccMM(T.favor),'pagos, abonos y NC sin aplicar','#0F7C80')+'</div>';
-  // barra de antigüedad
-  var tot=0; CC_TR.forEach(function(t){ tot+=T.tr[t[0]]||0; });
-  if(tot>0){
-    h+='<div class="card" style="padding:9px 12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#8A8079;margin-bottom:5px"><span>ANTIGÜEDAD DE FACTURAS ABIERTAS (toca un tramo para filtrar)</span>'+(CCS.tramo?'<a style="cursor:pointer;color:#9C1C1C" onclick="ccSet(\'tramo\',\'\')">quitar filtro ✕</a>':'')+'</div><div style="display:flex;height:22px;border-radius:6px;overflow:hidden">';
-    CC_TR.forEach(function(t){ var v=T.tr[t[0]]||0; if(!v) return; var p=v/tot*100; h+='<div title="'+t[1]+': '+ccM(v)+'" onclick="ccSet(\'tramo\',\''+(CCS.tramo===t[0]?'':t[0])+'\')" style="cursor:pointer;width:'+p+'%;background:'+t[2]+';opacity:'+(CCS.tramo&&CCS.tramo!==t[0]?.35:1)+';color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap">'+(p>7?Math.round(p)+'%':'')+'</div>'; });
-    h+='</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:5px;font-size:10px">'+CC_TR.map(function(t){ var v=T.tr[t[0]]||0; return '<span style="cursor:pointer;'+(CCS.tramo===t[0]?'font-weight:800;text-decoration:underline':'')+'" onclick="ccSet(\'tramo\',\''+(CCS.tramo===t[0]?'':t[0])+'\')"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+t[2]+'"></span> '+t[1]+' <b>'+ccMM(v)+'</b></span>'; }).join('')+'</div></div>';
-  }
+  // barra de antigüedad (se calcula sin el filtro de tramo, para poder cambiar de tramo siempre)
+  var TT={}; ccFiltrar(false,true).forEach(function(c){ Object.keys(c.tr).forEach(function(k){ TT[k]=(TT[k]||0)+c.tr[k]; }); });
+  var tot=0; CC_TR.forEach(function(t){ tot+=TT[t[0]]||0; });
+  h+='<div class="card" style="padding:9px 12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;color:#8A8079;margin-bottom:6px"><span>ANTIGÜEDAD DE FACTURAS ABIERTAS · toca un tramo para filtrar</span>'+(CCS.tramo?'<button onclick="ccSet(\'tramo\',\'\')" style="cursor:pointer;border:1px solid #9C1C1C;background:#9C1C1C;color:#fff;border-radius:14px;padding:3px 10px;font-size:10px;font-weight:700">Ver todos los tramos ✕</button>':'')+'</div>';
+  if(tot>0){ h+='<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:7px">';
+    CC_TR.forEach(function(t){ var v=TT[t[0]]||0; if(!v) return; var p=v/tot*100; h+='<div title="'+t[1]+': '+ccM(v)+'" onclick="ccSet(\'tramo\',\''+(CCS.tramo===t[0]?'':t[0])+'\')" style="cursor:pointer;width:'+p+'%;background:'+t[2]+';opacity:'+(CCS.tramo&&CCS.tramo!==t[0]?.3:1)+';color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap">'+(p>7?Math.round(p)+'%':'')+'</div>'; });
+    h+='</div>'; }
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+CC_TR.map(function(t){ var v=TT[t[0]]||0, on=CCS.tramo===t[0], dis=!v&&!on;
+      return '<button '+(dis?'disabled title="Sin montos en este tramo"':'onclick="ccSet(\'tramo\',\''+(on?'':t[0])+'\')"')+' style="cursor:'+(dis?'not-allowed':'pointer')+';opacity:'+(dis?.4:1)+';display:inline-flex;align-items:center;gap:5px;border:1.5px solid '+t[2]+';background:'+(on?t[2]:'#fff')+';color:'+(on?'#fff':'#333')+';border-radius:16px;padding:4px 10px;font-size:11px;font-weight:600;box-shadow:'+(dis?'none':'0 1px 2px rgba(0,0,0,.08)')+'"><span style="width:9px;height:9px;border-radius:50%;background:'+(on?'#fff':t[2])+'"></span>'+t[1]+' <b>'+ccMM(v)+'</b></button>'; }).join('')+'</div></div>';
   h+=ccDonuts(base,adm&&!V);
   // resumen por vendedor (vista admin sin vendedor elegido)
   if(adm&&!V){
     var A={}; base.forEach(function(c){ var a=A[c.vend]||(A[c.vend]={n:0,saldo:0,venc:0,pv:0,nc:0,favor:0,nV:0}); a.n++; a.saldo+=c.saldo; a.venc+=c.venc; a.pv+=c.pv; a.nc+=c.nc; a.favor+=c.favor; if(c.venc>0) a.nV++; });
     var ks=Object.keys(A).sort(function(a,b){return A[b].saldo-A[a].saldo;});
-    h+='<details class="card" style="padding:8px 12px;margin-bottom:10px" open><summary style="cursor:pointer;font-size:10px;font-weight:800;color:#8A8079">RESUMEN POR VENDEDOR (toca uno para filtrar)</summary><div style="overflow-x:auto;margin-top:6px"><table style="font-size:11px;margin:0"><tr><th>Vendedor</th><th style="text-align:right">Clientes</th><th style="text-align:right">Saldo neto</th><th style="text-align:right">Vencido</th><th style="text-align:center">% vencido</th><th style="text-align:right">Por vencer</th><th style="text-align:right">NC</th><th style="text-align:right">A favor</th></tr>'
-      +ks.map(function(k){ var a=A[k], ab=a.venc+a.pv, p=ab?a.venc/ab*100:0; return '<tr style="cursor:pointer" onclick="ccSet(\'v\',\''+k.replace(/'/g,"\\'")+'\')"><td style="font-weight:700">'+k+'</td><td style="text-align:right">'+a.n+'</td><td style="text-align:right;font-weight:700">'+ccM(a.saldo)+'</td><td style="text-align:right;color:#C62828;font-weight:700">'+ccM(a.venc)+'<div style="font-size:9px;color:#999;font-weight:400">'+a.nV+' clientes</div></td><td style="text-align:center"><span style="font-weight:800;color:'+(p>20?'#C62828':p>5?'#EF6C00':'#2E7D32')+'">'+Math.round(p)+'%</span></td><td style="text-align:right">'+ccM(a.pv)+'</td><td style="text-align:right;color:#B23B3B">'+ccM(a.nc)+'</td><td style="text-align:right;color:#0F7C80">'+ccM(a.favor)+'</td></tr>'; }).join('')+'</table></div></details>';
+    h+='<details class="card" style="padding:8px 12px;margin-bottom:10px" open><summary style="cursor:pointer;font-size:10px;font-weight:800;color:#8A8079">RESUMEN POR VENDEDOR (toca uno para filtrar)</summary><div style="overflow-x:auto;margin-top:6px"><table style="font-size:11px;margin:0"><tr><th>Vendedor</th><th style="text-align:right">Clientes</th><th style="text-align:right">Saldo neto</th><th style="text-align:right">Vencido</th><th style="text-align:center">% vencido</th><th style="text-align:right">Por vencer</th><th style="text-align:right">NC</th><th style="text-align:right">A favor</th><th></th></tr>'
+      +ks.map(function(k){ var a=A[k], ab=a.venc+a.pv, p=ab?a.venc/ab*100:0; return '<tr style="cursor:pointer" onclick="ccSet(\'v\',\''+k.replace(/'/g,"\\'")+'\')"><td style="font-weight:700">'+k+'</td><td style="text-align:right">'+a.n+'</td><td style="text-align:right;font-weight:700">'+ccM(a.saldo)+'</td><td style="text-align:right;color:#C62828;font-weight:700">'+ccM(a.venc)+'<div style="font-size:9px;color:#999;font-weight:400">'+a.nV+' clientes</div></td><td style="text-align:center"><span style="font-weight:800;color:'+(p>20?'#C62828':p>5?'#EF6C00':'#2E7D32')+'">'+Math.round(p)+'%</span></td><td style="text-align:right">'+ccM(a.pv)+'</td><td style="text-align:right;color:#B23B3B">'+ccM(a.nc)+'</td><td style="text-align:right;color:#0F7C80">'+ccM(a.favor)+'</td><td style="text-align:right"><span style="display:inline-block;border:1px solid #9C1C1C;color:#9C1C1C;border-radius:14px;padding:3px 10px;font-size:10px;font-weight:700;white-space:nowrap">Ver clientes ›</span></td></tr>'; }).join('')+'</table></div></details>';
   }
   // filtros
   h+='<div class="card" style="padding:9px 12px;margin-bottom:10px;position:sticky;top:0;z-index:5"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:7px">'
-    +ccChip('est','','Todos',base.length,'#241F1F')+ccChip('est','venc','&#128308; Con atraso',cnt.venc,'#C62828')+ccChip('est','aldia','&#128994; Al día',cnt.aldia,'#2E7D32')+ccChip('est','nc','Con NC',cnt.nc,'#B23B3B')+ccChip('est','favor','Saldo a favor',cnt.favor,'#0F7C80')+'</div>'
+    +ccChip('est','','Todos',base.length,'#241F1F')+ccChip('est','venc','&#128308; Con atraso',cnt.venc,'#C62828')+ccChip('est','aldia','&#128994; Al día',cnt.aldia,'#2E7D32')+ccChip('est','nc','Con NC',cnt.nc,'#B23B3B')+ccChip('est','favor','Saldo a favor',cnt.favor,'#0F7C80')+(cnt.chk?ccChip('est','chk','&#9888;&#65039; Corroborar con María Bendezu',cnt.chk,'#8A6D00'):'')+(CCS.est||CCS.tramo||CCS.cla||CCS.pob||CCS.q||CCS.v?'<button onclick="ccLimpiar()" style="cursor:pointer;margin-left:auto;border:1px solid #9C1C1C;background:#fff;color:#9C1C1C;border-radius:16px;padding:5px 11px;font-size:11px;font-weight:700">✕ Limpiar filtros</button>':'')+'</div>'
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
     +'<input class="sb" style="flex:1;min-width:200px;margin:0" placeholder="&#128269; Buscar cliente por nombre o RUT…" value="'+CCS.q.replace(/"/g,'&quot;')+'" oninput="CCS.q=this.value;clearTimeout(window._ccT);window._ccT=setTimeout(function(){CCS.open={};ccRender();var e=document.getElementById(\'cc-q\');},250)" id="cc-q">'
     +(adm?ccSel('v',Object.keys(vends).sort().map(function(v){return [v,v];}),'Todos los vendedores'):'')
     +ccSel('tramo',CC_TR.map(function(t){return [t[0],t[1]];}),'Todos los atrasos')
     +ccSel('cla',Object.keys(CC_CLA).map(function(k){return [k,k+' · '+CC_CLA[k][0]];}),'Todos los documentos')
     +ccSel('pob',Object.keys(pobs).sort().map(function(p){return [p,p];}),'Todas las comunas')
-    +ccSel('sort',[['venc','Mayor vencido'],['dem','Mayor atraso'],['nom','Nombre A–Z']],'Mayor saldo')
+    +'<select class="sb" style="width:auto;margin:0;font-size:11px;padding:6px 8px" onchange="CCS.sort=this.value;CCS.asc=(this.value===\'nom\'||this.value===\'vend\');CCS.open={};ccRender()">'+[['saldo','Ordenar: mayor saldo'],['venc','Ordenar: mayor vencido'],['dem','Ordenar: mayor atraso'],['pv','Ordenar: mayor por vencer'],['favor','Ordenar: mayor saldo a favor'],['vend','Ordenar: por vendedor'],['nom','Ordenar: nombre A–Z']].map(function(o){ return '<option value="'+o[0]+'"'+(CCS.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'
     +'<button onclick="ccAll()" style="cursor:pointer;border:1px solid #DDD5CC;background:#fff;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700">'+(CCS.all?'Contraer todo':'Expandir todo')+'</button>'
     +'<button onclick="ccCsv()" style="cursor:pointer;border:1px solid #DDD5CC;background:#fff;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700">&#11015; CSV</button></div></div>';
   // lista de clientes
   h+='<div style="font-size:10px;color:#888;margin:0 0 5px">'+L.length+' clientes · toca un cliente para ver sus documentos · <span style="color:#D32F2F">●</span> vencida <span style="color:#F9A825">●</span> vence hoy <span style="color:#43A047">●</span> por vencer <span style="color:#1F6FB2">●</span> pago/NC/abono <span style="color:#9E9E9E">●</span> compensada</div>';
-  if(!L.length) h+='<div class="card" style="color:#888;font-size:12px">Sin clientes para estos filtros.</div>';
+  if(!L.length) h+='<div class="card" style="color:#888;font-size:12px;display:flex;align-items:center;gap:10px;justify-content:space-between">Sin clientes para estos filtros.<button onclick="ccLimpiar()" style="cursor:pointer;border:1px solid #9C1C1C;background:#9C1C1C;color:#fff;border-radius:16px;padding:5px 12px;font-size:11px;font-weight:700">✕ Limpiar filtros y ver todo</button></div>';
   h+='<div style="background:#fff;border:1px solid #E3DDD6;border-radius:10px;overflow:hidden">';
-  h+='<div style="display:grid;grid-template-columns:22px minmax(180px,2.4fr) 1fr 1fr 1fr 1fr 1fr 1.1fr;gap:6px;background:#1F1F1F;color:#fff;font-size:11px;font-weight:600;padding:8px 10px"><span></span><span>Cliente</span><span>'+(adm?'Vendedor':'Comuna')+'</span><span style="text-align:right">Vencido</span><span style="text-align:right">Por vencer</span><span style="text-align:right">NC / a favor</span><span style="text-align:right">Saldo</span><span style="text-align:center">Mayor atraso</span></div>';
+  var th=function(k,l,al){ var on=CCS.sort===k, ar=on?(CCS.asc?'▲':'▼'):'⇅'; return '<span onclick="ccSort(\''+k+'\')" title="Ordenar" style="cursor:pointer;user-select:none;white-space:nowrap;text-align:'+(al||'left')+';'+(on?'color:#FFD54F':'')+'">'+l+' <span style="font-size:10px;opacity:'+(on?1:.55)+'">'+ar+'</span></span>'; };
+  h+='<div style="display:grid;grid-template-columns:22px minmax(180px,2.4fr) 1fr 1fr 1fr 1fr 1fr 1.1fr;gap:6px;background:#1F1F1F;color:#fff;font-size:11px;font-weight:600;padding:8px 10px"><span></span>'+th('nom','Cliente')+(adm?th('vend','Vendedor'):'<span>Comuna</span>')+th('venc','Vencido','right')+th('pv','Por vencer','right')+th('favor','NC / a favor','right')+th('saldo','Saldo','right')+th('dem','Mayor atraso','center')+'</div>';
+
   L.forEach(function(c,i){
     var op=CCS.all||CCS.open[c.rut], bc=c.venc>0?'#D32F2F':c.pv>0?'#43A047':'#1F6FB2';
     var badge=c.maxDem===null?'<span style="color:#1F6FB2;font-size:10px;font-weight:700">Sin facturas abiertas</span>':ccDem(c.maxDem,true);
     h+='<div onclick="ccTog(\''+c.rut+'\')" style="cursor:pointer;display:grid;grid-template-columns:22px minmax(180px,2.4fr) 1fr 1fr 1fr 1fr 1fr 1.1fr;gap:6px;align-items:center;padding:8px 10px;border-left:4px solid '+bc+';border-top:1px solid #F0ECE6;background:'+(i%2?'#FCFAF8':'#fff')+';font-size:12px">'
       +'<span id="cca-'+c.rut+'" style="color:#888">'+(op?'▾':'▸')+'</span>'
-      +'<span><b>'+c.nom+'</b><div style="font-size:10px;color:#999">'+c.rut+' · '+c.pob+' · '+c.docs.length+' doc.'+'</div></span>'
+      +'<span><b>'+c.nom+'</b><div style="font-size:10px;color:#999">'+c.rut+' · '+c.pob+' · '+c.docs.length+' doc.'+'</div>'+(c.chk?'<div style="display:inline-block;margin-top:3px;background:#FFF4D6;border:1px solid #E0B84A;color:#7A5B00;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700">&#9888;&#65039; Saldo a favor alto: corroborar con María Bendezu</div>':'')+'</span>'
       +'<span style="font-size:11px;color:#555">'+(adm?c.vend:c.pob)+'</span>'
       +'<span style="text-align:right;font-weight:800;color:'+(c.venc>0?'#C62828':'#ccc')+'">'+(c.venc>0?ccM(c.venc):'—')+'</span>'
       +'<span style="text-align:right;color:'+(c.pv>0?'#2E7D32':'#ccc')+'">'+(c.pv>0?ccM(c.pv):'—')+'</span>'
