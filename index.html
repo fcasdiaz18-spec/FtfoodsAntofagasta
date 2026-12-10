@@ -785,6 +785,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 
 <div id="foco-inicio-box" data-off="1" style="background:linear-gradient(135deg,#9C1C1C 0%,#6B0F0F 100%);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px;">
 </div><div class="al ar" id="ro-alert"><div style="font-size:18px;flex-shrink:0;">&#128680;</div><div><div class="at">Resultado operacional cr&#237;tico</div><div class="ad" id="ro-txt"></div></div></div><div class="al" style="background:#F3F0FA;border-left:4px solid #7030A0;cursor:pointer;" onclick="go('stock',document.querySelectorAll('.tab')[6])"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div style="flex:1"><div class="at" style="color:#4A2E6B;">Gesti&#243;n de Inventario &#8594;</div><div class="ad">Sin venta, estad&#237;a cr&#237;tica y productos urgentes de liquidar. Ver detalle completo.</div></div></div><div class="al aa"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div><div class="at" id="t3-txt"></div><div class="ad">Vacuno Importado concentra el mayor riesgo.</div></div></div><div class="al ag"><div style="font-size:18px;flex-shrink:0;">&#9989;</div><div><div class="at" id="mg-txt"></div><div class="ad">Carolina Aracena y Anibal Marin lideran el margen.</div></div></div></div><div><div class="sec">Facturacion por vendedor</div><div class="card" style="padding:12px 14px"><div id="vend-bars"></div><div style="display:none"><canvas id="c1"></canvas></div></div></div></div></div>
+<div id="cc-top-ini" style="display:none;margin-top:14px"></div>
 <!-- TOP 10 CLIENTES Y PRODUCTOS -->
 <div class="g2" style="margin-top:14px;">
   <div>
@@ -11403,6 +11404,27 @@ var _ccTogOrig=ccTog; ccTog=function(r){ var e=document.getElementById('ccd-'+r)
 
 try{ ccTabSync(); }catch(e){}
 (function(){ var n=0, t=setInterval(function(){ try{ ccTabSync(); }catch(e){} if(++n>40) clearInterval(t); },1500); })();
+// ---- Inicio: top 10 clientes con mayor deuda vencida (respeta permisos de Cuentas Corrientes) ----
+function ccTopIni(){
+  var box=document.getElementById('cc-top-ini'); if(!box) return;
+  if(typeof CC_HIST==='undefined'||!ccOk()){ box.style.display='none'; return; }
+  var M=ccModel(), mine=ccFull()?'':ccMiVend(), L=Object.keys(M).map(function(k){return M[k];}).filter(function(c){ return c.venc>0&&(!mine||c.vend===mine)&&(ccFull()||(c.vend!=='Sin asignar'&&c.vend!=='Compras personal')); });
+  var tot=L.reduce(function(s,c){return s+c.venc;},0); L.sort(function(a,b){return b.venc-a.venc;});
+  if(!L.length){ box.style.display=''; box.innerHTML='<div class="sec">&#128308; Clientes con facturas vencidas</div><div class="card" style="font-size:12px;color:#2E7D32;font-weight:700">Sin facturas vencidas'+(mine?' en tu cartera':'')+' al '+ccF(CC_HIST.corte)+'. &#128079;</div>'; return; }
+  var top=L.slice(0,10), mx=top[0].venc;
+  var h='<div class="sec" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><span>&#128308; Top 10 clientes con deuda vencida'+(mine?' · tu cartera':'')+'</span><span style="font-size:11px;font-weight:600;color:#888">Total vencido '+ccMM(tot)+' en '+L.length+' clientes · al '+ccF(CC_HIST.corte)+' · <a style="cursor:pointer;color:#9C1C1C;font-weight:700" onclick="ccIrA(\'\')">Ver cuentas corrientes ›</a></span></div>'
+   +'<div class="card" style="padding:0;overflow:hidden"><table style="font-size:11.5px;margin:0;width:100%"><tr><th style="width:30px;text-align:center">#</th><th>Cliente</th><th style="text-align:right">Vencido</th><th style="min-width:110px"></th><th style="text-align:center">Mayor atraso</th></tr>'
+   +top.map(function(c,i){ var d=c.maxDem||0, dc=d>30?'#B71C1C':d>7?'#D84315':'#EF6C00';
+     return '<tr style="cursor:pointer" onclick="ccIrA(\''+c.rut+'\')" title="Ver en Cuentas Corrientes"><td style="text-align:center;font-weight:800;color:#888">'+(i+1)+'</td>'
+      +'<td><b>'+repE(c.nom)+'</b><div style="font-size:10px;color:#666">&#128100; '+repE(c.vend)+' · '+repE(c.pob)+(c.cond?' · '+ccCondTxt(c.cond):'')+'</div></td>'
+      +'<td style="text-align:right;font-weight:800;color:#C62828;white-space:nowrap">'+ccM(c.venc)+'</td>'
+      +'<td><div style="height:8px;border-radius:4px;background:#F3E6E6"><div style="height:8px;border-radius:4px;background:#C62828;width:'+(c.venc/mx*100)+'%"></div></div></td>'
+      +'<td style="text-align:center;font-weight:800;color:'+dc+';white-space:nowrap">'+d+(d===1?' día':' días')+'</td></tr>'; }).join('')
+   +'</table></div>';
+  box.style.display=''; box.innerHTML=h;
+}
+function ccIrA(rut){ var t=document.getElementById('tab-cc'); if(!t||t.style.display==='none') return; CCS.q=rut||''; CCS.est=rut?'':'venc'; CCS.open={}; if(rut) CCS.open[rut]=true; go('cc',t); window.scrollTo(0,0); }
+(function(){ var _s=ccTabSync; ccTabSync=function(){ _s(); try{ ccTopIni(); }catch(e){} }; })();
 
 </script>
 </body>
