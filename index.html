@@ -3224,9 +3224,11 @@ var PRC_LISTAS={A:{t:'Lista de Precios A',g:'principal',f:'precio_a',vig:'precio
   OR:{t:'Lista Comida Oriental',g:'oriental',f:'precio',vig:'precios_oriental_vig'}};
 function prcPDF(k){ var L=PRC_LISTAS[k]; if(!L) return; impLoadPDF(function(){ try{
   var items=(L.g==='oriental'?(D.precios_oriental||[]):(D.precios||[]).filter(function(p){ return (p.grupo||'principal')===L.g; })).filter(function(p){ return p[L.f]>0; });
-  var doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}), W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
-  var vig=prcVigSemana(new Date());
-  var head=function(){ doc.setFillColor(255,255,255); doc.rect(0,0,W,32,'F'); doc.setFillColor(156,28,28); doc.rect(0,32,W,1.8,'F');
+  var doc,W,H,vig,head;
+  var build=function(adj){
+  doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}); W=doc.internal.pageSize.getWidth(); H=doc.internal.pageSize.getHeight();
+  vig=prcVigSemana(new Date());
+  head=function(){ doc.setFillColor(255,255,255); doc.rect(0,0,W,32,'F'); doc.setFillColor(156,28,28); doc.rect(0,32,W,1.8,'F');
     if(typeof FT_LOGO!=='undefined'&&FT_LOGO){ try{ doc.addImage(FT_LOGO,'JPEG',10,5,35.1,22.5,undefined,'FAST'); }catch(e){} }
     doc.setTextColor(36,31,31); doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text(L.t,W-10,13,{align:'right'});
     doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110); doc.text('FT Foods · Sucursal Antofagasta',W-10,18.5,{align:'right'});
@@ -3236,17 +3238,32 @@ function prcPDF(k){ var L=PRC_LISTAS[k]; if(!L) return; impLoadPDF(function(){ t
   head();
   doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Precios netos por kilo, más IVA. Sujetos a disponibilidad de stock al momento del pedido.',10,40); doc.setTextColor(0);
   var bySec={}, secs=[]; items.forEach(function(p){ var s=p.sec||p.cat||'OTROS'; if(!bySec[s]){ bySec[s]=[]; secs.push(s); } bySec[s].push(p); });
-  var body=[]; secs.forEach(function(s){ body.push([{content:s,colSpan:3,styles:{fillColor:[244,239,234],textColor:[92,64,51],fontStyle:'bold',fontSize:8.5,font:'helvetica'}}]);
-    bySec[s].forEach(function(p){ body.push([p.mat,p.desc,'$'+Number(p[L.f]).toLocaleString('es-CL')]); }); });
-  doc.autoTable({startY:44,head:[['Código','Producto','Precio $/kg']],body:body,theme:'grid',margin:{top:38,left:10,right:10,bottom:14},
-    headStyles:{fillColor:[36,31,31],textColor:255,fontSize:9},styles:{fontSize:9,cellPadding:1.8,lineColor:[230,224,218],lineWidth:0.2},
-    columnStyles:{0:{cellWidth:31,fontSize:8.3,textColor:[90,90,90]},2:{cellWidth:32,halign:'right',fontStyle:'bold',textColor:[156,28,28]}},
-    didDrawPage:function(d){ if(d.pageNumber>1) head(); }});
+  var nRows=items.length+secs.length, dos=nRows>34, half=Math.ceil(nRows/2);
+  var mk=function(ss){ var body=[]; ss.forEach(function(s){ body.push([{content:s.sec+(s.cont?' (cont.)':''),colSpan:3,styles:{fillColor:[244,239,234],textColor:[92,64,51],fontStyle:'bold',font:'helvetica'}}]);
+    s.it.forEach(function(p){ body.push([p.mat,prcDesc(p.desc),'$'+Number(p[L.f]).toLocaleString('es-CL')]); }); }); return body; };
+  var cols=[[]], c=0, cnt=0;
+  secs.forEach(function(sec){ var it=bySec[sec].slice(), cont=false;
+    while(it.length){ if(dos&&c===0&&cnt+2>half){ c=1; cols.push([]); cnt=0; }
+      var room=(dos&&c===0)?half-cnt-1:it.length, take=it.splice(0,Math.max(1,Math.min(room,it.length)));
+      if(dos&&c===0&&it.length&&it.length<3){ take=take.concat(it.splice(0)); }
+      cols[c].push({sec:sec,it:take,cont:cont}); cnt+=take.length+1; cont=true; } });
+  var maxR=Math.max.apply(null,cols.map(function(x){ return x.reduce(function(a,s){ return a+s.it.length+1; },0); }));
+  var fs=dos?Math.min(8.2,(H-44-14)/maxR/0.53)-adj:9, pad=dos?0.9:1.8, gap=4, cw=dos?(W-20-gap)/2:W-20;
+  cols.forEach(function(ss,k){
+    doc.autoTable({startY:44,head:[['Código','Producto','$/kg']],body:mk(ss),theme:'grid',margin:{top:38,left:10+k*(cw+gap),right:dos&&k===0?10+cw+gap:10,bottom:12},tableWidth:cw,
+      headStyles:{fillColor:[36,31,31],textColor:255,fontSize:fs+0.3,cellPadding:pad},styles:{fontSize:fs,cellPadding:pad,lineColor:[230,224,218],lineWidth:0.15,overflow:'linebreak'},
+      columnStyles:{0:{cellWidth:dos?20.5:31,fontSize:fs-0.6,textColor:[90,90,90]},2:{cellWidth:dos?15:32,halign:'right',fontStyle:'bold',textColor:[156,28,28]}},
+      didDrawPage:function(d){ if(d.pageNumber>1&&k===0) head(); }});
+    if(dos&&k===0) doc.setPage(1);
+  });
+  };
+  for(var adj=0;adj<=2.4;adj+=0.3){ build(adj); if(doc.internal.getNumberOfPages()===1) break; }
   var n=doc.internal.getNumberOfPages(); for(var i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(130);
     doc.text('FT Foods Antofagasta · '+L.t+' · Vigencia semanal '+vig+' · '+items.length+' productos',10,H-6); doc.text('Página '+i+' de '+n,W-10,H-6,{align:'right'}); }
   var name=L.t.replace(/·/g,'').replace(/\s+/g,'_').replace(/_+/g,'_').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   doc.save(name+'_FT_Foods_'+new Date().toISOString().slice(0,10)+'.pdf');
 }catch(e){ console.error(e); alert('Error generando la lista: '+e.message); } }); }
+function prcDesc(t){ t=String(t||''); var i=t.indexOf(' · '); return (/^FROZEN/i.test(t)&&i>0)?t.slice(i+3).toUpperCase():t; }
 function prcVigSemana(d){ var M=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   var l=new Date(d.getFullYear(),d.getMonth(),d.getDate()), w=l.getDay(); l.setDate(l.getDate()+(w===6?2:w===0?1:1-w)); var v=new Date(l); v.setDate(l.getDate()+4);
   return 'Lunes '+l.getDate()+(l.getMonth()!==v.getMonth()?' de '+M[l.getMonth()]:'')+(l.getFullYear()!==v.getFullYear()?' de '+l.getFullYear():'')+' al Viernes '+v.getDate()+' de '+M[v.getMonth()]+' de '+v.getFullYear(); }
