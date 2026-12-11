@@ -3251,7 +3251,7 @@ function prcPDF(k){ var L=PRC_LISTAS[k]; if(!L) return; impLoadPDF(function(){ t
   var fs=dos?Math.min(8.2,(H-44-14)/maxR/0.53)-adj:9, pad=dos?0.9:1.8, gap=4, cw=dos?(W-20-gap)/2:W-20;
   cols.forEach(function(ss,k){
     doc.autoTable({startY:44,head:[['Código','Producto','$/kg']],body:mk(ss),theme:'grid',margin:{top:38,left:10+k*(cw+gap),right:dos&&k===0?10+cw+gap:10,bottom:12},tableWidth:cw,
-      headStyles:{fillColor:[36,31,31],textColor:255,fontSize:fs+0.3,cellPadding:pad},styles:{fontSize:fs,cellPadding:pad,lineColor:[230,224,218],lineWidth:0.15,overflow:'linebreak'},
+      headStyles:{fillColor:[36,31,31],textColor:255,fontSize:fs+0.3,cellPadding:pad},styles:{fontSize:fs,cellPadding:pad,lineColor:[230,224,218],lineWidth:0.15,overflow:'ellipsize'},
       columnStyles:{0:{cellWidth:dos?20.5:31,fontSize:fs-0.6,textColor:[90,90,90]},2:{cellWidth:dos?15:32,halign:'right',fontStyle:'bold',textColor:[156,28,28]}},
       didDrawPage:function(d){ if(d.pageNumber>1&&k===0) head(); }});
     if(dos&&k===0) doc.setPage(1);
