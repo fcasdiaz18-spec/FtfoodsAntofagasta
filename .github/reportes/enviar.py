@@ -25,7 +25,7 @@ if PROG:
     if now.weekday() != 0 or not (7 <= now.hour < 13):
         print('GitHub disparó el programa fuera del lunes AM en Chile (%s). Nada que hacer.' % now.isoformat()); sys.exit(0)
 
-JS_ALL = """(v)=>{ var tabs=['res','metas','cli','prod']; if(v==='Todos') tabs.push('eq'); var out='';
+JS_ALL = """(v)=>{ var tabs=['res','metas','cli','cc','prod']; if(v==='Todos') tabs.push('eq'); var out='';
   tabs.forEach(function(t){ wkTab=t; repHTML._v=v; var h=repHTML(v); var d=document.createElement('div'); d.innerHTML=h;
     d.querySelectorAll('.cm-tabs').forEach(function(x){x.remove();}); if(t!=='res') d.querySelectorAll('.cm-hd').forEach(function(x){x.remove();});
     out+='<div class="pg">'+d.innerHTML+'</div>'; }); return out; }"""
@@ -42,7 +42,7 @@ async def main():
         await pg.route('**/firebase-*', fb)
         await pg.goto('file://' + os.path.join(REPO, 'index.html')); await pg.wait_for_timeout(3000)
         await pg.evaluate("try{ if(!REP_SEM) REP_SEM=repGen(); }catch(e){}")
-        info = await pg.evaluate("({t:REP_SEM.titulo, f:(D.kpis||{}).fecha, css:[].slice.call(document.querySelectorAll('style')).map(function(s){return s.textContent;}).join('\\n')})")
+        info = await pg.evaluate("({t:REP_SEM.titulo, f:(D.kpis||{}).fecha, sem:(function(){var p=String(D.kpis.fecha).split('-'),f=new Date(+p[2],+p[1]-1,+p[0]),l=repLunes(f);return 'Semana '+repWk(l)+' · Lunes '+l.getDate()+'-'+('0'+(l.getMonth()+1)).slice(-2)+'-'+l.getFullYear()+' al '+D.kpis.fecha;})(), css:[].slice.call(document.querySelectorAll('style')).map(function(s){return s.textContent;}).join('\\n')})")
         res = []
         for v, mails in DEST.items():
             if v.startswith('_'): continue
@@ -52,7 +52,7 @@ async def main():
             html = ('<!doctype html><html><head><meta charset="utf-8"><style>' + info['css'] +
                     '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif}.pg{page-break-after:always;padding:4px}.pg:last-child{page-break-after:auto}</style></head><body>' + body + '</body></html>')
             pp = await b.new_page(); await pp.set_content(html); await pp.wait_for_timeout(400)
-            fn = os.path.join(OUT, 'Reporte_semanal_%s.pdf' % v.replace(' ', '_'))
+            fn = os.path.join(OUT, 'Gestión %s-%s.pdf' % (info['sem'].split(' · ')[0], 'Sucursal Antofagasta' if v == 'Todos' else v))
             await pp.pdf(path=fn, format='A4', print_background=True, margin={'top': '8mm', 'bottom': '8mm', 'left': '8mm', 'right': '8mm'})
             await pp.close()
             res.append((v, mails, fn))
@@ -79,15 +79,16 @@ srv = smtplib.SMTP_SSL(H, port, context=ctx) if port == 465 else smtplib.SMTP(H,
 if port != 465: srv.starttls(context=ctx)
 srv.login(U, P)
 for v, mails, fn in res:
-    nom = 'la zona' if v == 'Todos' else v.split(' ')[0]
+    nom = 'Felipe' if v == 'Todos' else v.split(' ')[0]
     m = EmailMessage()
-    m['Subject'] = 'Reporte semanal FT Foods Antofagasta · %s' % info['t']
+    m['Subject'] = 'Reporte semanal FT Foods Antofagasta · %s' % info['sem']
     m['From'] = FROM; m['To'] = ', '.join(mails)
-    txt = ('Hola %s,\n\nTe dejamos el reporte semanal (%s, venta al %s) para partir la semana revisando metas, clientes y productos.\n'
-           'Va adjunto en PDF; el detalle completo y actualizado está en el panel: %s\n\n¡Buena semana!\nFT Foods Antofagasta') % (nom, info['t'], info['f'], PANEL_URL)
-    m.set_content(txt)
-    m.add_alternative('<div style="font-family:Arial,sans-serif;font-size:14px;color:#241F1F"><p>Hola <b>%s</b>,</p><p>Te dejamos el <b>reporte semanal</b> (%s · venta al %s) para partir la semana revisando metas, clientes y productos.</p>'
-                      '<p>Va adjunto en PDF. El detalle completo y actualizado está en el panel:</p><p><a href="%s" style="background:#9C1C1C;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir el panel</a></p><p>¡Buena semana!<br>FT Foods Antofagasta</p></div>' % (nom, info['t'], info['f'], PANEL_URL), subtype='html')
+    L1 = ('Te dejamos el reporte semanal (%s) para partir la semana revisando tu rendimiento, cumplimiento de metas, bonos de gestión, '
+          'cuentas corrientes de tu cartera de clientes y oportunidades para gestionar mayor venta en todas las categorías de productos.') % info['sem']
+    L2 = 'Va adjunto en PDF. Si necesitas mayor detalle, revisa cada sección del panel para analizar en profundidad.'
+    m.set_content('Hola %s,\n\n%s\n\n%s\n%s\n\n¡Buena semana!\nFT Foods Antofagasta' % (nom, L1, L2, PANEL_URL))
+    m.add_alternative('<div style="font-family:Arial,sans-serif;font-size:14px;color:#241F1F"><p>Hola <b>%s</b>,</p><p>%s</p><p>%s</p>'
+                      '<p><a href="%s" style="background:#9C1C1C;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir el panel</a></p><p>¡Buena semana!<br>FT Foods Antofagasta</p></div>' % (nom, L1, L2, PANEL_URL), subtype='html')
     m.add_attachment(open(fn, 'rb').read(), maintype='application', subtype='pdf', filename=os.path.basename(fn))
     srv.send_message(m); print('enviado', v, mails)
 srv.quit()
