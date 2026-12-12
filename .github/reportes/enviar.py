@@ -57,7 +57,7 @@ async def main():
             if not mails: continue
             body = await pg.evaluate(JS_ALL, v)
             html = ('<!doctype html><html><head><meta charset="utf-8"><style>' + info['css'] +
-                    '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif;zoom:.78}.pg{padding:2px 4px}.pg-t{font-size:15px;font-weight:800;color:#fff;background:#9C1C1C;border-radius:8px;padding:6px 12px;margin:8px 0 8px;break-after:avoid}.cm-kc,.rp-t tr,.cm-ins,.cm-row{break-inside:avoid}.cm-card{break-inside:auto!important}.cm-card h4{break-after:avoid}.cm-card{margin-bottom:7px;padding:8px 10px}.cm-k{gap:7px;margin-bottom:8px}</style></head><body>' + body + '</body></html>')
+                    '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif;zoom:.78}.pg{padding:2px 4px}.pg-t{font-size:15px;font-weight:800;color:#fff;background:#9C1C1C;border-radius:8px;padding:6px 12px;margin:8px 0 8px;break-after:avoid}.cm-kc,.xt tr,.cm-ins,.cm-row,.cm-k,.cm-g2{break-inside:avoid}.cm-card{break-inside:avoid}.cm-card.brk{break-inside:auto}.cm-card h4{break-after:avoid}.xt thead{display:table-header-group}.cm-card{margin-bottom:7px;padding:8px 10px}.cm-k{gap:7px;margin-bottom:8px}</style></head><body>' + body + '</body></html>')
             pp = await b.new_page(); await pp.set_content(html); await pp.wait_for_timeout(400)
             fn = os.path.join(OUT, 'Gestión %s-%s.pdf' % (info['sem'].split(' · ')[0], 'Sucursal Antofagasta' if v == 'Todos' else v))
             await pp.pdf(path=fn, format='A4', print_background=True, margin={'top': '8mm', 'bottom': '8mm', 'left': '8mm', 'right': '8mm'})

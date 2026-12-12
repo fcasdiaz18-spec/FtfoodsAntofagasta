@@ -42,7 +42,7 @@ async def main():
         except Exception as e: print('sin foto', e)
         info = await pg.evaluate("({f:D.kpis.fecha, body:diaHTML(), css:[].slice.call(document.querySelectorAll('style')).map(function(s){return s.textContent;}).join('\\n')})")
         html = ('<!doctype html><html><head><meta charset="utf-8"><style>' + info['css'] +
-                '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif}</style></head><body>' + info['body'] + '</body></html>')
+                '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif;zoom:.8}.cm-kc,.xt tr,.cm-ins,.cm-k,.cm-g2{break-inside:avoid}.cm-card{break-inside:avoid;margin-bottom:7px;padding:8px 10px}.cm-card.brk{break-inside:auto}.cm-card h4{break-after:avoid}.xt thead{display:table-header-group}</style></head><body>' + info['body'] + '</body></html>')
         pp = await b.new_page(); await pp.set_content(html); await pp.wait_for_timeout(400)
         fn = os.path.join(OUT, 'Informe diario %s-Sucursal Antofagasta.pdf' % now.strftime('%d-%m-%Y'))
         await pp.pdf(path=fn, format='A4', print_background=True, margin={'top': '8mm', 'bottom': '8mm', 'left': '8mm', 'right': '8mm'})
