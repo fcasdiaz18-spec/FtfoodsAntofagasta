@@ -7216,14 +7216,94 @@ function repBuild(v){
   if(todos){R.tabla=REP_VENDS.map(function(x){var r=repBuild(x);return {vend:x,sem:r.sem,ant:r.ant,mes:r.mes,mg_obj:r.mg_obj,
     perd:r.perdidos.length,perd_f:r.perdidos.reduce(function(a,c){return a+c.fact_ant;},0),noc:r.noconc.reduce(function(a,c){return a+c.gap;},0),
     focos:r.focos.filter(function(f){return !f.ok;}).length};});}
+  R.cierres=todos?Object.keys(CIERRE_CFG).map(repCierres).filter(Boolean):(CIERRE_CFG[v]?[repCierres(v)]:[]);
   R.ins=repIns(v,R);
   REP_SEM.rep[v]=R;return R;
 }
+
+// --- cierres de facturación por semana (Iquique 1 por semana, Calama 2 estándar y 3ª entrega según venta)
+var CIERRE_CFG={'Carolina Aracena':{com:'Iquique',std:1,max:1},'Aníbal Marín':{com:'Calama',std:2,max:3}};
+var REP_DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+function repCieDia(dt,com){
+  var C=(typeof CAL_DESP!=='undefined')?CAL_DESP:null; if(!C) return null;
+  var y=dt.getFullYear(),mo=dt.getMonth()+1,d=String(dt.getDate()),L=null;
+  if(y===C.anio&&mo===C.mes) L=(C.desp||{})[d]||[];
+  else { var pm=C.mes===1?12:C.mes-1,py=C.mes===1?C.anio-1:C.anio;
+    if(y===py&&mo===pm&&dt>=repLunes(new Date(C.anio,C.mes-1,1))) L=(C.prev||{})[d]||[]; }
+  if(L===null) return null;
+  return L.some(function(x){return x[0]===com;})?1:0;
+}
+function repCieSem(l,cfg,hasta){
+  var d0=repPd(l),n=0,prog=0,known=0,dias=[];
+  for(var i=0;i<7;i++){var dt=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+i),c=repCieDia(dt,cfg.com);
+    if(c===null) continue; known++; prog+=c; if(c){ if(repIso(dt)<=hasta) n++; dias.push(REP_DIAS[dt.getDay()]+' '+dt.getDate()); } }
+  if(!known) return {n:cfg.std,prog:cfg.std,est:true,dias:[]};
+  return {n:n,prog:prog,est:false,dias:dias};
+}
+function repCierres(v){
+  var cfg=CIERRE_CFG[v]; if(!cfg||!REP_SEM) return null;
+  var K=D.kpis,fp=String(K.fecha).split('-'),hasta=fp[2]+'-'+fp[1]+'-'+fp[0],lh=repIso(repLunes(repPd(hasta))),hd=repPd(hasta);
+  var W=repWeeks(REP_SEM._recs,6),rows=W.map(function(w){var k=repKpi(repAgg(w.R,[v],true),0),c=repCieSem(w.l,cfg,hasta);
+    var cur=(w.l===lh&&hd.getDay()>=1&&hd.getDay()<5);
+    return {lbl:'S'+repWk(repPd(w.l))+' '+repDM(w.l),l:w.l,n:c.n,prog:c.prog,est:c.est,dias:c.dias,cur:cur,fact:k.fact,kg:k.kg,mgp:k.mgp,
+      fpc:c.n?k.fact/c.n:null,kpc:c.n?k.kg/c.n:null};});
+  var ok=rows.filter(function(r){return !r.cur&&r.n>0&&r.fact>0;}),sf=0,sk=0,sn=0;ok.forEach(function(r){sf+=r.fact;sk+=r.kg;sn+=r.n;});
+  var avg=sn?sf/sn:null,avgk=sn?sk/sn:null,last=ok.length?ok[ok.length-1]:null;
+  // cierres que quedan en el mes (calendario de despachos, después de la fecha de datos)
+  var C=(typeof CAL_DESP!=='undefined')?CAL_DESP:null,rest=0,prox=[];
+  if(C&&C.anio===+fp[2]&&C.mes===+fp[1]){ var nd=new Date(C.anio,C.mes,0).getDate();
+    for(var d=+fp[0]+1;d<=nd;d++){var dt=new Date(C.anio,C.mes-1,d);if(repCieDia(dt,cfg.com)){rest++;if(prox.length<4)prox.push(REP_DIAS[dt.getDay()]+' '+d);}} }
+  var m=repMes([v],true),ref=m.fact_ant,falta=ref?ref-m.fact:null,need=(falta!=null&&rest)?Math.max(falta,0)/rest:null;
+  var proyc=avg!=null?m.fact+avg*rest:null,sug=null;
+  if(avg!=null&&need!=null&&falta>0){
+    if(need>avg*1.15) sug=cfg.max>cfg.std?'tercera':'grande';
+    else sug='ok';
+  }
+  if(cfg.max>cfg.std&&last&&avg&&last.fpc>avg*1.2&&sug!=='tercera') sug=sug==='ok'?'tercera_dem':sug||'tercera_dem';
+  var nl=repLunes(new Date(hd.getFullYear(),hd.getMonth(),hd.getDate()+(hd.getDay()>=5||hd.getDay()===0?3:0))),nx=repCieSem(repIso(nl),cfg,'0000');nx.lbl='S'+repWk(nl);
+  if(nx.est) nx=null; else { nx.dias=[]; for(var i=0;i<7;i++){var q=new Date(nl.getFullYear(),nl.getMonth(),nl.getDate()+i);if(repCieDia(q,cfg.com))nx.dias.push(REP_DIAS[q.getDay()]+' '+q.getDate());} }
+  return {v:v,cfg:cfg,rows:rows,avg:avg,next:nx,avgk:avgk,last:last,rest:rest,prox:prox,ref:ref,falta:falta,need:need,proyc:proyc,sug:sug,fact:m.fact};
+}
+function repCieIns(c){
+  if(!c) return [];
+  var t=[],f1=function(x){return repN(x,1);},nm=c.cfg.com,st=c.cfg.std,L=c.last;
+  if(L&&c.avg) t.push([L.fpc>=c.avg*1.03?'up':L.fpc<=c.avg*0.97?'down':'eq',nm+': semana '+L.lbl.split(' ')[0]+' con '+L.n+' cierre'+(L.n!==1?'s':'')+' de facturación, $'+f1(L.fpc)+' MM por cierre vs $'+f1(c.avg)+' MM promedio (estándar '+st+' por semana).']);
+  if(c.rest&&c.need!=null){
+    if(c.falta>0) t.push([c.need<=c.avg?'up':'down','Quedan '+c.rest+' cierre'+(c.rest!==1?'s':'')+' en el mes ('+c.prox.join(', ')+(c.rest>c.prox.length?'…':'')+'): para superar '+REP_SEM.mes_ant+' necesitas $'+f1(c.need)+' MM por cierre'+(c.avg?' (hoy promedias $'+f1(c.avg)+' MM)':'')+'.']);
+    else t.push(['up','Ya superaste '+REP_SEM.mes_ant+' ($'+f1(c.ref)+' MM); quedan '+c.rest+' cierres para sumar.']);
+  }
+  var N=c.next;
+  if(N&&c.cfg.max>c.cfg.std&&N.prog>=c.cfg.max) t.push([c.sug==='tercera'?'down':'eq',N.lbl+' ya tiene '+N.prog+' entregas programadas a '+nm+' ('+N.dias.join(', ')+'): asegura pedidos para llenarlas'+(c.avg?', apunta a $'+f1(Math.max(c.avg,c.need||0))+' MM por cierre':'')+'.']);
+  else if(N&&N.prog<st) t.push(['eq',N.lbl+' tiene solo '+N.prog+' cierre'+(N.prog!==1?'s':'')+' a '+nm+(N.dias.length?' ('+N.dias.join(', ')+')':'')+': adelanta pedidos para no perder venta.']);
+  else if(c.sug==='tercera') t.push(['down','Con 2 cierres por semana no alcanza: arma pedidos para empujar una 3ª entrega a '+nm+'.']);
+  else if(c.sug==='tercera_dem') t.push(['up','La venta por cierre de la última semana subió: hay volumen para pedir una 3ª entrega a '+nm+'.']);
+  else if(c.sug==='grande') t.push(['down','Iquique tiene un solo cierre semanal: cada pedido debe ser más grande, junta los pedidos de la semana antes del cierre.']);
+  return t.map(function(x){return {t:x[0],m:x[1]};});
+}
+function repCieHTML(c){
+  if(!c) return '';
+  var nI=function(x,d){return repN(x,d||0);},mx=Math.max.apply(null,c.rows.map(function(r){return r.fpc||0;}))||1;
+  var h='<div class="cm-card"><h4>🚚 Cierres de facturación por semana · '+repE(c.cfg.com)+(REP_SEM&&repHTML._v==='Todos'?' ('+repE(c.v)+')':'')+' <span style="font-weight:400;color:#888">estándar '+c.cfg.std+(c.cfg.max>c.cfg.std?' · hasta '+c.cfg.max+' según venta':'')+' por semana</span></h4>'
+    +'<div style="overflow-x:auto"><table style="width:100%;font-size:11.5px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Semana</th><th>Cierres</th><th>Venta $MM</th><th>Kg</th><th>$MM por cierre</th><th>Kg por cierre</th><th>Margen</th></tr>'
+    +c.rows.map(function(r){var col=r.n>c.cfg.std?'#2E7D32':r.n<c.cfg.std?'#B26A00':'#241F1F';
+      return '<tr style="border-top:1px solid #F0ECE7;text-align:right'+(r.cur?';color:#888':'')+'"><td style="text-align:left;padding:4px 0">'+repE(r.lbl)+(r.cur?' (en curso)':'')+'</td>'
+        +'<td style="font-weight:700;color:'+col+'">'+r.n+(r.cur&&r.prog>r.n?' de '+r.prog:'')+(r.est?'*':'')+'</td><td>'+nI(r.fact,1)+'</td><td>'+nI(r.kg)+'</td>'
+        +'<td><span style="display:inline-block;height:7px;width:'+Math.round((r.fpc||0)/mx*50)+'px;background:'+(r.cur?'#D8C8BC':'#9C1C1C')+';border-radius:3px;margin-right:4px"></span><b>'+(r.fpc!=null?nI(r.fpc,1):'–')+'</b></td><td>'+(r.kpc!=null?nI(r.kpc):'–')+'</td><td style="color:'+repMgc(r.mgp)+'">'+nI(r.mgp,1)+'%</td></tr>';}).join('')
+    +'</table></div>'
+    +'<div class="cm-k" style="margin:10px 0 0">'
+    +'<div class="cm-kc"><div class="cm-kl">Promedio por cierre</div><div class="cm-kv">$'+(c.avg!=null?nI(c.avg,1):'–')+' MM</div><div class="cm-ks">'+(c.avgk!=null?nI(c.avgk)+' kg por cierre':'')+'</div></div>'
+    +'<div class="cm-kc"><div class="cm-kl">Cierres que quedan en '+repE(REP_SEM.mes)+'</div><div class="cm-kv">'+c.rest+'</div><div class="cm-ks">'+repE(c.prox.join(' · '))+'</div></div>'
+    +'<div class="cm-kc"><div class="cm-kl">Necesario por cierre</div><div class="cm-kv" style="color:'+(c.need!=null&&c.avg!=null&&c.need>c.avg?'#C62828':'#2E7D32')+'">'+(c.need!=null?'$'+nI(c.need,1)+' MM':'–')+'</div><div class="cm-ks">'+(c.ref?'para superar '+repE(REP_SEM.mes_ant)+' ($'+nI(c.ref,1)+' MM)':'')+'</div></div>'
+    +'<div class="cm-kc"><div class="cm-kl">Proyección por cierres</div><div class="cm-kv">'+(c.proyc!=null?'$'+nI(c.proyc,1)+' MM':'–')+'</div><div class="cm-ks">venta del mes + promedio × cierres que quedan</div></div></div>'
+    +'<div style="font-size:10.5px;color:#888;margin-top:4px">Cierres según el calendario de despachos. La venta de la semana se compara por cierre, no por día: una semana con menos despachos (feriado) no es menos demanda.'+(c.rows.some(function(r){return r.est;})?' * semana sin calendario cargado: se usa el estándar.':'')+'</div></div>';
+  return h;
+}
 function repIns(v,R){
   var t=[],s=R.sem,a=R.ant,m=R.mes,K=D.kpis,dr=K.dias_restantes||0,f1=function(x){return repN(x,1);};
-  if(a.fact_dia){var d=(s.fact_dia/a.fact_dia-1)*100;t.push([d>=3?'up':d<=-3?'down':'eq','Últimos '+s.dias+' días hábiles: $'+f1(s.fact_dia)+' MM/día, '+(d>=0?'+':'')+repN(d,0)+'% vs los '+a.dias+' días anteriores ($'+f1(a.fact_dia)+' MM/día).']);}
+  if(a.fact_dia&&!(v!=='Todos'&&R.cierres&&R.cierres.length)){var d=(s.fact_dia/a.fact_dia-1)*100;t.push([d>=3?'up':d<=-3?'down':'eq','Últimos '+s.dias+' días hábiles: $'+f1(s.fact_dia)+' MM/día, '+(d>=0?'+':'')+repN(d,0)+'% vs los '+a.dias+' días anteriores ($'+f1(a.fact_dia)+' MM/día).']);}
   if(R.mg_obj)t.push([m.mgp>=R.mg_obj?'up':'down','Margen del mes '+f1(m.mgp)+'% vs objetivo '+f1(R.mg_obj)+'%'+(m.mgp>=R.mg_obj?'.':': cuida los precios, cada venta bajo lista te aleja del bono.')]);
-  if(m.fact_ant){var p=(m.proy/m.fact_ant-1)*100;t.push([p>=0?'up':'down','Proyección '+REP_SEM.mes+': $'+f1(m.proy)+' MM, '+(p>=0?'+':'')+repN(p,0)+'% vs '+REP_SEM.mes_ant+' ($'+f1(m.fact_ant)+' MM).']);}
+  var cz=(v!=='Todos'&&R.cierres&&R.cierres.length&&R.cierres[0].proyc!=null)?R.cierres[0]:null,pz=cz?cz.proyc:m.proy;
+  if(m.fact_ant){var p=(pz/m.fact_ant-1)*100;t.push([p>=0?'up':'down','Proyección '+REP_SEM.mes+(cz?' por cierres':'')+': $'+f1(pz)+' MM, '+(p>=0?'+':'')+repN(p,0)+'% vs '+REP_SEM.mes_ant+' ($'+f1(m.fact_ant)+' MM).']);}
   (R.focos||[]).forEach(function(f){var u=f.un==='kg'?' kg':' MM';
     if(f.val>=f.meta)t.push(['up',f.lbl+': meta cumplida ('+repN(f.val,f.un==='kg'?0:1)+u+' de '+repN(f.meta,f.un==='kg'?0:1)+u+').']);
     else t.push([f.ok?'eq':'down',f.lbl+': '+repN(f.val,f.un==='kg'?0:1)+u+' de '+repN(f.meta,f.un==='kg'?0:1)+u+' ('+repN(f.pct,0)+'%). '+(dr?'Necesitas '+repN(f.dia,f.un==='kg'?0:1)+u+'/día en los '+dr+' días que quedan.':'Faltan '+repN(f.falta,0)+u+'.')]);});
@@ -7232,7 +7312,9 @@ function repIns(v,R){
   if(R.habit.length)t.push(['down',R.habit.length+' cliente'+(R.habit.length>1?'s':'')+' habitual'+(R.habit.length>1?'es':'')+' sin compra en los últimos días hábiles: llámalos esta semana.']);
   if(R.quiebres.length)t.push(['down',R.quiebres.length+' producto'+(R.quiebres.length>1?'s':'')+' que vendes están sin stock: ofrece alternativa para no perder la venta.']);
   if(R.ojo.length)t.push(['down',R.ojo.length+' producto'+(R.ojo.length>1?'s':'')+' del mes con margen bajo 6%: revisa precios antes de repetir.']);
-  return t.map(function(x){return {t:x[0],m:x[1]};});
+  var out=t.map(function(x){return {t:x[0],m:x[1]};});
+  if(v!=='Todos'&&R.cierres&&R.cierres.length) out=repCieIns(R.cierres[0]).concat(out);
+  return out;
 }
 function repTasksFor(v){
   var full={};(D.stock_full||[]).forEach(function(g){full[g.mat]=g;});var out=[];
@@ -7269,11 +7351,13 @@ function repHTML(v){
     var dd=a.fact_dia?(s.fact_dia/a.fact_dia-1)*100:null;
     h+='<div class="cm-k">'
       +'<div class="cm-kc"><div class="cm-kl">Facturación del mes</div><div class="cm-kv">$'+nI(m.fact,1)+' MM</div><div class="cm-ks">'+(K.dias_restantes?'proyección $'+nI(m.proy,1)+' MM ':'')+(m.fact_ant?repArrow(m.proy,m.fact_ant)+' vs '+repE(ma.toLowerCase()):'')+'</div></div>'
-      +'<div class="cm-kc"><div class="cm-kl">Últimos '+s.dias+' días hábiles</div><div class="cm-kv">$'+nI(s.fact_dia,1)+' MM/día</div><div class="cm-ks">'+repArrow(s.fact_dia,a.fact_dia)+' vs los '+a.dias+' días previos</div></div>'
+      +((!todos&&R.cierres&&R.cierres.length&&R.cierres[0].last)?(function(c){return '<div class="cm-kc"><div class="cm-kl">Última semana · '+c.last.n+' cierre'+(c.last.n!==1?'s':'')+' '+repE(c.cfg.com)+'</div><div class="cm-kv">$'+nI(c.last.fpc,1)+' MM/cierre</div><div class="cm-ks">'+repArrow(c.last.fpc,c.avg)+' vs promedio 6 semanas ($'+nI(c.avg,1)+' MM)</div></div>';})(R.cierres[0])
+       :'<div class="cm-kc"><div class="cm-kl">Últimos '+s.dias+' días hábiles</div><div class="cm-kv">$'+nI(s.fact_dia,1)+' MM/día</div><div class="cm-ks">'+repArrow(s.fact_dia,a.fact_dia)+' vs los '+a.dias+' días previos</div></div>')
       +'<div class="cm-kc"><div class="cm-kl">Margen del mes</div><div class="cm-kv" style="color:'+(R.mg_obj?(m.mgp>=R.mg_obj?'#2E7D32':'#C62828'):repMgc(m.mgp))+'">'+nI(m.mgp,1)+'%</div><div class="cm-ks">'+(R.mg_obj?'objetivo '+nI(R.mg_obj,1)+'% · ':'')+(m.mgp_ant!=null?repPts(m.mgp,m.mgp_ant)+' vs '+repE(ma.toLowerCase()):'')+'</div></div>'
       +'<div class="cm-kc"><div class="cm-kl">Clientes con compra</div><div class="cm-kv">'+nI(m.n_cli)+'</div><div class="cm-ks">'+(m.ncli_ant!=null?repE(ma)+': '+m.ncli_ant:'')+'</div></div></div>';
     var ic={up:'🟢',down:'🔴',eq:'🟡'};
-    h+='<div class="cm-card"><h4>Lo principal de la semana</h4>'+(R.ins||[]).slice(0,6).map(function(i){return '<div class="cm-ins"><span>'+ic[i.t]+'</span><span>'+repE(i.m)+'</span></div>';}).join('')+'</div>';
+    h+='<div class="cm-card"><h4>Lo principal de la semana</h4>'+(R.ins||[]).slice(0,R.cierres&&R.cierres.length&&!todos?9:6).map(function(i){return '<div class="cm-ins"><span>'+ic[i.t]+'</span><span>'+repE(i.m)+'</span></div>';}).join('')+'</div>';
+    (R.cierres||[]).forEach(function(c){ h+=repCieHTML(c); if(todos){ var ii=repCieIns(c); if(ii.length) h+='<div class="cm-card" style="margin-top:-4px">'+ii.map(function(i){return '<div class="cm-ins"><span>'+({up:'🟢',down:'🔴',eq:'🟡'})[i.t]+'</span><span>'+repE(i.m)+'</span></div>';}).join('')+'</div>'; } });
     if(R.serie.length){ var mx=Math.max.apply(null,R.serie.map(function(x){return x.fact_dia;}))||1;
       h+='<div class="cm-card"><h4>Tendencia 6 semanas · $MM por día hábil y margen</h4><div style="display:flex;gap:8px;align-items:flex-end;height:120px">'
         +R.serie.map(function(x,i){var last=i===R.serie.length-1;return '<div style="flex:1;text-align:center;font-size:10px"><div style="font-weight:700">$'+nI(x.fact_dia,1)+'</div><div style="height:70px;display:flex;align-items:flex-end;justify-content:center"><div style="width:70%;height:'+Math.max(6,Math.round(x.fact_dia/mx*100))+'%;background:'+(last?'#9C1C1C':'#D8C8BC')+';border-radius:5px 5px 0 0"></div></div><div style="color:'+repMgc(x.mgp)+';font-weight:700">'+nI(x.mgp,1)+'%</div><div style="color:#888">'+x.lbl+(last?'*':'')+'</div></div>';}).join('')+'</div></div>'; }
