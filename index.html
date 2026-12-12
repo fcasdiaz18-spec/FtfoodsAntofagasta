@@ -924,7 +924,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <table id="prod-cat-tabla" style="font-size:11px;display:none;"></table>
 </div>
 </div></div>
-<div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div id="cam-cap-box" style="display:none"></div><div id="rampla-box" style="display:none"></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
+<div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div id="cam-cap-box" style="display:none"></div><div class="acc open" id="acc-tr" style="display:none"><div class="acc-h" onclick="togAcc('acc-tr')"><span class="acc-t" style="color:#1F4E79">&#128667; Tránsitos y ramplas en camino</span><span class="acc-s" id="acc-tr-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="rampla-box"></div></div></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
 
 <div class="stk-chips" id="stk-chips"></div>
 <div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; tipo de producto y cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
@@ -2056,6 +2056,7 @@ function renderSupply(){
   var S=D.supply, wr=document.getElementById('acc-sply');
   if(!S||!isAdmin){ if(box) box.style.display='none'; if(wr) wr.style.display='none'; return; }
   box.style.display='block'; if(wr) wr.style.display='';
+  try{ if(typeof rampAjusteSupply==='function') rampAjusteSupply(); }catch(e){ console.error(e); }
   var ss=document.getElementById('acc-sply-s');
   if(ss) ss.textContent='Congelado '+S.cam.CONGELADO.ocu+'/'+S.cam.CONGELADO.cap+' pos ('+S.cam.CONGELADO.uso+'%) \u00b7 Vac\u00edo '+S.cam.VACIO.ocu+'/'+S.cam.VACIO.cap+' pos ('+S.cam.VACIO.uso+'%) \u00b7 Rampla '+S.resumen.reponer+' SKU \u00b7 Liberar '+S.resumen.libera_pos+' pos';
   var P=S.params, cnt={};
@@ -11461,25 +11462,71 @@ function rampParse(txt){ var out=[];
     if(m&&m[2]>0) out.push(m); });
   return out; }
 function rampFmt(f){ var d=repPd(f); return ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]+' '+d.getDate()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+// --- Tránsitos: camiones en camino (ramplas del correo + tránsito SAP), con efecto en el control de reposición
+var RAMP_OPEN={};
+function rampTipo(mat){ var p=((D.supply||{}).prod||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; if(p) return p.tipo;
+  var s=(D.stock_full||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; return (s&&typeof tipoRule==='function')?tipoRule(s.cat,s.desc):'CONGELADO'; }
+function rampPos(){ var P=(D.supply||{}).params||{}, KM=P.kg_pos_mat||{}, KT=P.kg_pal_tipo||{}, o={CONGELADO:0,VACIO:0};
+  rampPend().forEach(function(r){ r.items.forEach(function(it){ var t=/VAC$|VAC\b/.test(it[1])?'VACIO':rampTipo(it[0]), k=rampKgc(it[0]), kg=k?k*it[2]:it[2]*20, kp=KM[String(it[0])]||KT[t]||P.kg_pos||923; o[t]=(o[t]||0)+kg/kp; }); });
+  o.CONGELADO=Math.ceil(o.CONGELADO); o.VACIO=Math.ceil(o.VACIO); return o; }
+function rampAjusteSupply(){
+  var S=D.supply; if(!S||!S.prod||!S.cam) return; var P=S.params, LTR=P.ltr, EC=rampEnCamino(), IN=rampPos();
+  S.prod.forEach(function(p){ if(p._kg0==null) p._kg0=p.disp!=null?p.disp:p.kg; var e=EC[String(p.mat)];
+    p.tr=e?Math.round(e.kg):0; p.tr_eta=e?e.eta:null; p.tr_cj=e?e.cj:0; var disp=p._kg0+p.tr; p.disp=disp;
+    p.fwd=p.vd>0?Math.round(disp/p.vd*10)/10:null; var q=0; if(p.vd>0&&p.cob_max>0&&disp<p.rop) q=Math.round(Math.max(0,Math.min(p.rop-disp,p.vd*p.cob_max))*10)/10; p.q=q;
+    var kp=p.kgpal||P.kg_pos||923; p.pos_q=q>0?Math.ceil(q/kp):0; p.cj_q=(q>0&&p.kgc)?Math.ceil(q/p.kgc):0;
+    p.prio=q>0?Math.round(p.vd*(p.mg||0)/Math.max(p.fwd,0.2)*100)/100:0; p.est=null; p.rampla=false; });
+  var left=P.rampla_pos, leftc={}, used={CONGELADO:0,VACIO:0};
+  ['CONGELADO','VACIO'].forEach(function(t){ leftc[t]=Math.max((S.cam[t].disp_recep||0)-(IN[t]||0),0); });
+  S.prod.filter(function(p){return p.q>0;}).sort(function(a,b){return b.prio-a.prio;}).forEach(function(p){
+    if(p.pos_q<=left&&p.pos_q<=leftc[p.tipo]){ left-=p.pos_q; leftc[p.tipo]-=p.pos_q; used[p.tipo]+=p.pos_q; p.rampla=true; p.est=p.fwd<P.lt?'rojo':p.fwd<LTR?'naranjo':'amarillo'; }
+    else p.est='azul'; });
+  S.prod.forEach(function(p){ if(p.est) return; if(p.vd<=0) p.est='sin_venta'; else if(p.fwd<P.lt) p.est='rojo'; else if(p.fwd<LTR) p.est='naranjo'; else if(p.fwd>p.cob_max) p.est='morado'; else p.est='verde'; });
+  var o={negro:0,rojo:1,naranjo:2,amarillo:3,azul:4,verde:5,morado:6,sin_venta:7};
+  S.prod.sort(function(a,b){return (o[a.est]-o[b.est])||(b.prio-a.prio)||((a.fwd==null?1e9:a.fwd)-(b.fwd==null?1e9:b.fwd))||(b.kg-a.kg);});
+  var lib=S.prod.filter(function(p){return p.est==='morado'||p.est==='sin_venta';});
+  S.rampla_pos_usadas=used; S.en_camino_pos=IN;
+  S.resumen={reponer:S.prod.filter(function(p){return p.rampla;}).length,azul:S.prod.filter(function(p){return p.est==='azul';}).length,libera_pos:lib.reduce(function(a,p){return a+p.pos;},0),libera_kg:Math.round(lib.reduce(function(a,p){return a+p.kg;},0)*10)/10};
+}
+function rampTog(id){ RAMP_OPEN[id]=!RAMP_OPEN[id]; rampRender(); }
+function rampTruckDet(r){
+  var nI=function(x,d){return repN(x,d||0);}, ST={}, DM={}; (D.stock_full||[]).forEach(function(x){ST[String(x.mat)]=x;}); ((D.demanda||{}).prod||[]).forEach(function(p){DM[String(p.mat)]=p;});
+  return '<table class="xt" style="margin-top:6px"><thead><tr><th>SKU</th><th>Producto</th><th class="n">Cajas</th><th class="n">Kg aprox.</th><th class="n">Stock hoy kg</th><th class="n">Venta kg/día</th><th class="n">Días stock al llegar</th><th>Centro</th></tr></thead><tbody>'
+    +r.items.map(function(it){var s=ST[String(it[0])], k=rampKgc(it[0]), kk=k?k*it[2]:null, dm=DM[String(it[0])], vd=dm?(dm.vd_rec||dm.vd||0):0, st=s?s.total_kg:0, dd=vd?(st+(kk||0))/vd:null;
+      return '<tr><td>'+repSku(it[0])+'</td><td>'+repE(it[1])+(it[4]?' <span style="color:#C62828;font-size:9.5px">'+repE(it[4])+'</span>':'')+'</td><td class="n"><b>'+nI(it[2])+'</b></td><td class="n">'+(kk?nI(kk):'–')+'</td><td class="n"'+(st<1?' style="color:#C62828;font-weight:700"':'')+'>'+(st<1?'sin stock':nI(st))+'</td><td class="n">'+(vd?nI(vd):'–')+'</td><td class="n">'+(dd!=null?nI(dd,1):'–')+'</td><td>'+repE(it[3]||'')+'</td></tr>';}).join('')+'</tbody></table>';
+}
 function rampRender(){
-  var box=document.getElementById('rampla-box'); if(!box) return; if(!isAdmin){ box.style.display='none'; return; } box.style.display='';
-  var P=rampPend(), nI=function(x,d){return repN(x,d||0);}, ST={}; (D.stock_full||[]).forEach(function(x){ST[String(x.mat)]=x;}); var DM={}; ((D.demanda||{}).prod||[]).forEach(function(p){DM[String(p.mat)]=p;});
-  var h='<div class="card" style="border-left:5px solid #1F4E79;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13px;font-weight:800;color:#1F4E79">🚛 Rampla en camino a sucursal</div>'
-    +'<button class="fbtn" onclick="var e=document.getElementById(\'ramp-in\');e.style.display=e.style.display===\'none\'?\'\':\'none\'">＋ Cargar correo de rampla</button></div>'
-    +'<div id="ramp-in" style="display:none;margin-top:8px;background:#F4F7FB;border-radius:8px;padding:8px"><div style="font-size:11px;color:#555;margin-bottom:4px">Copia la(s) tabla(s) del correo <b>"Pedido Antofagasta"</b> (Material · Descripción · Cantidad · UMP · Centro) y pégala aquí. Llega 48 h después de la salida (si cae en fin de semana o feriado, el siguiente día hábil).</div>'
+  var wr=document.getElementById('acc-tr'), box=document.getElementById('rampla-box'); if(!box) return;
+  if(!isAdmin){ if(wr) wr.style.display='none'; return; } if(wr) wr.style.display='';
+  try{ rampAjusteSupply(); }catch(e){ console.error(e); }
+  var P=rampPend(), nI=function(x,d){return repN(x,d||0);};
+  var T=P.map(function(r){var cj=0,kg=0; r.items.forEach(function(it){cj+=it[2];var k=rampKgc(it[0]);if(k)kg+=k*it[2];}); return {id:r.id,r:r,tit:r.asunto||'Rampla',sub:'sale '+rampFmt(r.fecha)+(r.de?' · '+r.de:''),eta:r.eta||rampLlega(r.fecha),cj:cj,kg:kg,n:r.items.length};});
+  var TS=D.transito_stats||{}; if((D.transito||[]).length) T.push({id:'sap',sap:1,tit:'Tránsito en SAP',sub:'stock en estado Tránsito del último corte',eta:null,cj:TS.total_cajas||0,kg:TS.total_kg||0,n:TS.skus||0});
+  var IN=rampPos(), S=D.supply||{}, sug=(S.prod||[]).filter(function(p){return p.rampla;}), pos=(S.rampla_pos_usadas||{}), up=(pos.CONGELADO||0)+(pos.VACIO||0);
+  var tcj=T.reduce(function(a,t){return a+t.cj;},0), tkg=T.reduce(function(a,t){return a+t.kg;},0), prox=T.filter(function(t){return t.eta;}).map(function(t){return t.eta;}).sort()[0];
+  var ss=document.getElementById('acc-tr-s'); if(ss) ss.textContent=(T.length?T.length+' en camino · '+nI(tcj)+' cajas · ~'+nI(tkg)+' kg'+(prox?' · próxima llegada '+rampFmt(prox):''):'sin camiones en camino');
+  var h='<div style="display:flex;justify-content:flex-end;margin:2px 0 8px"><button class="fbtn" onclick="var e=document.getElementById(\'ramp-in\');e.style.display=e.style.display===\'none\'?\'\':\'none\'">＋ Cargar correo de rampla</button></div>'
+    +'<div id="ramp-in" style="display:none;margin-bottom:10px;background:#F4F7FB;border-radius:8px;padding:8px"><div style="font-size:11px;color:#555;margin-bottom:4px">Copia la(s) tabla(s) del correo <b>"Pedido Antofagasta"</b> (Material · Descripción · Cantidad · UMP · Centro) y pégala aquí. Llega 48 h después de la salida (si cae en fin de semana o feriado, el siguiente día hábil).</div>'
     +'<textarea id="ramp-tx" style="width:100%;height:110px;font-size:11px;font-family:monospace" placeholder="11691\tCOLA V CON R\t45\tCJ\tCLD1"></textarea>'
     +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:11px">Salida <input type="date" id="ramp-f" value="'+repIso(new Date())+'"> Asunto <input id="ramp-as" style="flex:1;min-width:180px" placeholder="Pedido Antofagasta - 926 cajas"> <button class="fbtn on" onclick="rampGuardar()">Guardar rampla</button></div></div>';
-  if(!P.length) h+='<div style="font-size:11.5px;color:#888;margin-top:6px">Sin ramplas en camino. Las ramplas ya recibidas salen solas de esta vista cuando se carga el stock del día de llegada.</div>';
-  P.forEach(function(r){ var eta=r.eta||rampLlega(r.fecha), cj=0, kg=0; r.items.forEach(function(it){cj+=it[2]; var k=rampKgc(it[0]); if(k) kg+=k*it[2];});
-    h+='<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px"><span><b>'+repE(r.asunto||'Rampla')+'</b> <span style="color:#888">· sale '+rampFmt(r.fecha)+(r.de?' · '+repE(r.de):'')+'</span></span>'
-      +'<span style="background:#1F4E79;color:#fff;border-radius:12px;padding:2px 10px;font-weight:800">Llega '+rampFmt(eta)+' · '+nI(cj)+' cajas · ~'+nI(kg)+' kg</span></div>'
-      +'<table class="xt" style="margin-top:5px"><thead><tr><th>SKU</th><th>Producto</th><th class="n">Cajas</th><th class="n">Kg aprox.</th><th class="n">Stock hoy kg</th><th class="n">Venta kg/día</th><th class="n">Días stock al llegar</th><th>Centro</th></tr></thead><tbody>'
-      +r.items.map(function(it){var s=ST[String(it[0])], k=rampKgc(it[0]), kk=k?k*it[2]:null, dm=DM[String(it[0])], vd=dm?(dm.vd_rec||dm.vd||0):0, st=s?s.total_kg:0, dd=vd?(st+(kk||0))/vd:null;
-        return '<tr><td>'+repSku(it[0])+'</td><td>'+repE(it[1])+(it[4]?' <span style="color:#C62828;font-size:9.5px">'+repE(it[4])+'</span>':'')+'</td><td class="n"><b>'+nI(it[2])+'</b></td><td class="n">'+(kk?nI(kk):'–')+'</td><td class="n"'+(st<1?' style="color:#C62828;font-weight:700"':'')+'>'+(st<1?'sin stock':nI(st))+'</td><td class="n">'+(vd?nI(vd):'–')+'</td><td class="n">'+(dd!=null?nI(dd,1):'–')+'</td><td>'+repE(it[3])+'</td></tr>';}).join('')
-      +'</tbody></table>'+(esFelipe()?'<div style="text-align:right;margin-top:3px"><button class="fbtn" style="font-size:10px" onclick="rampRecibida(\''+r.id+'\')">✔ Marcar recibida</button></div>':'')+'</div>'; });
-  box.innerHTML=h+'</div>';
+  if(!T.length) h+='<div style="font-size:11.5px;color:#888">Sin camiones en camino. Las ramplas salen solas de esta vista cuando se carga el stock del día de llegada.</div>';
+  h+='<div style="display:flex;gap:10px;flex-wrap:wrap">'+T.map(function(t){var on=!!RAMP_OPEN[t.id];
+    return '<div role="button" onclick="rampTog(\''+t.id+'\')" style="cursor:pointer;flex:1;min-width:230px;max-width:380px;border:'+(on?'2px solid #1F4E79':'1px solid #D5DEE8')+';background:'+(on?'#EAF1F8':'#fff')+';border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div style="font-size:26px;line-height:1">'+(t.sap?'📦':'🚛')+'</div>'
+      +(t.eta?'<div style="background:#1F4E79;color:#fff;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:800">Llega '+rampFmt(t.eta)+'</div>':'<div style="background:#888;color:#fff;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700">En SAP</div>')+'</div>'
+      +'<div style="font-size:12px;font-weight:800;margin-top:5px">'+repE(t.tit)+'</div><div style="font-size:10px;color:#777">'+repE(t.sub)+'</div>'
+      +'<div style="display:flex;gap:14px;margin-top:6px;font-size:11px"><span><b style="font-size:15px">'+nI(t.cj)+'</b> cajas</span><span><b style="font-size:15px">'+nI(t.kg)+'</b> kg</span><span><b style="font-size:15px">'+t.n+'</b> SKU</span></div>'
+      +'<div style="font-size:10px;color:#1F4E79;margin-top:4px">'+(on?'▲ ocultar detalle':'▼ ver detalle')+'</div></div>';}).join('')+'</div>';
+  T.forEach(function(t){ if(!RAMP_OPEN[t.id]) return;
+    h+='<div class="card" style="margin-top:10px;border-left:4px solid #1F4E79"><div style="font-size:12px;font-weight:800;color:#1F4E79">'+(t.sap?'📦':'🚛')+' '+repE(t.tit)+(t.eta?' · llega '+rampFmt(t.eta):'')+'</div>'
+      +(t.sap?'<table class="xt" style="margin-top:6px"><thead><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th class="n">Cajas</th><th class="n">Kg</th></tr></thead><tbody>'+(D.transito||[]).map(function(x){return '<tr><td>'+repSku(x.mat)+'</td><td>'+repE(x.desc)+'</td><td>'+repE(x.cat)+'</td><td class="n">'+nI(x.total_cajas)+'</td><td class="n">'+nI(x.total_kg)+'</td></tr>';}).join('')+'</tbody></table>'
+        :rampTruckDet(t.r)+(esFelipe()?'<div style="text-align:right;margin-top:4px"><button class="fbtn" style="font-size:10px" onclick="event.stopPropagation();rampRecibida(\''+t.id+'\')">✔ Marcar recibida</button></div>':''))+'</div>'; });
+  if(S.prod) h+='<div class="card" style="margin-top:10px;background:#F6FAF6;border-left:4px solid #375623;font-size:11.5px"><b>📐 Siguiente rampla (ya descuenta lo que viene en camino):</b> '+sug.length+' SKU sugeridos en '+up+' de '+((S.params||{}).rampla_pos||26)+' posiciones. '
+      +'Lo que viene en camino ocupará ~'+IN.CONGELADO+' posiciones de congelado y ~'+IN.VACIO+' de vacío al llegar. Los SKU que vienen en la rampla ya no se vuelven a sugerir si con su llegada cubren el punto de pedido. '
+      +'<a style="cursor:pointer;color:#1F4E79;font-weight:700" onclick="var a=document.getElementById(\'acc-sply\');if(a&&!a.classList.contains(\'open\'))a.classList.add(\'open\');try{renderSupply();}catch(e){};a&&a.scrollIntoView({behavior:\'smooth\'})">Ver control de reposición ›</a></div>';
+  box.innerHTML=h;
 }
-function rampSave(list){ RAMPLA_FS=list; if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('rampla').set({j:JSON.stringify(list),upd:Date.now()}).catch(function(e){alert('No se pudo guardar la rampla: '+(e&&e.message||e));}); rampRender(); }
+function rampSave(list){ RAMPLA_FS=list; try{renderSupply();}catch(e){} if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('rampla').set({j:JSON.stringify(list),upd:Date.now()}).catch(function(e){alert('No se pudo guardar la rampla: '+(e&&e.message||e));}); rampRender(); }
 function rampGuardar(){ var it=rampParse(document.getElementById('ramp-tx').value); if(!it.length){ alert('No encontré filas con Material · Descripción · Cantidad. Copia la tabla completa del correo.'); return; }
   var f=document.getElementById('ramp-f').value||repIso(new Date()), as=document.getElementById('ramp-as').value||('Pedido Antofagasta - '+it.reduce(function(a,x){return a+x[2];},0)+' cajas');
   var r={id:f+'-'+Date.now(),fecha:f,eta:rampLlega(f),asunto:as,de:'cargado en panel',items:it};
@@ -11487,7 +11534,7 @@ function rampGuardar(){ var it=rampParse(document.getElementById('ramp-tx').valu
 function rampRecibida(id){ var L=(RAMPLA_FS||[]).slice(), ex=L.filter(function(r){return r.id===id;})[0];
   if(ex) ex.recibida=true; else { var o=rampAll().filter(function(r){return r.id===id;})[0]; if(o){ o=JSON.parse(JSON.stringify(o)); o.recibida=true; L.push(o);} } rampSave(L); }
 function rampListen(){ if(rampListen.on||typeof fsDB==='undefined'||!fsDB) return; rampListen.on=1;
-  try{ fsDB.collection('panel').doc('rampla').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; try{ RAMPLA_FS=x&&x.j?JSON.parse(x.j):[]; }catch(e){ RAMPLA_FS=[]; } rampRender(); }); }catch(e){} }
+  try{ fsDB.collection('panel').doc('rampla').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; try{ RAMPLA_FS=x&&x.j?JSON.parse(x.j):[]; }catch(e){ RAMPLA_FS=[]; } rampRender(); try{renderSupply();}catch(e){} }); }catch(e){} }
 if(window.__RAMPLA_FS__) RAMPLA_FS=window.__RAMPLA_FS__;
 setInterval(function(){ try{ rampListen(); }catch(e){} },3000);
 function infItems(){
