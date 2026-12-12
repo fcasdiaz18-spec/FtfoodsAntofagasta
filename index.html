@@ -7288,7 +7288,7 @@ function repCieHTML(c){
   if(!c) return '';
   var nI=function(x,d){return repN(x,d||0);},mx=Math.max.apply(null,c.rows.map(function(r){return r.fpc||0;}))||1;
   var h='<div class="cm-card"><h4>🚚 Cierres de facturación por semana · '+repE(c.cfg.com)+(REP_SEM&&repHTML._v==='Todos'?' ('+repE(c.v)+')':'')+' <span style="font-weight:400;color:#888">estándar '+c.cfg.std+(c.cfg.max>c.cfg.std?' · hasta '+c.cfg.max+' según venta':'')+' por semana</span></h4>'
-    +'<div style="overflow-x:auto"><table style="width:100%;font-size:11.5px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Semana</th><th>Cierres</th><th>Venta $MM</th><th>Kg</th><th>$MM por cierre</th><th>Kg por cierre</th><th>Margen</th></tr>'
+    +'<div style="overflow-x:auto"><table class="xt"><tr style="text-align:right"><th style="text-align:left">Semana</th><th>Cierres</th><th>Venta $MM</th><th>Kg</th><th>$MM por cierre</th><th>Kg por cierre</th><th>Margen</th></tr>'
     +c.rows.map(function(r){var col=r.n>c.cfg.std?'#2E7D32':r.n<c.cfg.std?'#B26A00':'#241F1F';
       return '<tr style="border-top:1px solid #F0ECE7;text-align:right'+(r.cur?';color:#888':'')+'"><td style="text-align:left;padding:4px 0">'+repE(r.lbl)+(r.cur?' (en curso)':'')+'</td>'
         +'<td style="font-weight:700;color:'+col+'">'+r.n+(r.cur&&r.prog>r.n?' de '+r.prog:'')+(r.est?'*':'')+'</td><td>'+nI(r.fact,1)+'</td><td>'+nI(r.kg)+'</td>'
@@ -7313,7 +7313,7 @@ function repCC(vs,todos){
     if(c.venc>0){ var docs=[]; c.G.forEach(function(g){ if(g.inv&&g.net>0&&g.inv[8]>0) docs.push({doc:g.inv[2],dem:g.inv[8],monto:g.net}); });
       docs.sort(function(a,b){return b.dem-a.dem;});
       L.push({rut:c.rut,nom:c.nom,pob:c.pob,vend:c.vend,venc:c.venc,pv:c.pv,dem:c.maxDem||0,cond:c.cond,docs:docs}); } });
-  L.sort(function(a,b){return b.venc-a.venc;});
+  L.sort(function(a,b){return (b.dem-a.dem)||(b.venc-a.venc);});
   var m30=L.filter(function(c){return c.dem>30;});
   return {corte:CC_HIST.corte,venc:venc,pv:pv,tot:venc+pv,pct:(venc+pv)?venc/(venc+pv)*100:0,tr:tr,L:L,n_cli:n,m30:m30.length,m30_m:m30.reduce(function(a,c){return a+c.venc;},0)};
 }
@@ -7328,16 +7328,48 @@ function repCCHTML(C,todos){
   if(tv.length&&C.venc>0) h+='<div class="cm-card"><h4>Vencido por tramo de atraso</h4><div style="display:flex;height:14px;border-radius:7px;overflow:hidden">'+tv.map(function(t){return '<div style="width:'+(C.tr[t[0]]/C.venc*100)+'%;background:'+t[2]+'"></div>';}).join('')+'</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10.5px;margin-top:5px">'+tv.map(function(t){return '<span><b style="color:'+t[2]+'">■</b> '+t[1]+': '+ccM(C.tr[t[0]])+'</span>';}).join('')+'</div></div>';
   if(!C.L.length) return h+'<div class="cm-card" style="font-size:12px;color:#2E7D32;font-weight:700">Sin facturas vencidas'+(todos?'':' en tu cartera')+' al '+ccF(C.corte)+'. 👏</div>';
   var N=todos?20:15;
-  h+='<div class="cm-card"><h4 style="color:#C62828">🔴 Clientes con facturas vencidas · cobrar esta semana</h4><table style="width:100%;font-size:11px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Cliente</th><th>Vencido</th><th>Mayor atraso</th><th style="text-align:left;padding-left:8px">Facturas vencidas (atraso)</th></tr>'
+  h+='<div class="cm-card"><h4 style="color:#C62828">🔴 Clientes con facturas vencidas · ordenados por días de atraso</h4><table class="xt"><thead><tr><th>Cliente</th>'+(todos?'<th>Vendedor</th>':'')+'<th class="n">Atraso</th><th class="n">Vencido</th><th>Facturas vencidas (días)</th></tr></thead><tbody>'
     +C.L.slice(0,N).map(function(c){var dc=c.dem>30?'#B71C1C':c.dem>7?'#D84315':'#EF6C00';
-      return '<tr style="border-top:1px solid #F0ECE7;vertical-align:top"><td style="padding:4px 0"><b>'+repE(c.nom)+'</b>'+repG(c.vend,todos)+'<div style="font-size:9.5px;color:#888">'+repE(c.pob)+(c.cond?' · '+repE(ccCondTxt(c.cond)):'')+'</div></td>'
-        +'<td style="text-align:right;font-weight:800;color:#C62828;white-space:nowrap">'+ccM(c.venc)+'</td><td style="text-align:right;font-weight:800;color:'+dc+';white-space:nowrap">'+c.dem+' día'+(c.dem!==1?'s':'')+'</td>'
-        +'<td style="padding-left:8px;font-size:10px;color:#555">'+c.docs.slice(0,4).map(function(d){return 'N° '+repE(d.doc)+' '+ccM(d.monto)+' ('+d.dem+'d)';}).join(' · ')+(c.docs.length>4?' · +'+(c.docs.length-4):'')+'</td></tr>';}).join('')
-    +'</table>'+(C.L.length>N?'<div style="font-size:10.5px;color:#888;margin-top:4px">+ '+(C.L.length-N)+' clientes más en Cuentas Corrientes del panel</div>':'')+'</div>';
+      return '<tr><td><b>'+repE(repTr(c.nom,34))+'</b><div style="font-size:9px;color:#888">'+repE(c.pob)+(c.cond?' · '+repE(ccCondTxt(c.cond)):'')+'</div></td>'+(todos?'<td>'+repVn(c.vend)+'</td>':'')
+        +'<td class="n" style="font-weight:800;color:'+dc+'">'+c.dem+' día'+(c.dem!==1?'s':'')+'</td><td class="n" style="font-weight:800;color:#C62828">'+ccM(c.venc)+'</td>'
+        +'<td style="font-size:9.5px;color:#555">'+c.docs.slice(0,3).map(function(d){return 'N° '+repE(d.doc)+' · '+ccM(d.monto)+' ('+d.dem+'d)';}).join('<br>')+(c.docs.length>3?'<br>+'+(c.docs.length-3)+' más':'')+'</td></tr>';}).join('')
+    +'</tbody></table>'+(C.L.length>N?'<div style="font-size:10.5px;color:#888;margin-top:4px">+ '+(C.L.length-N)+' clientes más en Cuentas Corrientes del panel</div>':'')+'</div>';
   return h+'<div style="font-size:10.5px;color:#888">Partidas abiertas SAP al '+ccF(C.corte)+' (documentos 2026). Si un saldo no te cuadra, corrobóralo con María Bendezu.</div>';
 }
 function repTopCli(n){var A={};(D.clientes||[]).forEach(function(c){var k=String(c.cod_cli),a=A[k]||(A[k]={cli:c.cli,vend:c.vend,fact:0,kg:0,mg:0,_v:{}});a.fact+=+c.fact||0;a.kg+=+c.kg||0;a.mg+=(+c.fact||0)*(+c.mg||0)/100;a._v[c.vend]=(a._v[c.vend]||0)+(+c.fact||0);});
   return Object.keys(A).map(function(k){var a=A[k];a.vend=Object.keys(a._v).sort(function(x,y){return a._v[y]-a._v[x];})[0];a.mg=a.fact?a.mg/a.fact*100:0;return a;}).sort(function(a,b){return b.fact-a.fact;}).slice(0,n);}
+
+// --- tablas ejecutivas del reporte y sugerencia de reemplazo para productos sin stock
+var REP_FOCO_RX=/MOLID|RESERVA|CHURRASC/i;
+function repTr(x,n){x=String(x||'');return x.length>n?x.slice(0,n-1)+'…':x;}
+function repTbl(t,c,cols,rows,n,more){
+  var h='<div class="cm-card"><h4 style="color:'+c+'">'+t+(rows.length?' <span style="font-weight:400;color:#999;font-size:10.5px">('+rows.length+')</span>':'')+'</h4>';
+  if(!rows.length) return h+'<div style="font-size:11.5px;color:#888">Nada pendiente 👌</div></div>';
+  h+='<table class="xt"><thead><tr>'+cols.map(function(k){return '<th'+(k[1]?' class="n"':'')+'>'+k[0]+'</th>';}).join('')+'</tr></thead><tbody>'
+    +rows.slice(0,n).map(function(r){return '<tr>'+r.map(function(v,i){return '<td'+(cols[i][1]?' class="n"':'')+'>'+v+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+  if(rows.length>n) h+='<div style="font-size:10px;color:#888;margin-top:3px">+ '+(rows.length-n)+' más'+(more?' · '+more:'')+'</div>';
+  return h+'</div>';
+}
+function repSku(c){return '<span class="rp-sku">'+repE(String(c))+'</span>';}
+function repVn(v){return repE(String(v||'').split(' ')[0]);}
+var _repPK=null;
+function repPrecioKg(cod){
+  if(!_repPK){ _repPK={}; var T=((D.prod_cat||{}).Todos)||{}; Object.keys(T).forEach(function(c){(T[c]||[]).forEach(function(p){if(p.kg>0)_repPK[String(p.cod)]=p.neto/p.kg;});}); }
+  var v=_repPK[String(cod)]; if(v) return v; var cs=(D.costos||{})[cod]; return cs?cs*1.18:null;
+}
+function repProt(cat){cat=String(cat||'');return /VACUNO/.test(cat)?'VACUNO':cat;}
+function repAlt(cod,cat,n){
+  var pr=repPrecioKg(cod), dem={}, out=[]; ((D.demanda||{}).prod||[]).forEach(function(p){dem[p.mat]=p;});
+  (D.stock_full||[]).forEach(function(x){ if(String(x.mat)===String(cod)||x.total_kg<40) return;
+    var s=0; if(x.cat===cat) s+=3; else if(repProt(x.cat)===repProt(cat)) s+=2; else if(/VACUNO|CERDO|AVE|ELABORADOS/.test(x.cat)) s+=0.3; else return;
+    var foco=REP_FOCO_RX.test(x.desc||''); if(foco) s+=1.5;
+    var p=repPrecioKg(x.mat); if(pr&&p){var r=p/pr; s+=(r>0.75&&r<1.3)?1.5:(r>0.6&&r<1.6)?0.4:-1.2;}
+    var d=dem[x.mat], vd=d?(d.vd||0):0; if(vd>0&&x.total_kg/vd>30) s+=0.7; if(!vd) s+=0.2;
+    if(x.sem==='r'||x.sem==='y') s+=0.5;
+    out.push({mat:x.mat,desc:x.desc,kg:x.total_kg,s:s,foco:foco});});
+  out.sort(function(a,b){return b.s-a.s;}); return out.slice(0,n||2);
+}
+function repAltTxt(cod,cat){var A=repAlt(cod,cat,2);return A.length?A.map(function(a){return (a.foco?'⭐ ':'')+repE(repTr(nomCorto(a.desc),26))+' <span class="rp-sku">'+a.mat+'</span> <span style="color:#888">'+repN(a.kg)+' kg</span>';}).join('<br>'):'<span style="color:#999">sin reemplazo en stock</span>';}
 function repIns(v,R){
   var t=[],s=R.sem,a=R.ant,m=R.mes,K=D.kpis,dr=K.dias_restantes||0,f1=function(x){return repN(x,1);};
   if(a.fact_dia&&!(v!=='Todos'&&R.cierres&&R.cierres.length)){var d=(s.fact_dia/a.fact_dia-1)*100;t.push([d>=3?'up':d<=-3?'down':'eq','Últimos '+s.dias+' días hábiles: $'+f1(s.fact_dia)+' MM/día, '+(d>=0?'+':'')+repN(d,0)+'% vs los '+a.dias+' días anteriores ($'+f1(a.fact_dia)+' MM/día).']);}
@@ -7423,24 +7455,27 @@ function repHTML(v){
       +'<div class="cm-kc"><div class="cm-kl">Sin compra este mes</div><div class="cm-kv" style="color:#C62828">'+R.perdidos.length+'</div><div class="cm-ks">$'+nI(pf,1)+' MM en '+repE(ma.toLowerCase())+'</div></div>'
       +'<div class="cm-kc"><div class="cm-kl">Habituales sin compra</div><div class="cm-kv" style="color:#B26A00">'+R.habit.length+'</div><div class="cm-ks">últimos '+s.dias+' días hábiles</div></div>'
       +'<div class="cm-kc"><div class="cm-kl">Volumen no concretado</div><div class="cm-kv" style="color:#C62828">$'+nI(gp,1)+' MM</div><div class="cm-ks">'+R.noconc.length+' clientes bajo su promedio</div></div></div>';
-    if(todos&&R.topcli.length) h+=lst('🏆 20 mayores clientes del mes','#1F4E79',R.topcli,function(c){return row(repE(c.cli)+repG(c.vend,todos),'$'+nI(c.fact,1)+'M · '+nI(c.kg)+' kg · <span style="color:'+repMgc(c.mg)+'">'+nI(c.mg,1)+'%</span>');},20);
-    h+=lst('📞 Compraron en '+repE(ma.toLowerCase())+' y aún no en '+repE(me.toLowerCase()),'#9C1C1C',R.perdidos,function(c){return row(repE(c.cli)+repG(c.vend,todos),'$'+nI(c.fact_ant,1)+'M en '+repE(ma.slice(0,3).toLowerCase()));},8)
-      +'<div class="cm-g2">'+lst('📅 Habituales sin compra','#B26A00',R.habit,function(c){return row(repE(c.cli)+repG(c.vend,todos),c.sem+'/'+c.de+' sem'+(c.prom?' · $'+nI(c.prom,1)+'M/mes':''));},6)
-      +lst('📉 Bajo su promedio (faltan $MM)','#C62828',R.noconc,function(c){return row(repE(c.cli)+repG(c.vend,todos),'$'+nI(Math.max(c.falta,0),1)+'M','#C62828');},6)+'</div>'
-      +lst('🚫 Productos que dejaron de llevar','#5C2A1A',R.dejaron,function(x){return row(repE(x.cli)+repG(x.vend,todos)+' · <span style="color:#666">'+repE(x.prod)+'</span>','$'+nI(x.prom,1)+'M/mes');},6);
+    var mg=function(x){return '<b style="color:'+repMgc(x)+'">'+nI(x,1)+'%</b>';}, VC=todos?[['Vendedor']]:[], vc=function(v){return todos?[repVn(v)]:[];};
+    if(todos&&R.topcli.length) h+=repTbl('🏆 20 mayores clientes del mes','#1F4E79',[['#',1],['Cliente'],['Vendedor'],['$MM',1],['Kg',1],['Margen',1]],R.topcli.map(function(c,i){return [i+1,repE(repTr(c.cli,38)),repVn(c.vend),nI(c.fact,1),nI(c.kg),mg(c.mg)];}),20);
+    h+=repTbl('📞 Compraron en '+repE(ma.toLowerCase())+' y aún no en '+repE(me.toLowerCase()),'#9C1C1C',[['Cliente']].concat(VC).concat([['$MM '+repE(ma.slice(0,3).toLowerCase()),1],['Prom. 3 meses $MM',1]]),R.perdidos.map(function(c){return [repE(repTr(c.cli,40))].concat(vc(c.vend)).concat([nI(c.fact_ant,1),c.prom?nI(c.prom,1):'–']);}),todos?20:8);
+    h+='<div class="cm-g2">'+repTbl('📅 Habituales sin compra','#B26A00',[['Cliente']].concat(VC).concat([['Sem.',1],['$MM/mes',1]]),R.habit.map(function(c){return [repE(repTr(c.cli,todos?24:30))].concat(vc(c.vend)).concat([c.sem+'/'+c.de,c.prom?nI(c.prom,1):'–']);}),todos?20:8)
+      +repTbl('📉 Bajo su promedio','#C62828',[['Cliente']].concat(VC).concat([['Faltan $MM',1]]),R.noconc.map(function(c){return [repE(repTr(c.cli,todos?24:30))].concat(vc(c.vend)).concat(['<b style="color:#C62828">'+nI(Math.max(c.falta,0),1)+'</b>']);}),todos?20:8)+'</div>';
+    h+=repTbl('🚫 Productos que dejaron de llevar','#5C2A1A',[['Cliente']].concat(VC).concat([['SKU'],['Producto'],['$MM/mes',1]]),R.dejaron.map(function(x){return [repE(repTr(x.cli,30))].concat(vc(x.vend)).concat([repSku(x.cod),repE(repTr(nomCorto(x.prod),30)),nI(x.prom,1)]);}),todos?20:8);
   }
   if(wkTab==='cc') h+=repCCHTML(R.cc,todos);
   if(wkTab==='prod'){
-    var pr=function(p){return row(repE(p.prod)+repG(p.vend,todos),nI(p.kg)+' kg · $'+nI(p.fact,1)+'M · <span style="color:'+repMgc(p.mgp)+'">'+nI(p.mgp,1)+'%</span>');};
-    h+='<div class="cm-g2">'+lst('🏆 Más vendidos · últimos '+s.dias+' días','#1F4E79',R.top_sem,pr,6)+lst('🏆 Más vendidos · mes','#1F4E79',R.top_mes,pr,6)+'</div>';
-    var ch=function(x,up){return row(repE(x.prod),nI(x.kg_dia_ant)+' → '+nI(x.kg_dia)+' kg/día'+(x['var']!=null?' ('+(x['var']>0?'+':'')+x['var']+'%)':' (nuevo)'),up?'#2E7D32':'#C62828');};
-    h+='<div class="cm-g2">'+lst('⬆ Suben vs días previos','#2E7D32',R.sube,function(x){return ch(x,1);},5)+lst('⬇ Bajan vs días previos','#C62828',R.baja,function(x){return ch(x,0);},5)+'</div>';
-    h+=lst('📦 Sin stock hoy: ofrece alternativa','#C62828',R.quiebres,function(x){return row(repE(x.prod)+repG(x.vend,todos),nI(x.kg_sem)+' kg/sem · $'+nI(x.fact_sem,1)+'M/sem');},6);
-    h+=lst('⚠️ Margen bajo 6% en el mes: revisa precio','#C62828',R.ojo,function(p){return row(repE(p.prod)+(todos&&p.vend&&liqNoInfRaw(p.vend,p.cod,p.mgp)?LIQ_TAG:'')+repG(p.vend,todos),'$'+nI(p.fact,1)+'M · '+nI(p.mgp,1)+'%','#C62828');},6);
+    var mg2=function(x){return '<b style="color:'+repMgc(x)+'">'+nI(x,1)+'%</b>';}, NT=todos?20:8;
+    var tp=function(L){return L.map(function(p){return [repSku(p.cod),repE(repTr(nomCorto(p.prod),todos?22:26)),nI(p.kg),nI(p.fact,1),mg2(p.mgp)];});}, TC=[['SKU'],['Producto'],['Kg',1],['$MM',1],['Mg',1]];
+    h+='<div class="cm-g2">'+repTbl('🏆 Más vendidos · últimos '+s.dias+' días','#1F4E79',TC,tp(R.top_sem),NT)+repTbl('🏆 Más vendidos · mes','#1F4E79',TC,tp(R.top_mes),NT)+'</div>';
+    var tc=function(L,up){return L.map(function(x){return [repSku(x.cod),repE(repTr(nomCorto(x.prod),todos?20:24)),nI(x.kg_dia_ant)+' → '+nI(x.kg_dia),'<b style="color:'+(up?'#2E7D32':'#C62828')+'">'+(x['var']!=null?(x['var']>0?'+':'')+x['var']+'%':'nuevo')+'</b>'];});}, CC2=[['SKU'],['Producto'],['Kg/día',1],['Var.',1]];
+    h+='<div class="cm-g2">'+repTbl('⬆ Suben vs días previos','#2E7D32',CC2,tc(R.sube,1),NT)+repTbl('⬇ Bajan vs días previos','#C62828',CC2,tc(R.baja,0),NT)+'</div>';
+    h+=repTbl('📦 Sin stock hoy · ofrece en su reemplazo','#C62828',[['SKU'],['Producto sin stock']].concat(todos?[['Vendedor']]:[]).concat([['Kg/sem',1],['$MM/sem',1],['Ofrecer en su reemplazo (⭐ foco del mes)']]),
+      R.quiebres.map(function(x){return [repSku(x.cod),repE(repTr(nomCorto(x.prod),26))].concat(todos?[repVn(x.vend)]:[]).concat([nI(x.kg_sem),nI(x.fact_sem,1),repAltTxt(x.cod,x.cat)]);}),NT,'reemplazo: misma categoría, luego otra proteína de precio similar; ⭐ = producto foco del mes');
+    h+=repTbl('⚠️ Margen bajo 6% en el mes: revisa precio','#C62828',[['SKU'],['Producto']].concat(todos?[['Vendedor']]:[]).concat([['$MM',1],['Mg',1]]),R.ojo.map(function(p){return [repSku(p.cod),repE(repTr(nomCorto(p.prod),34))+(todos&&p.vend&&liqNoInfRaw(p.vend,p.cod,p.mgp)?LIQ_TAG:'')].concat(todos?[repVn(p.vend)]:[]).concat([nI(p.fact,1),mg2(p.mgp)]);}),NT);
     if(isAdmin&&!todos&&m.ex.L.length) h+=lst('🔒 Liquidaciones excluidas del informe de '+repE(repNomV(v))+' (solo tú)','#1F4E79',m.ex.L.sort(function(a,b){return b.fact-a.fact;}),function(p){return row(repE(p.prod)+LIQ_TAG,nI(p.kg)+' kg · $'+nI(p.fact,1)+'M · '+nI(p.mgp,1)+'%');},8);
   }
   if(wkTab==='eq'&&todos&&R.tabla){
-    h+='<div class="cm-card"><h4>👥 Equipo</h4><div style="overflow-x:auto"><table style="width:100%;font-size:11.5px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Vendedor</th><th>$MM/día últ. días</th><th>vs antes</th><th>Mes $MM</th><th>Mg / obj.</th><th>Metas atrasadas</th><th>Sin compra $MM</th><th>No concretado $MM</th></tr>'
+    h+='<div class="cm-card"><h4>👥 Equipo</h4><div style="overflow-x:auto"><table class="xt"><tr style="text-align:right"><th style="text-align:left">Vendedor</th><th>$MM/día últ. días</th><th>vs antes</th><th>Mes $MM</th><th>Mg / obj.</th><th>Metas atrasadas</th><th>Sin compra $MM</th><th>No concretado $MM</th></tr>'
       +R.tabla.slice().sort(function(x,y){return y.mes.fact-x.mes.fact;}).map(function(t){return '<tr style="border-top:1px solid #F0ECE7;text-align:right"><td style="text-align:left;padding:5px 0"><b>'+repE(t.vend)+'</b></td><td>'+nI(t.sem.fact_dia,1)+'</td><td>'+repArrow(t.sem.fact_dia,t.ant.fact_dia)+'</td><td>'+nI(t.mes.fact,1)+'</td><td style="font-weight:700;color:'+(t.mg_obj&&t.mes.mgp<t.mg_obj?'#C62828':'#2E7D32')+'">'+nI(t.mes.mgp,1)+'%'+(t.mg_obj?' / '+nI(t.mg_obj,0)+'%':'')+'</td><td>'+t.focos+'</td><td>'+nI(t.perd_f,1)+'</td><td>'+nI(t.noc,1)+'</td></tr>';}).join('')+'</table></div></div>';
   }
   h+='<div style="font-size:10px;color:#999;text-align:center;margin-top:6px">Datos al '+repE(REP_SEM.fin)+' · se genera solo con cada actualización del panel</div></div></div>';
@@ -10789,6 +10824,7 @@ function tqBuscar(q,S){
 .cm-pbar{height:9px;background:#F1EDE8;border-radius:5px;overflow:hidden;margin:5px 0 3px}.cm-pbar i{display:block;height:100%;border-radius:5px}
 .cm-row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px solid #F4F0EC}.cm-row:last-child{border:none}
 .cm-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.xt{width:100%;border-collapse:collapse;font-size:10.5px}.xt th{background:#241F1F;color:#fff;font-weight:700;padding:4px 6px;text-align:left;font-size:9.5px;white-space:nowrap}table.xt th,table.xt td{text-align:left}table.xt th.n,table.xt td.n{text-align:right;white-space:nowrap}.xt td{padding:3px 6px;border-bottom:1px solid #EFE9E3;vertical-align:top}.xt tbody tr:nth-child(even) td{background:#FAF7F4}.rp-sku{font-family:Consolas,monospace;font-size:9.5px;color:#6B5E55;background:#F3EEE9;border-radius:3px;padding:0 3px}
 .cm-obj{background:#fff;border-radius:12px;border:1px solid #EAE3DC;margin-bottom:9px;overflow:hidden}
 .cm-obj summary{list-style:none;cursor:pointer;padding:10px 13px}.cm-obj summary::-webkit-details-marker{display:none}
 .cm-obj .op{padding:0 13px 10px;font-size:11.5px}
@@ -11356,20 +11392,20 @@ function diaHTML(){
   h+=card('🎯 Foco de hoy','#9C1C1C',ins.map(function(i){return '<div class="cm-ins"><span>'+ic[i[0]]+'</span><span>'+repE(i[1])+'</span></div>';}).join(''));
   // vendedores
   var VS=(D.vendedores||[]).map(function(v){return v.nombre;}).filter(function(n){return X.V[n]||MOL_META.v[n];});
-  h+='<div class="cm-card"><h4>👥 Vendedores · último corte vs su promedio diario (8 semanas) y concurso molidas</h4><div style="overflow-x:auto"><table style="width:100%;font-size:11px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Vendedor</th><th>Último corte</th><th>vs prom.</th><th>Mg</th><th>Mes $MM</th><th>Molidas último</th><th>Molidas mes / meta</th><th>Necesita kg/día</th></tr>'
+  h+='<div class="cm-card"><h4>👥 Vendedores · último corte vs su promedio diario (8 semanas) y concurso molidas</h4><div style="overflow-x:auto"><table class="xt"><tr style="text-align:right"><th style="text-align:left">Vendedor</th><th>Último corte</th><th>vs prom.</th><th>Mg</th><th>Mes $MM</th><th>Molidas último</th><th>Molidas mes / meta</th><th>Necesita kg/día</th></tr>'
     +VS.map(function(n){var a=X.V[n]||{hoy:{nt:0,mg:0,kg:0},base:{nt:0}}, hd=a.hoy.nt/X.ld, bdv=a.base.nt/X.bd, fm=focoMolData(n), mt=MOL_META.v[n]||0, vv=(D.vendedores||[]).filter(function(x){return x.nombre===n;})[0]||{}, nd=mt&&dr?Math.max(mt-fm.kg,0)/dr:0, ml=X.mol[n]||0;
       return '<tr style="border-top:1px solid #F0ECE7;text-align:right"><td style="text-align:left;padding:4px 0"><b>'+repE(n)+'</b>'+(DIA_COMUNAS[n]?'<div style="font-size:9.5px;color:#888">'+DIA_COMUNAS[n]+'</div>':'')+'</td><td>'+M(a.hoy.nt)+'</td><td>'+(bdv?repArrow(hd,bdv):'')+'</td><td style="color:'+repMgc(a.hoy.nt?a.hoy.mg/a.hoy.nt*100:0)+'">'+nI(a.hoy.nt?a.hoy.mg/a.hoy.nt*100:0,1)+'%</td><td>'+nI(vv.fact||0,1)+'</td>'
         +'<td style="font-weight:700;color:'+(ml/X.ld>=nd?'#2E7D32':'#C62828')+'">'+nI(ml)+' kg</td><td>'+(mt?nI(fm.kg)+' / '+nI(mt)+' <span style="color:'+(fm.kg/mt>=(K.dias_trabajados/K.dias_totales)?'#2E7D32':'#C62828')+';font-weight:700">'+nI(fm.kg/mt*100)+'%</span>':'–')+'</td><td>'+(mt?nI(nd):'–')+'</td></tr>';}).join('')
     +'<tr style="border-top:2px solid #241F1F;text-align:right;font-weight:800"><td style="text-align:left">Sucursal</td><td>'+M(X.Z.hoy.nt)+'</td><td>'+repArrow(zh,zb)+'</td><td>'+nI(X.Z.hoy.nt?X.Z.hoy.mg/X.Z.hoy.nt*100:0,1)+'%</td><td>'+nI(K.fact)+'</td><td>'+nI(mh)+' kg</td><td>'+nI(mz)+' / '+nI(mm)+' ('+nI(mz/mm*100)+'%)</td><td>'+nI(mneed)+'</td></tr></table></div></div>';
   // stock molidas
-  h+=card('🥩 Stock de carne molida · cobertura','#7F6000','<table style="width:100%;font-size:11px;border-collapse:collapse"><tr style="color:#888;text-align:right"><th style="text-align:left">Producto</th><th>Stock kg</th><th>Cajas</th><th>Venta kg/día (rec.)</th><th>Último corte kg</th><th>Días de stock</th></tr>'
+  h+=card('🥩 Stock de carne molida · cobertura','#7F6000','<table class="xt"><tr style="text-align:right"><th style="text-align:left">Producto</th><th>Stock kg</th><th>Cajas</th><th>Venta kg/día (rec.)</th><th>Último corte kg</th><th>Días de stock</th></tr>'
     +X.stM.map(function(x){var d=x.vd?x.kg/x.vd:null;return '<tr style="border-top:1px solid #F0ECE7;text-align:right"><td style="text-align:left;padding:3px 0">'+repE(nomCorto(x.desc))+'</td><td>'+nI(x.kg)+'</td><td>'+nI(x.cj)+'</td><td>'+nI(x.vd)+'</td><td>'+nI(x.hoy)+'</td><td style="font-weight:800;color:'+(d===null?'#888':d<3?'#C62828':d<7?'#B26A00':'#2E7D32')+'">'+(d===null?'–':x.kg<1?'SIN STOCK':nI(d,1))+'</td></tr>';}).join('')+'</table>'
     +'<div style="font-size:10.5px;color:#666;margin-top:4px">Total '+nI(stk)+' kg'+(X.trM?' + '+nI(X.trM)+' kg en tránsito':'')+' · venta reciente '+nI(vdm)+' kg/día · la meta exige '+nI(mneed)+' kg/día.</div>');
   // explosivas y cobertura
   var g2='<div class="cm-g2">'+card('🚀 Ventas explosivas (último corte vs promedio)','#2E7D32',X.exp.length?X.exp.slice(0,10).map(function(e){return row(repE(nomCorto(e.desc)),nI(e.kgd)+' kg/día vs '+nI(e.vd)+(e.x?' ('+nI(e.x,1)+'×)':'')+' · stock '+(e.cob!=null?nI(e.cob,1)+' d':'–'),e.cob!=null&&e.cob<3?'#C62828':'#2E7D32');}).join(''):'<div style="font-size:11.5px;color:#888">Sin alzas fuera de lo normal.</div>')
     +card('⏳ Stock para menos de 4 días','#B26A00',X.cob.length?X.cob.slice(0,10).map(function(x){return row(repE(nomCorto(x.desc)),nI(x.kg)+' kg · '+nI(x.vd)+' kg/día · '+nI(x.d,1)+' d','#B26A00');}).join(''):'<div style="font-size:11.5px;color:#888">Sin productos con cobertura corta.</div>')+'</div>';
   h+=g2;
-  h+=card('📦 Oportunidades perdidas · demanda sin stock hoy','#C62828',X.qb.length?X.qb.slice(0,12).map(function(p){return row(repE(nomCorto(p.desc)),nI(p.vd_rec)+' kg/día que no se pueden vender','#C62828');}).join(''):'<div style="font-size:11.5px;color:#888">Sin quiebres con demanda.</div>');
+  h+=card('📦 Oportunidades perdidas · demanda sin stock hoy y qué ofrecer','#C62828',X.qb.length?'<table class="xt"><thead><tr><th>SKU</th><th>Producto sin stock</th><th class="n">Kg/día perdidos</th><th>Ofrecer en su reemplazo (⭐ foco)</th></tr></thead><tbody>'+X.qb.slice(0,12).map(function(p){return '<tr><td>'+repSku(p.mat)+'</td><td>'+repE(repTr(nomCorto(p.desc),28))+'</td><td class="n" style="color:#C62828;font-weight:700">'+nI(p.vd_rec)+'</td><td style="font-size:9.5px">'+repAltTxt(p.mat,p.cat)+'</td></tr>';}).join('')+'</tbody></table>':'<div style="font-size:11.5px;color:#888">Sin quiebres con demanda.</div>');
   // clientes molida perdidos por vendedor
   if(X.molPerd.length){ var byV={}; X.molPerd.forEach(function(c){(byV[c.vend]=byV[c.vend]||[]).push(c);});
     h+=card('📞 Compraban molida y este mes aún no · citar / llamar','#9C1C1C',Object.keys(byV).map(function(v){return '<div style="margin:4px 0 2px;font-size:11.5px;font-weight:800">'+repE(v)+(DIA_COMUNAS[v]?' · '+DIA_COMUNAS[v]+' (llamar)':' (citar)')+'</div>'+byV[v].slice(0,8).map(function(c){return row(repE(c.cli),nI(c.kg)+' kg en 8 sem.');}).join('');}).join('')); }
