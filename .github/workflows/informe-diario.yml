@@ -1,0 +1,33 @@
+name: Informe diario AM 8:00 (Felipe)
+on:
+  schedule:
+    - cron: '35 10 * * 1-5'   # arranca 7:35 Chile en horario de verano (UTC-3); el correo sale a las 8:00
+    - cron: '35 11 * * 1-5'   # arranca 7:35 Chile en horario de invierno (UTC-4)
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Solo generar el PDF sin enviar (1) o enviar de verdad (0)'
+        default: '1'
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.48.0 && python -m playwright install --with-deps chromium
+      - name: Generar y enviar informe diario
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          DRY_RUN: ${{ github.event.inputs.prueba == '1' && '1' || '' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: python .github/reportes/diario.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: informe-diario-pdf, path: _reportes/, retention-days: 14 }
