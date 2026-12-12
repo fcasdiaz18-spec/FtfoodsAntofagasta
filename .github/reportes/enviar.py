@@ -78,17 +78,49 @@ ctx = ssl.create_default_context()
 srv = smtplib.SMTP_SSL(H, port, context=ctx) if port == 465 else smtplib.SMTP(H, port)
 if port != 465: srv.starttls(context=ctx)
 srv.login(U, P)
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+_fd = datetime.datetime.strptime(info['f'], '%d-%m-%Y').date()
+_lu = _fd - datetime.timedelta(days=_fd.weekday()); _vi = _lu + datetime.timedelta(days=4)
+_nsem = _lu.isocalendar()[1]
+if _lu.month == _vi.month:
+    RANGO = 'del lunes %02d al viernes %02d de %s de %d' % (_lu.day, _vi.day, MESES[_vi.month - 1], _vi.year)
+elif _lu.year == _vi.year:
+    RANGO = 'del lunes %02d de %s al viernes %02d de %s de %d' % (_lu.day, MESES[_lu.month - 1], _vi.day, MESES[_vi.month - 1], _vi.year)
+else:
+    RANGO = 'del lunes %02d de %s de %d al viernes %02d de %s de %d' % (_lu.day, MESES[_lu.month - 1], _lu.year, _vi.day, MESES[_vi.month - 1], _vi.year)
+BULLETS = [('📊', 'Rendimiento y cumplimiento', 'revisión de resultados y avance de tus metas.'),
+           ('🏆', 'Bonos de gestión', 'seguimiento de indicadores y oportunidades para alcanzar tus incentivos.'),
+           ('💰', 'Cartera de clientes', 'estado de cuentas corrientes y oportunidades de gestión.'),
+           ('📈', 'Desarrollo comercial', 'identifica oportunidades para potenciar las ventas en todas nuestras categorías de productos.')]
 for v, mails, fn in res:
     nom = 'Felipe' if v == 'Todos' else v.split(' ')[0]
     m = EmailMessage()
-    m['Subject'] = 'Reporte semanal FT Foods Antofagasta · %s' % info['sem']
+    m['Subject'] = 'Reporte Comercial Semanal – Semana %d (%s) · FT Foods Antofagasta' % (_nsem, RANGO)
     m['From'] = FROM; m['To'] = ', '.join(mails)
-    L1 = ('Te dejamos el reporte semanal (%s) para partir la semana revisando tu rendimiento, cumplimiento de metas, bonos de gestión, '
-          'cuentas corrientes de tu cartera de clientes y oportunidades para gestionar mayor venta en todas las categorías de productos.') % info['sem']
-    L2 = 'Va adjunto en PDF. Si necesitas mayor detalle, revisa cada sección del panel para analizar en profundidad.'
-    m.set_content('Hola %s,\n\n%s\n\n%s\n%s\n\n¡Buena semana!\nFT Foods Antofagasta' % (nom, L1, L2, PANEL_URL))
-    m.add_alternative('<div style="font-family:Arial,sans-serif;font-size:14px;color:#241F1F"><p>Hola <b>%s</b>,</p><p>%s</p><p>%s</p>'
-                      '<p><a href="%s" style="background:#9C1C1C;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">Abrir el panel</a></p><p>¡Buena semana!<br>FT Foods Antofagasta</p></div>' % (nom, L1, L2, PANEL_URL), subtype='html')
+    txt = ('¡Hola %s! 👋\n\n'
+           '🚀 ¡Comenzamos una nueva semana con foco en nuestros resultados y oportunidades de crecimiento!\n\n'
+           'Ya tienes disponible tu Reporte Comercial Semanal – Semana %d (%s).\n\n'
+           'En este informe encontrarás información clave para evaluar tu gestión y definir tus prioridades comerciales:\n\n'
+           + ''.join('%s %s: %s\n' % b for b in BULLETS) +
+           '\n📎 Tu reporte va adjunto en PDF. Para profundizar en los indicadores, revisar el detalle de tu gestión y detectar nuevas oportunidades, ingresa directamente a nuestro panel:\n\n'
+           '👉 ABRIR PANEL COMERCIAL:\n%s\n\n'
+           '💪 ¡Recuerda! Cada semana es una nueva oportunidad para mejorar nuestros resultados, fortalecer la relación con nuestros clientes y seguir creciendo.\n\n'
+           '🔥 ¡Vamos con todo por una gran semana!\n\n'
+           'FT Foods Antofagasta\nComprometidos con nuestros resultados.') % (nom, _nsem, RANGO, PANEL_URL)
+    m.set_content(txt)
+    html = ('<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#241F1F;max-width:640px">'
+            '<p style="font-size:16px"><b>¡Hola %s!</b> 👋</p>'
+            '<p>🚀 <b>¡Comenzamos una nueva semana con foco en nuestros resultados y oportunidades de crecimiento!</b></p>'
+            '<p>Ya tienes disponible tu <b>Reporte Comercial Semanal – Semana %d</b> (%s).</p>'
+            '<p>En este informe encontrarás información clave para evaluar tu gestión y definir tus prioridades comerciales:</p>'
+            + ''.join('<p style="margin:6px 0">%s <b>%s:</b> %s</p>' % b for b in BULLETS) +
+            '<p style="margin-top:14px">📎 Tu reporte va adjunto en PDF. Para profundizar en los indicadores, revisar el detalle de tu gestión y detectar nuevas oportunidades, ingresa directamente a nuestro panel:</p>'
+            '<p>👉 <a href="%s" style="background:#9C1C1C;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">ABRIR PANEL COMERCIAL</a><br>'
+            '<a href="%s" style="color:#9C1C1C;font-size:12px">%s</a></p>'
+            '<p>💪 <b>¡Recuerda!</b> Cada semana es una nueva oportunidad para mejorar nuestros resultados, fortalecer la relación con nuestros clientes y seguir creciendo.</p>'
+            '<p>🔥 <b>¡Vamos con todo por una gran semana!</b></p>'
+            '<p><b>FT Foods Antofagasta</b><br><i>Comprometidos con nuestros resultados.</i></p></div>') % (nom, _nsem, RANGO, PANEL_URL, PANEL_URL, PANEL_URL)
+    m.add_alternative(html, subtype='html')
     m.add_attachment(open(fn, 'rb').read(), maintype='application', subtype='pdf', filename=os.path.basename(fn))
     srv.send_message(m); print('enviado', v, mails)
 srv.quit()
