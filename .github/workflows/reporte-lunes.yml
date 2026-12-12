@@ -1,8 +1,8 @@
-name: Reporte semanal lunes 7:50
+name: Reporte semanal lunes 8:00
 on:
   schedule:
-    - cron: '50 10 * * 1'   # 7:50 Chile en horario de verano (UTC-3)
-    - cron: '50 11 * * 1'   # 7:50 Chile en horario de invierno (UTC-4)
+    - cron: '35 10 * * 1'   # arranca 7:35 Chile en horario de verano (UTC-3); el correo sale a las 8:00
+    - cron: '35 11 * * 1'   # arranca 7:35 Chile en horario de invierno (UTC-4)
   workflow_dispatch:
     inputs:
       prueba:
@@ -11,7 +11,7 @@ on:
 jobs:
   enviar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

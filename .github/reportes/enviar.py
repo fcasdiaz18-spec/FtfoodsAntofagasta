@@ -13,14 +13,17 @@ DEST = json.load(open(os.path.join(ROOT, 'destinatarios.json'), encoding='utf-8'
 DRY = os.environ.get('DRY_RUN') == '1'
 PANEL_URL = os.environ.get('PANEL_URL', 'https://fcasdiaz18-spec.github.io/ftfoodsantofagasta/')
 
-# Programado 10:50 y 11:50 UTC: solo corre el que cae a las 7:50 en Chile (horario de verano o invierno)
+# Programado 10:35 y 11:35 UTC: solo corre el que cae a las 7:35 en Chile (verano o invierno); genera y espera a las 8:00 para enviar.
 sch = os.environ.get('SCHEDULE', '')
 now = datetime.datetime.now(ZoneInfo('America/Santiago'))
-if sch and not os.environ.get('FORZAR'):
+PROG = bool(sch and not os.environ.get('FORZAR'))
+if PROG:
     off = int(now.utcoffset().total_seconds() // 3600)  # -3 verano, -4 invierno
     hora_utc = 7 - off
-    if not sch.startswith('50 %d ' % hora_utc):
-        print('Este horario no corresponde a las 7:50 de Chile hoy (%s). Nada que hacer.' % sch); sys.exit(0)
+    if not sch.startswith('35 %d ' % hora_utc):
+        print('Este horario no corresponde a las 7:35 de Chile hoy (%s). Nada que hacer.' % sch); sys.exit(0)
+    if now.weekday() != 0 or not (7 <= now.hour < 13):
+        print('GitHub disparó el programa fuera del lunes AM en Chile (%s). Nada que hacer.' % now.isoformat()); sys.exit(0)
 
 JS_ALL = """(v)=>{ var tabs=['res','metas','cli','prod']; if(v==='Todos') tabs.push('eq'); var out='';
   tabs.forEach(function(t){ wkTab=t; repHTML._v=v; var h=repHTML(v); var d=document.createElement('div'); d.innerHTML=h;
@@ -65,6 +68,11 @@ H, U, P = os.environ.get('SMTP_HOST'), os.environ.get('SMTP_USER'), os.environ.g
 if not (H and U and P):
     print('Faltan los secrets SMTP_HOST / SMTP_USER / SMTP_PASS: no se envió nada.'); sys.exit(1)
 FROM = os.environ.get('SMTP_FROM') or U
+if PROG:  # enviar a las 8:00 en punto (hora de Chile)
+    import time
+    obj = datetime.datetime.now(ZoneInfo('America/Santiago')).replace(hour=8, minute=0, second=0, microsecond=0)
+    w = (obj - datetime.datetime.now(ZoneInfo('America/Santiago'))).total_seconds()
+    if w > 0: print('Esperando %d s para enviar a las 8:00' % w); time.sleep(w)
 port = int(os.environ.get('SMTP_PORT') or 587)
 ctx = ssl.create_default_context()
 srv = smtplib.SMTP_SSL(H, port, context=ctx) if port == 465 else smtplib.SMTP(H, port)
