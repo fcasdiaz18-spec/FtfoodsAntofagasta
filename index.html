@@ -3610,11 +3610,11 @@ function tnFiltroHtml(src){ var n={}, sin=0; src.forEach(function(c){ var t=tnOf
 // ===== Comuna por cliente (la completan los vendedores en la matriz de Clientes, igual que tipo de negocio) =====
 var CC_F='';
 function ccCell(r){ var cod=String(r.c), src=(typeof hcliComSrc==='function')?hcliComSrc(cod):'def', com=hcliComEf(cod), ok=src==='man', col=ok?(CLI_COM_COL[com]||'#241F1F'):'#B5ACA4';
-  var sel='<select class="tn-s" title="'+(ok?'Comuna confirmada':src==='def'?'Sin comuna: elige la comuna del local':'Comuna sugerida ('+HCLI_SRC[src][0]+'): confírmala con ✓ o cámbiala')+'" onchange="ccSet(\''+cod+'\',this.value,this)" style="border-color:'+col+';color:'+col+(ok?';font-weight:800':';font-style:italic')+'">'
+  var sel='<select class="tn-s" title="'+(ok?'Comuna confirmada':src==='def'?'Sin comuna: elige la comuna del local':'Comuna sugerida ('+HCLI_SRC[src][0]+'): confírmala con ✓ o cámbiala')+'" onchange="cliComSet(\''+cod+'\',this.value,this)" style="border-color:'+col+';color:'+col+(ok?';font-weight:800':';font-style:italic')+'">'
     +(src==='def'?'<option value="">— elegir</option>':'')+CLI_COM_LIST.map(function(c){return '<option'+(src!=='def'&&com===c?' selected':'')+'>'+c+'</option>';}).join('')+'</select>';
-  if(!ok&&src!=='def') sel+=' <button onclick="ccSet(\''+cod+'\',\''+com+'\',this)" title="Confirmar '+com+'" style="font-size:10px;border:1px solid #2F6B3C;color:#2F6B3C;background:#fff;border-radius:4px;padding:0 5px;cursor:pointer">✓</button>';
+  if(!ok&&src!=='def') sel+=' <button onclick="cliComSet(\''+cod+'\',\''+com+'\',this)" title="Confirmar '+com+'" style="font-size:10px;border:1px solid #2F6B3C;color:#2F6B3C;background:#fff;border-radius:4px;padding:0 5px;cursor:pointer">✓</button>';
   return '<td onclick="event.stopPropagation()" style="white-space:nowrap">'+sel+'</td>'; }
-function ccSet(cod,com,el){ cod=String(cod); if(!com) return;
+function cliComSet(cod,com,el){ cod=String(cod); if(!com) return;
   CC_V[cod]=com; var o={}; o[cod]=com;
   if(typeof fsDB!=='undefined'&&fsDB){
     fsDB.collection('panel').doc('tipo_neg').set({com:o,upd:Date.now()},{merge:true}).catch(function(e){alert('No se pudo guardar la comuna: '+(e&&e.message||e));});
