@@ -924,7 +924,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <table id="prod-cat-tabla" style="font-size:11px;display:none;"></table>
 </div>
 </div></div>
-<div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div id="cam-cap-box" style="display:none"></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
+<div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div id="cam-cap-box" style="display:none"></div><div id="rampla-box" style="display:none"></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
 
 <div class="stk-chips" id="stk-chips"></div>
 <div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; tipo de producto y cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
@@ -1399,7 +1399,7 @@ function go(n,el){
   document.getElementById('page-'+n).classList.add('on');
   if(el) el.classList.add('on');
   if(n==='creditos') renderCred();
-  if(n==='stock'){ try{ renderSegGest(); }catch(e){} try{ camRender(); }catch(e){} }
+  if(n==='stock'){ try{ renderSegGest(); }catch(e){} try{ camRender(); }catch(e){} try{ rampRender(); }catch(e){} }
   if(n==='admin') renderAdmin();
   if(n==='clientes' && typeof renderClientesHist==='function') renderClientesHist();
   if(n==='stock' && typeof renderStockTrendBox==='function') renderStockTrendBox();
@@ -7369,7 +7369,8 @@ function repAlt(cod,cat,n){
     out.push({mat:x.mat,desc:x.desc,kg:x.total_kg,s:s,foco:foco});});
   out.sort(function(a,b){return b.s-a.s;}); return out.slice(0,n||2);
 }
-function repAltTxt(cod,cat){var A=repAlt(cod,cat,2);return A.length?A.map(function(a){return (a.foco?'⭐ ':'')+repE(repTr(nomCorto(a.desc),26))+' <span class="rp-sku">'+a.mat+'</span> <span style="color:#888">'+repN(a.kg)+' kg</span>';}).join('<br>'):'<span style="color:#999">sin reemplazo en stock</span>';}
+function repAltTxt(cod,cat){var EC=(typeof rampEnCamino==='function')?rampEnCamino()[String(cod)]:null, pre=EC?'<b style="color:#1F4E79">🚛 Llega '+rampFmt(EC.eta)+': '+repN(EC.cj)+' cj</b><br>':'';return pre+repAltTxt0(cod,cat);}
+function repAltTxt0(cod,cat){var A=repAlt(cod,cat,2);return A.length?A.map(function(a){return (a.foco?'⭐ ':'')+repE(repTr(nomCorto(a.desc),26))+' <span class="rp-sku">'+a.mat+'</span> <span style="color:#888">'+repN(a.kg)+' kg</span>';}).join('<br>'):'<span style="color:#999">sin reemplazo en stock</span>';}
 function repIns(v,R){
   var t=[],s=R.sem,a=R.ant,m=R.mes,K=D.kpis,dr=K.dias_restantes||0,f1=function(x){return repN(x,1);};
   if(a.fact_dia&&!(v!=='Todos'&&R.cierres&&R.cierres.length)){var d=(s.fact_dia/a.fact_dia-1)*100;t.push([d>=3?'up':d<=-3?'down':'eq','Últimos '+s.dias+' días hábiles: $'+f1(s.fact_dia)+' MM/día, '+(d>=0?'+':'')+repN(d,0)+'% vs los '+a.dias+' días anteriores ($'+f1(a.fact_dia)+' MM/día).']);}
@@ -11419,6 +11420,10 @@ function diaHTML(){
   h+=card('🥩 Stock de carne molida · cobertura','#7F6000',tb([['SKU'],['Producto'],['Stock kg',1],['Cajas',1],['Venta kg/día',1],['Último corte kg',1],['Días de stock',1]],X.stM.map(function(x){var d=x.vd?x.kg/x.vd:null;
       return [repSku(x.mat),repE(nomCorto(x.desc)),nI(x.kg),nI(x.cj),nI(x.vd),nI(x.hoy),'<b style="color:'+(x.kg<1?'#C62828':d===null?'#888':d<3?'#C62828':d<7?'#B26A00':'#2E7D32')+'">'+(x.kg<1?'SIN STOCK':d===null?'–':nI(d,1))+'</b>'];}))
     +'<div style="font-size:9.5px;color:#666;margin-top:3px">Total '+nI(stk)+' kg'+(X.trM?' + '+nI(X.trM)+' kg en tránsito':'')+' · venta reciente '+nI(vdm)+' kg/día · la meta exige '+nI(mneed)+' kg/día.</div>');
+  var RP=(typeof rampPend==='function')?rampPend():[];
+  if(RP.length) h+=card('🚛 Rampla en camino','#1F4E79',RP.map(function(r){var eta=r.eta||rampLlega(r.fecha),cj=0,kg=0;r.items.forEach(function(it){cj+=it[2];var k=rampKgc(it[0]);if(k)kg+=k*it[2];});
+      return '<div style="font-size:11px;margin:2px 0 4px"><b>'+repE(r.asunto||'Rampla')+'</b> · sale '+rampFmt(r.fecha)+' · <b style="color:#1F4E79">llega '+rampFmt(eta)+'</b> · '+nI(cj)+' cajas · ~'+nI(kg)+' kg</div>'
+        +tb([['SKU'],['Producto'],['Cajas',1],['Kg aprox.',1],['Stock hoy kg',1]],r.items.map(function(it){var st=(D.stock_full||[]).filter(function(x){return String(x.mat)===String(it[0]);})[0],k=rampKgc(it[0]);return [repSku(it[0]),repE(repTr(it[1],30)),nI(it[2]),k?nI(k*it[2]):'–',st?nI(st.total_kg):'<b style="color:#C62828">0</b>'];}));}).join(''));
   h+='<div class="cm-g2">'+card('🚀 Ventas explosivas','#2E7D32',X.exp.length?tb([['Producto'],['Kg/día',1],['Prom.',1],['Stock días',1]],X.exp.slice(0,10).map(function(e){return [repE(repTr(nomCorto(e.desc),22)),nI(e.kgd),nI(e.vd),'<b style="color:'+(e.cob!=null&&e.cob<3?'#C62828':'#2E7D32')+'">'+(e.cob!=null?nI(e.cob,1):'–')+'</b>'];})):nada('Sin alzas fuera de lo normal.'))
     +card('⏳ Stock para menos de 4 días','#B26A00',X.cob.length?tb([['Producto'],['Stock kg',1],['Kg/día',1],['Días',1]],X.cob.slice(0,10).map(function(x){return [repE(repTr(nomCorto(x.desc),22)),nI(x.kg),nI(x.vd),'<b style="color:#B26A00">'+nI(x.d,1)+'</b>'];})):nada('Sin productos con cobertura corta.'))+'</div>';
   h+=card('📦 Demanda sin stock hoy · qué ofrecer en su reemplazo (⭐ foco del mes)','#C62828',X.qb.length?tb([['SKU'],['Producto sin stock'],['Kg/día perdidos',1],['Ofrecer en su reemplazo']],X.qb.slice(0,12).map(function(p){return [repSku(p.mat),repE(repTr(nomCorto(p.desc),28)),'<b style="color:#C62828">'+nI(p.vd_rec)+'</b>','<span style="font-size:9.5px">'+repAltTxt(p.mat,p.cat)+'</span>'];})):nada('Sin quiebres con demanda.'),X.qb.length>8);
@@ -11435,6 +11440,56 @@ function diaHTML(){
 function diaOpen(){ var o=document.getElementById('rep-ov'); if(!o) return; document.getElementById('rep-ov-b').innerHTML=diaHTML();
   document.getElementById('rep-ov-f').innerHTML='<button class="rp-btn" onclick="printDoc(\'Informe diario · \'+D.kpis.fecha,\'Informe diario AM\',diaHTML(),{persona:\'Sucursal\'})">🖨 PDF</button><button class="rp-btn" onclick="repClose()">Cerrar</button>';
   o.classList.add('on'); o.scrollTop=0; }
+var RAMPLA = {"rec": [{"id": "2026-12-11-pedido-926", "fecha": "2026-12-11", "asunto": "Pedido Antofagasta - 926 cajas + Posta negra Campo largo", "de": "Tomás Ávila Baeza", "items": [["11691", "COLA V CON R", 45, "CLD1", ""], ["14073", "HUESO CARNUDO PORC FRE A", 45, "CLD1", ""], ["14082", "ASADO DE TIRA V CON G", 45, "CLD1", ""], ["14086", "ALETILLA V CON G", 135, "CLD1", ""], ["14224", "HUESO CARNUDO CON R", 225, "CLD1", ""], ["14310", "COLUDA PORC V FRE A", 29, "CLD1", "Sistema Antiguo"], ["20325", "GUATA EXTENDIDA FRE A", 17, "CLD1", "Sistema Antiguo"], ["66141", "CHULETA CENTRO CON", 35, "CLD1", ""], ["69021", "TRUTRO ENTERO / PATA MUSLO CON", 350, "CLD1", ""], ["67972", "POSTA NEGRA V CAMPO LARGO VAC", 360, "CLD1", ""]]}]};
+// ===== Rampla en camino (correo "Pedido Antofagasta" de Tomás Ávila / Tomás Dieguez): SKU y cajas que salen de planta, llegan ~48 h después =====
+var RAMPLA_FS=[];
+function rampLlega(f){ var d=repPd(f); d.setDate(d.getDate()+2);
+  var fer=function(x){ return x.getDay()===0||x.getDay()===6||(typeof CAL_DESP!=='undefined'&&x.getFullYear()===CAL_DESP.anio&&x.getMonth()+1===CAL_DESP.mes&&(CAL_DESP.fer||{})[String(x.getDate())]); };
+  while(fer(d)) d.setDate(d.getDate()+1); return repIso(d); }
+function rampAll(){ var M={}; ((typeof RAMPLA!=='undefined'&&RAMPLA.rec)||[]).concat(RAMPLA_FS||[]).forEach(function(r){ M[r.id]=r; });
+  return Object.keys(M).map(function(k){return M[k];}).sort(function(a,b){return a.fecha<b.fecha?1:-1;}); }
+function rampStkF(){ var H=(D.stock_historial||{}).fechas||[]; return H[H.length-1]||''; }
+function rampPend(){ var fs=rampStkF(); return rampAll().filter(function(r){ return !r.recibida&&(!fs||fs<(r.eta||rampLlega(r.fecha))); }); }
+function rampKgc(mat){ var s=(D.stock_full||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; if(s&&s.total_cajas) return s.total_kg/s.total_cajas;
+  var p=((D.paletizado||{}).mat||{})[String(mat)]; if(p&&p.kgc) return p.kgc; var q=((D.supply||{}).prod||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; return q&&q.kgc?q.kgc:null; }
+function rampEnCamino(){ var A={}; rampPend().forEach(function(r){ r.items.forEach(function(it){ var a=A[it[0]]||(A[it[0]]={mat:String(it[0]),desc:it[1],cj:0,kg:0,eta:r.eta||rampLlega(r.fecha)}); a.cj+=it[2]; var k=rampKgc(it[0]); if(k) a.kg+=k*it[2]; if((r.eta||'')<a.eta) a.eta=r.eta; }); }); return A; }
+function rampParse(txt){ var out=[];
+  String(txt||'').split(/\r?\n/).forEach(function(l){ var c=l.split('\t').map(function(x){return x.trim();}).filter(function(x){return x!=='';});
+    var m=null;
+    if(c.length>=3&&/^\d{4,7}$/.test(c[0])&&/^\d[\d.]*$/.test(c[2])) m=[c[0],c[1],+c[2].replace(/\./g,''),c[4]||'',c.slice(5).join(' ')];
+    else { var r=l.match(/^\s*(\d{4,7})\s+(.+?)\s+(\d[\d.]*)\s+CJ\b\s*(\S+)?\s*(.*)$/i); if(r) m=[r[1],r[2].trim(),+r[3].replace(/\./g,''),r[4]||'',(r[5]||'').trim()]; }
+    if(m&&m[2]>0) out.push(m); });
+  return out; }
+function rampFmt(f){ var d=repPd(f); return ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]+' '+d.getDate()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function rampRender(){
+  var box=document.getElementById('rampla-box'); if(!box) return; if(!isAdmin){ box.style.display='none'; return; } box.style.display='';
+  var P=rampPend(), nI=function(x,d){return repN(x,d||0);}, ST={}; (D.stock_full||[]).forEach(function(x){ST[String(x.mat)]=x;}); var DM={}; ((D.demanda||{}).prod||[]).forEach(function(p){DM[String(p.mat)]=p;});
+  var h='<div class="card" style="border-left:5px solid #1F4E79;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13px;font-weight:800;color:#1F4E79">🚛 Rampla en camino a sucursal</div>'
+    +'<button class="fbtn" onclick="var e=document.getElementById(\'ramp-in\');e.style.display=e.style.display===\'none\'?\'\':\'none\'">＋ Cargar correo de rampla</button></div>'
+    +'<div id="ramp-in" style="display:none;margin-top:8px;background:#F4F7FB;border-radius:8px;padding:8px"><div style="font-size:11px;color:#555;margin-bottom:4px">Copia la(s) tabla(s) del correo <b>"Pedido Antofagasta"</b> (Material · Descripción · Cantidad · UMP · Centro) y pégala aquí. Llega 48 h después de la salida (si cae en fin de semana o feriado, el siguiente día hábil).</div>'
+    +'<textarea id="ramp-tx" style="width:100%;height:110px;font-size:11px;font-family:monospace" placeholder="11691\tCOLA V CON R\t45\tCJ\tCLD1"></textarea>'
+    +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:11px">Salida <input type="date" id="ramp-f" value="'+repIso(new Date())+'"> Asunto <input id="ramp-as" style="flex:1;min-width:180px" placeholder="Pedido Antofagasta - 926 cajas"> <button class="fbtn on" onclick="rampGuardar()">Guardar rampla</button></div></div>';
+  if(!P.length) h+='<div style="font-size:11.5px;color:#888;margin-top:6px">Sin ramplas en camino. Las ramplas ya recibidas salen solas de esta vista cuando se carga el stock del día de llegada.</div>';
+  P.forEach(function(r){ var eta=r.eta||rampLlega(r.fecha), cj=0, kg=0; r.items.forEach(function(it){cj+=it[2]; var k=rampKgc(it[0]); if(k) kg+=k*it[2];});
+    h+='<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px"><span><b>'+repE(r.asunto||'Rampla')+'</b> <span style="color:#888">· sale '+rampFmt(r.fecha)+(r.de?' · '+repE(r.de):'')+'</span></span>'
+      +'<span style="background:#1F4E79;color:#fff;border-radius:12px;padding:2px 10px;font-weight:800">Llega '+rampFmt(eta)+' · '+nI(cj)+' cajas · ~'+nI(kg)+' kg</span></div>'
+      +'<table class="xt" style="margin-top:5px"><thead><tr><th>SKU</th><th>Producto</th><th class="n">Cajas</th><th class="n">Kg aprox.</th><th class="n">Stock hoy kg</th><th class="n">Venta kg/día</th><th class="n">Días stock al llegar</th><th>Centro</th></tr></thead><tbody>'
+      +r.items.map(function(it){var s=ST[String(it[0])], k=rampKgc(it[0]), kk=k?k*it[2]:null, dm=DM[String(it[0])], vd=dm?(dm.vd_rec||dm.vd||0):0, st=s?s.total_kg:0, dd=vd?(st+(kk||0))/vd:null;
+        return '<tr><td>'+repSku(it[0])+'</td><td>'+repE(it[1])+(it[4]?' <span style="color:#C62828;font-size:9.5px">'+repE(it[4])+'</span>':'')+'</td><td class="n"><b>'+nI(it[2])+'</b></td><td class="n">'+(kk?nI(kk):'–')+'</td><td class="n"'+(st<1?' style="color:#C62828;font-weight:700"':'')+'>'+(st<1?'sin stock':nI(st))+'</td><td class="n">'+(vd?nI(vd):'–')+'</td><td class="n">'+(dd!=null?nI(dd,1):'–')+'</td><td>'+repE(it[3])+'</td></tr>';}).join('')
+      +'</tbody></table>'+(esFelipe()?'<div style="text-align:right;margin-top:3px"><button class="fbtn" style="font-size:10px" onclick="rampRecibida(\''+r.id+'\')">✔ Marcar recibida</button></div>':'')+'</div>'; });
+  box.innerHTML=h+'</div>';
+}
+function rampSave(list){ RAMPLA_FS=list; if(typeof fsDB!=='undefined'&&fsDB) fsDB.collection('panel').doc('rampla').set({j:JSON.stringify(list),upd:Date.now()}).catch(function(e){alert('No se pudo guardar la rampla: '+(e&&e.message||e));}); rampRender(); }
+function rampGuardar(){ var it=rampParse(document.getElementById('ramp-tx').value); if(!it.length){ alert('No encontré filas con Material · Descripción · Cantidad. Copia la tabla completa del correo.'); return; }
+  var f=document.getElementById('ramp-f').value||repIso(new Date()), as=document.getElementById('ramp-as').value||('Pedido Antofagasta - '+it.reduce(function(a,x){return a+x[2];},0)+' cajas');
+  var r={id:f+'-'+Date.now(),fecha:f,eta:rampLlega(f),asunto:as,de:'cargado en panel',items:it};
+  rampSave((RAMPLA_FS||[]).concat([r])); }
+function rampRecibida(id){ var L=(RAMPLA_FS||[]).slice(), ex=L.filter(function(r){return r.id===id;})[0];
+  if(ex) ex.recibida=true; else { var o=rampAll().filter(function(r){return r.id===id;})[0]; if(o){ o=JSON.parse(JSON.stringify(o)); o.recibida=true; L.push(o);} } rampSave(L); }
+function rampListen(){ if(rampListen.on||typeof fsDB==='undefined'||!fsDB) return; rampListen.on=1;
+  try{ fsDB.collection('panel').doc('rampla').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; try{ RAMPLA_FS=x&&x.j?JSON.parse(x.j):[]; }catch(e){ RAMPLA_FS=[]; } rampRender(); }); }catch(e){} }
+if(window.__RAMPLA_FS__) RAMPLA_FS=window.__RAMPLA_FS__;
+setInterval(function(){ try{ rampListen(); }catch(e){} },3000);
 function infItems(){
   var adm=isAdmin, mesC=(typeof CIERRE_MES!=='undefined')?CIERRE_MES.mes.split(' ')[0]:'';
   var L=[{k:'sem',ic:'⚡',t:'Informe rápido semanal',s:'Semana en curso: avance, metas, clientes y productos',fn:'infSemanal()'}];

@@ -29,6 +29,13 @@ async def main():
         pg = await b.new_page(viewport={'width': 1200, 'height': 1200}, device_scale_factor=2)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script("window.__FAKEUSER__='felipe.castillo@ftfoods.cl';")
+        try:
+            import urllib.request
+            u = 'https://firestore.googleapis.com/v1/projects/panel-ft-foods/databases/(default)/documents/panel/rampla'
+            j = json.loads(urllib.request.urlopen(u, timeout=15).read().decode())['fields']['j']['stringValue']
+            await pg.add_init_script('window.__RAMPLA_FS__=' + j + ';')
+            print('rampla Firebase ok')
+        except Exception as e: print('rampla Firebase no disponible:', e)
         async def fb(r):
             if 'app-compat' in r.request.url: await r.fulfill(path=os.path.join(ROOT, 'fbstub.js'), content_type='application/javascript')
             else: await r.fulfill(body='', content_type='application/javascript')
