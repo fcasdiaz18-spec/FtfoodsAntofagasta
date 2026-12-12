@@ -26,7 +26,7 @@ if PROG:
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        pg = await b.new_page(viewport={'width': 900, 'height': 1200})
+        pg = await b.new_page(viewport={'width': 1200, 'height': 1200}, device_scale_factor=2)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script("window.__FAKEUSER__='felipe.castillo@ftfoods.cl';")
         async def fb(r):
@@ -34,6 +34,12 @@ async def main():
             else: await r.fulfill(body='', content_type='application/javascript')
         await pg.route('**/firebase-*', fb)
         await pg.goto('file://' + os.path.join(REPO, 'index.html')); await pg.wait_for_timeout(3000)
+        await pg.wait_for_timeout(1500)
+        foto = None
+        try:
+            el = await pg.query_selector('.gauge-panel')
+            if el: foto = await el.screenshot(type='png')
+        except Exception as e: print('sin foto', e)
         info = await pg.evaluate("({f:D.kpis.fecha, body:diaHTML(), css:[].slice.call(document.querySelectorAll('style')).map(function(s){return s.textContent;}).join('\\n')})")
         html = ('<!doctype html><html><head><meta charset="utf-8"><style>' + info['css'] +
                 '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif}</style></head><body>' + info['body'] + '</body></html>')
@@ -42,9 +48,9 @@ async def main():
         await pp.pdf(path=fn, format='A4', print_background=True, margin={'top': '8mm', 'bottom': '8mm', 'left': '8mm', 'right': '8mm'})
         await b.close()
         if errs: print('errores en el panel:', errs[:5])
-        return info['f'], fn
+        return info['f'], fn, foto
 
-fdat, fn = asyncio.run(main())
+fdat, fn, FOTO = asyncio.run(main())
 print('Informe diario, venta al', fdat, '->', DEST, fn)
 if DRY or not DEST:
     print('DRY_RUN o sin destinatario: no se envía.'); sys.exit(0)
@@ -65,10 +71,13 @@ m['Subject'] = '☀️ Informe diario AM · %s · venta al %s' % (fecha_txt, fda
 m['From'] = FROM; m['To'] = ', '.join(DEST)
 m.set_content('¡Buenos días Felipe! ☕\n\nTe dejo el informe diario (%s, venta al %s): venta del día vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas.\n'
               'Va adjunto en PDF. Panel: %s\n\nFT Foods Antofagasta' % (fecha_txt, fdat, PANEL_URL))
-m.add_alternative('<div style="font-family:Arial,sans-serif;font-size:14px;color:#241F1F"><p><b>¡Buenos días Felipe!</b> ☕</p>'
-                  '<p>Te dejo el <b>informe diario</b> (%s · venta al %s): venta del día vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas para citar y llamar a los vendedores.</p>'
-                  '<p>📎 Va adjunto en PDF.</p><p>👉 <a href="%s" style="background:#9C1C1C;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">ABRIR PANEL COMERCIAL</a></p>'
-                  '<p><b>FT Foods Antofagasta</b></p></div>' % (fecha_txt, fdat, PANEL_URL), subtype='html')
+FOTO_H = ('<p><b>📈 Proyección de resultados al %s</b><br><img src="cid:proyfoto" alt="Proyección de resultados" style="max-width:100%%;border:1px solid #EAE3DC;border-radius:10px"></p>' % fdat) if FOTO else ''
+HTML = ('<div style="font-family:Arial,sans-serif;font-size:14px;color:#241F1F"><p><b>¡Buenos días Felipe!</b> ☕</p>'
+        '<p>Te dejo el <b>informe diario</b> (%s · venta al %s): venta del día vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas para citar y llamar a los vendedores.</p>'
+        '__FOTO__<p>📎 Va adjunto en PDF.</p><p>👉 <a href="%s" style="background:#9C1C1C;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">ABRIR PANEL COMERCIAL</a></p>'
+        '<p><b>FT Foods Antofagasta</b></p></div>') % (fecha_txt, fdat, PANEL_URL)
+m.add_alternative(HTML.replace('__FOTO__', FOTO_H), subtype='html')
+if FOTO: m.get_payload()[1].add_related(FOTO, 'image', 'png', cid='<proyfoto>')
 m.add_attachment(open(fn, 'rb').read(), maintype='application', subtype='pdf', filename=os.path.basename(fn))
 ctx = ssl.create_default_context()
 srv = smtplib.SMTP_SSL(H, port, context=ctx) if port == 465 else smtplib.SMTP(H, port)

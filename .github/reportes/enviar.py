@@ -26,14 +26,15 @@ if PROG:
         print('GitHub disparó el programa fuera del lunes AM en Chile (%s). Nada que hacer.' % now.isoformat()); sys.exit(0)
 
 JS_ALL = """(v)=>{ var tabs=['res','metas','cli','cc','prod']; if(v==='Todos') tabs.push('eq'); var out='';
+  var N={res:'Resumen de la semana',metas:'Metas y bonos de gestión',cli:'Clientes',cc:'Cuentas corrientes',prod:'Productos y stock',eq:'Equipo'};
   tabs.forEach(function(t){ wkTab=t; repHTML._v=v; var h=repHTML(v); var d=document.createElement('div'); d.innerHTML=h;
     d.querySelectorAll('.cm-tabs').forEach(function(x){x.remove();}); if(t!=='res') d.querySelectorAll('.cm-hd').forEach(function(x){x.remove();});
-    out+='<div class="pg">'+d.innerHTML+'</div>'; }); return out; }"""
+    out+='<div class="pg">'+(t!=='res'?'<div class="pg-t">'+N[t]+'</div>':'')+d.innerHTML+'</div>'; }); return out; }"""
 
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        pg = await b.new_page(viewport={'width': 900, 'height': 1200})
+        pg = await b.new_page(viewport={'width': 1200, 'height': 1200}, device_scale_factor=2)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script("window.__FAKEUSER__='felipe.castillo@ftfoods.cl';")
         async def fb(r):
@@ -43,6 +44,12 @@ async def main():
         await pg.goto('file://' + os.path.join(REPO, 'index.html')); await pg.wait_for_timeout(3000)
         await pg.evaluate("try{ if(!REP_SEM) REP_SEM=repGen(); }catch(e){}")
         info = await pg.evaluate("({t:REP_SEM.titulo, f:(D.kpis||{}).fecha, sem:(function(){var p=String(D.kpis.fecha).split('-'),f=new Date(+p[2],+p[1]-1,+p[0]),l=repLunes(f);return 'Semana '+repWk(l)+' · Lunes '+l.getDate()+'-'+('0'+(l.getMonth()+1)).slice(-2)+'-'+l.getFullYear()+' al '+D.kpis.fecha;})(), css:[].slice.call(document.querySelectorAll('style')).map(function(s){return s.textContent;}).join('\\n')})")
+        await pg.wait_for_timeout(1500)
+        info['foto'] = None
+        try:
+            el = await pg.query_selector('.gauge-panel')
+            if el: info['foto'] = await el.screenshot(type='png')
+        except Exception as e: print('sin foto', e)
         res = []
         for v, mails in DEST.items():
             if v.startswith('_'): continue
@@ -50,7 +57,7 @@ async def main():
             if not mails: continue
             body = await pg.evaluate(JS_ALL, v)
             html = ('<!doctype html><html><head><meta charset="utf-8"><style>' + info['css'] +
-                    '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif}.pg{page-break-after:always;padding:4px}.pg:last-child{page-break-after:auto}</style></head><body>' + body + '</body></html>')
+                    '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif;zoom:.78}.pg{padding:2px 4px}.pg-t{font-size:15px;font-weight:800;color:#fff;background:#9C1C1C;border-radius:8px;padding:6px 12px;margin:8px 0 8px;break-after:avoid}.cm-kc,.rp-t tr,.cm-ins,.cm-row{break-inside:avoid}.cm-card{break-inside:auto!important}.cm-card h4{break-after:avoid}.cm-card{margin-bottom:7px;padding:8px 10px}.cm-k{gap:7px;margin-bottom:8px}</style></head><body>' + body + '</body></html>')
             pp = await b.new_page(); await pp.set_content(html); await pp.wait_for_timeout(400)
             fn = os.path.join(OUT, 'Gestión %s-%s.pdf' % (info['sem'].split(' · ')[0], 'Sucursal Antofagasta' if v == 'Todos' else v))
             await pp.pdf(path=fn, format='A4', print_background=True, margin={'top': '8mm', 'bottom': '8mm', 'left': '8mm', 'right': '8mm'})
@@ -114,13 +121,16 @@ for v, mails, fn in res:
             '<p>Ya tienes disponible tu <b>Reporte Comercial Semanal – Semana %d</b> (%s).</p>'
             '<p>En este informe encontrarás información clave para evaluar tu gestión y definir tus prioridades comerciales:</p>'
             + ''.join('<p style="margin:6px 0">%s <b>%s:</b> %s</p>' % b for b in BULLETS) +
+            '__FOTO__' +
             '<p style="margin-top:14px">📎 Tu reporte va adjunto en PDF. Para profundizar en los indicadores, revisar el detalle de tu gestión y detectar nuevas oportunidades, ingresa directamente a nuestro panel:</p>'
             '<p>👉 <a href="%s" style="background:#9C1C1C;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">ABRIR PANEL COMERCIAL</a><br>'
             '<a href="%s" style="color:#9C1C1C;font-size:12px">%s</a></p>'
             '<p>💪 <b>¡Recuerda!</b> Cada semana es una nueva oportunidad para mejorar nuestros resultados, fortalecer la relación con nuestros clientes y seguir creciendo.</p>'
             '<p>🔥 <b>¡Vamos con todo por una gran semana!</b></p>'
             '<p><b>FT Foods Antofagasta</b><br><i>Comprometidos con nuestros resultados.</i></p></div>') % (nom, _nsem, RANGO, PANEL_URL, PANEL_URL, PANEL_URL)
+    html = html.replace('__FOTO__', '<p><b>📈 Proyección de resultados de la sucursal</b><br><img src="cid:proyfoto" alt="Proyección de resultados" style="max-width:100%;border:1px solid #EAE3DC;border-radius:10px"></p>' if (v == 'Todos' and info.get('foto')) else '')
     m.add_alternative(html, subtype='html')
+    if v == 'Todos' and info.get('foto'): m.get_payload()[1].add_related(info['foto'], 'image', 'png', cid='<proyfoto>')
     m.add_attachment(open(fn, 'rb').read(), maintype='application', subtype='pdf', filename=os.path.basename(fn))
     srv.send_message(m); print('enviado', v, mails)
 srv.quit()
