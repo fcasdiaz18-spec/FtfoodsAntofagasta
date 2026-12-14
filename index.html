@@ -7372,6 +7372,36 @@ function repAlt(cod,cat,n){
 }
 function repAltTxt(cod,cat){var EC=(typeof rampEnCamino==='function')?rampEnCamino()[String(cod)]:null, pre=EC?'<b style="color:#1F4E79">🚛 Llega '+rampFmt(EC.eta)+': '+repN(EC.cj)+' cj</b><br>':'';return pre+repAltTxt0(cod,cat);}
 function repAltTxt0(cod,cat){var A=repAlt(cod,cat,2);return A.length?A.map(function(a){return (a.foco?'⭐ ':'')+repE(repTr(nomCorto(a.desc),26))+' <span class="rp-sku">'+a.mat+'</span> <span style="color:#888">'+repN(a.kg)+' kg</span>';}).join('<br>'):'<span style="color:#999">sin reemplazo en stock</span>';}
+
+// --- análisis por comuna en el reporte semanal (Mejillones y Tocopilla primero); comunas según asignación del panel (por validar con vendedores)
+var REP_COM_FOCO=['Mejillones','Tocopilla'];
+function repCom(vs,todos){
+  if(typeof hcliData!=='function') return null; var R; try{ R=hcliData(); }catch(e){ return null; }
+  var K=D.kpis||{}, f=(K.dias_totales||1)/(K.dias_trabajados||1), C={};
+  R.forEach(function(r){ if(!todos&&vs.indexOf(r.vend)===-1) return; var h=r.h, L=h.length-1; if(L<3) return;
+    var cur=h[L][0], p3=(h[L-1][0]+h[L-2][0]+h[L-3][0])/3, ant=h[L-1][0], c=C[r.com]||(C[r.com]={com:r.com,cur:0,kg:0,mg:0,p3:0,ant:0,n:0,act3:0,asig:0,tot:0,sin:[],vend:{}});
+    c.cur+=cur; c.kg+=h[L][1]; c.mg+=h[L][2]; c.p3+=p3; c.ant+=ant; c.tot++; if(r.asig) c.asig++; if(cur>0){ c.n++; c.vend[r.vend]=(c.vend[r.vend]||0)+cur; }
+    var act=h[L-1][0]>0||h[L-2][0]>0||h[L-3][0]>0; if(act) c.act3++; if(act&&!(cur>0)) c.sin.push({cli:r.cli,vend:r.vend,p3:p3,ult:h[L-1][0]>0?MSx(L-1):h[L-2][0]>0?MSx(L-2):MSx(L-3)}); });
+  function MSx(i){ var M=hcliMeses(); return (M[i]||'').replace('*',''); }
+  var L=Object.keys(C).map(function(k){var c=C[k]; c.proy=c.cur*f; c.var=c.p3?(c.proy/c.p3-1)*100:null; c.sin.sort(function(a,b){return b.p3-a.p3;}); return c;});
+  L.sort(function(a,b){ var fa=REP_COM_FOCO.indexOf(a.com), fb=REP_COM_FOCO.indexOf(b.com); if(fa!==fb) return (fa<0?9:fa)-(fb<0?9:fb); return b.cur-a.cur; });
+  var as=L.reduce(function(a,c){return a+c.asig;},0), tt=L.reduce(function(a,c){return a+c.tot;},0);
+  return {L:L,asig:as,tot:tt,f:f};
+}
+function repComHTML(X,todos){
+  if(!X||!X.L.length) return '';
+  var nI=function(x,d){return repN(x,d||0);}, M=function(x){return nI(x/1e6,1);}, MS=hcliMeses(), ma=(MS[MS.length-2]||'').replace('*','');
+  var h='<div class="cm-card"><h4 style="color:#1F4E79">📍 Venta por comuna · mes en curso proyectado vs promedio de los 3 meses anteriores</h4><table class="xt"><thead><tr><th>Comuna</th><th class="n">Clientes con compra / activos 3m</th><th class="n">Venta mes $MM</th><th class="n">Kg</th><th class="n">Mg</th><th class="n">Proyección $MM</th><th class="n">Prom. 3m $MM</th><th class="n">Ritmo</th><th class="n">'+repE(ma)+' $MM</th></tr></thead><tbody>'
+    +X.L.filter(function(c){return c.cur>0||c.act3>0;}).map(function(c){var col=c.var==null?'#888':c.var>=0?'#2E7D32':c.var>-15?'#B26A00':'#C62828', foco=REP_COM_FOCO.indexOf(c.com)>=0;
+      return '<tr'+(foco?' style="background:#EEF3F9"':'')+'><td><b>'+repE(c.com)+'</b>'+(foco?' 🔎':'')+'</td><td class="n">'+c.n+' / '+c.act3+'</td><td class="n">'+M(c.cur)+'</td><td class="n">'+nI(c.kg)+'</td><td class="n">'+(c.cur?nI(c.mg/c.cur*100,1)+'%':'–')+'</td><td class="n"><b>'+M(c.proy)+'</b></td><td class="n">'+M(c.p3)+'</td><td class="n"><b style="color:'+col+'">'+(c.var==null?'–':(c.var>=0?'+':'')+nI(c.var)+'%')+'</b></td><td class="n">'+M(c.ant)+'</td></tr>';}).join('')
+    +'</tbody></table><div style="font-size:9.5px;color:#888;margin-top:3px">Comunas asignadas en el panel: '+X.asig+' de '+X.tot+' clientes confirmados; el resto se cuenta en Antofagasta. Esta semana se validan con los vendedores para hacer el cruce definitivo.</div></div>';
+  X.L.filter(function(c){return REP_COM_FOCO.indexOf(c.com)>=0;}).forEach(function(c){
+    var vt=Object.keys(c.vend).sort(function(a,b){return c.vend[b]-c.vend[a];}).map(function(v){return repE(v.split(' ')[0])+' $'+M(c.vend[v])+' MM';}).join(' · ');
+    h+=repTbl('🔎 '+repE(c.com)+' · '+c.n+' de '+c.act3+' clientes activos ya compraron este mes'+(vt?' <span style="font-weight:400;color:#777;font-size:10.5px">('+vt+')</span>':'')+' · sin compra este mes, llamar:','#1F4E79',
+      [['Cliente']].concat(todos?[['Vendedor']]:[]).concat([['Última compra'],['Prom. 3m $MM',1]]),
+      c.sin.map(function(x){return [repE(repTr(x.cli,36))].concat(todos?[repVn(x.vend)]:[]).concat([repE(x.ult),M(x.p3)]);}),10); });
+  return h;
+}
 function repIns(v,R){
   var t=[],s=R.sem,a=R.ant,m=R.mes,K=D.kpis,dr=K.dias_restantes||0,f1=function(x){return repN(x,1);};
   if(a.fact_dia&&!(v!=='Todos'&&R.cierres&&R.cierres.length)){var d=(s.fact_dia/a.fact_dia-1)*100;t.push([d>=3?'up':d<=-3?'down':'eq','Últimos '+s.dias+' días hábiles: $'+f1(s.fact_dia)+' MM/día, '+(d>=0?'+':'')+repN(d,0)+'% vs los '+a.dias+' días anteriores ($'+f1(a.fact_dia)+' MM/día).']);}
@@ -7420,7 +7450,7 @@ function repHTML(v){
   var row=function(l,r,c){return '<div class="cm-row"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+r+'</b></div>';};
   var T=[['res','Resumen'],['metas','Metas'],['cli','Clientes'],['cc','Cuentas corrientes'],['prod','Productos']]; if(todos) T.push(['eq','Equipo']);
   var h='<div style="font-family:Inter,Arial,sans-serif;color:#241F1F">'
-    +'<div class="cm-hd" style="border-radius:14px;margin-bottom:8px"><img src="'+((typeof TORO_P!=='undefined')?TORO_P[0]:'')+'" alt=""><div><h2>Reporte semanal · '+repE(REP_SEM.titulo)+'</h2><small>'+(todos?'Zona completa':'Hola '+repE(repNomV(v))+' 👋 · tu semana en números y qué gestionar para cerrar '+repE(me))+'</small></div>'
+    +'<div class="cm-hd" style="border-radius:14px;margin-bottom:8px"><img src="'+((typeof FT_LOGO!=='undefined')?FT_LOGO:'')+'" alt="FT Foods" style="width:auto;height:46px;border-radius:8px;object-fit:contain;padding:4px 8px;background:#fff"><div><h2>Reporte semanal · '+repE(REP_SEM.titulo)+'</h2><small>'+(todos?'Zona completa':'Hola '+repE(repNomV(v))+' 👋 · tu semana en números y qué gestionar para cerrar '+repE(me))+'</small></div>'
     +'<div class="cm-rk"><b>'+nI(m.mgp,1)+'%</b>margen del mes</div></div>'
     +'<div class="cm-tabs" style="border-radius:10px 10px 0 0">'+T.map(function(t){return '<button class="'+(wkTab===t[0]?'on':'')+'" onclick="wkSet(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div><div style="padding:12px 2px">';
   if(st.nota) h+='<div class="cm-card" style="background:#FFF8EC;border-color:#F0DDB8"><b>📝 Mensaje de Felipe:</b><br>'+repE(st.nota).replace(/\n/g,'<br>')+'</div>';
@@ -7452,6 +7482,7 @@ function repHTML(v){
     else { var CR=(D.criticos||[]).slice(0,8); if(CR.length) h+=lst('⏳ Estadías críticas en bodega','#C62828',CR,function(g){var A=gAsig((opsGest||{})[g.mat]||{}),on=Object.keys(A).filter(function(k){return A[k].on;});return row(repE(nomCorto(g.desc))+' · '+g.est_max+'d',on.length?'asignado a '+repE(on.map(function(x){return x.split(' ')[0];}).join(', ')):'sin asignar',on.length?'':'#C62828');},8); }
   }
   if(wkTab==='cli'){
+    try{ var CX=repCom(todos?[]:[v],todos); if(CX&&(todos||CX.L.some(function(c){return REP_COM_FOCO.indexOf(c.com)>=0&&(c.cur>0||c.act3>0);}))) h+=repComHTML(CX,todos); }catch(e){ console.error(e); }
     var pf=R.perdidos.reduce(function(x,c){return x+c.fact_ant;},0), gp=R.noconc.reduce(function(x,c){return x+c.gap;},0);
     h+='<div class="cm-k">'
       +'<div class="cm-kc"><div class="cm-kl">Sin compra este mes</div><div class="cm-kv" style="color:#C62828">'+R.perdidos.length+'</div><div class="cm-ks">$'+nI(pf,1)+' MM en '+repE(ma.toLowerCase())+'</div></div>'
@@ -11240,7 +11271,7 @@ function diaHTML(){
   var ic={up:'🟢',down:'🔴',eq:'🟡'}, fd=String(K.fecha);
   var hoy=new Date(), ayerH=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-(hoy.getDay()===1?3:1)), pf=fd.split('-'), dDat=new Date(+pf[2],+pf[1]-1,+pf[0]);
   var h='<div style="font-family:Inter,Arial,sans-serif;color:#241F1F">'
-    +'<div class="cm-hd" style="border-radius:14px;margin-bottom:8px"><img src="'+((typeof TORO_P!=='undefined')?TORO_P[0]:'')+'" alt=""><div><h2>Informe diario · '+hoy.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'</h2><small>Buenos días Felipe ☕ · venta al '+repE(fd)+' · foco del día para la sucursal</small></div><div class="cm-rk"><b>'+nI(K.avance_f,1)+'%</b>avance meta</div></div>';
+    +'<div class="cm-hd" style="border-radius:14px;margin-bottom:8px"><img src="'+((typeof FT_LOGO!=='undefined')?FT_LOGO:'')+'" alt="FT Foods" style="width:auto;height:46px;border-radius:8px;object-fit:contain;padding:4px 8px;background:#fff"><div><h2>Informe diario · '+hoy.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'</h2><small>Buenos días Felipe ☕ · venta al '+repE(fd)+' · foco del día para la sucursal</small></div><div class="cm-rk"><b>'+nI(K.avance_f,1)+'%</b>avance meta</div></div>';
   if(dDat<ayerH) h+='<div class="cm-card" style="background:#FFF4E5;border-color:#F0C27B;font-size:12px"><b>⚠️ Datos al '+repE(fd)+':</b> falta cargar la venta del último día hábil.</div>';
   h+='<div class="cm-k">'
     +'<div class="cm-kc"><div class="cm-kl">Venta '+(X.ld===1?'último día':'último corte ('+X.ld+' días)')+'</div><div class="cm-kv">'+M(X.Z.hoy.nt)+'</div><div class="cm-ks">'+repArrow(zh,zb)+' vs prom. 8 sem · mg '+nI(X.Z.hoy.nt?X.Z.hoy.mg/X.Z.hoy.nt*100:0,1)+'%</div></div>'
