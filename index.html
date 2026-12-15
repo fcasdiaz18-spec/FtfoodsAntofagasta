@@ -924,7 +924,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <table id="prod-cat-tabla" style="font-size:11px;display:none;"></table>
 </div>
 </div></div>
-<div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div id="cam-cap-box" style="display:none"></div><div class="acc open" id="acc-tr" style="display:none"><div class="acc-h" onclick="togAcc('acc-tr')"><span class="acc-t" style="color:#1F4E79">&#128667; Tránsitos y ramplas en camino</span><span class="acc-s" id="acc-tr-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="rampla-box"></div></div></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
+<div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div id="cam-cap-box" style="display:none"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div class="acc open" id="acc-tr" style="display:none"><div class="acc-h" onclick="togAcc('acc-tr')"><span class="acc-t" style="color:#1F4E79">&#128667; Tránsitos y ramplas en camino</span><span class="acc-s" id="acc-tr-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="rampla-box"></div></div></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
 
 <div class="stk-chips" id="stk-chips"></div>
 <div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; tipo de producto y cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
@@ -2051,6 +2051,9 @@ function trafRender(){
   }
   box.innerHTML=h+'</div>';
 }
+function spAporte(x){ var dm=((D.demanda||{}).prod||[]).filter(function(p){return String(p.mat)===String(x.mat);})[0]||{};
+  var pv=dm.p_rec||dm.p6||null, cu=(D.costos||{})[String(x.mat)]||null; if(!pv||!cu) return {apk:null,apt:null,pv:pv,cu:cu};
+  var apk=pv-cu; return {apk:apk,apt:apk*(x.q||0),pv:pv,cu:cu}; }
 function renderSupply(){
   var box=document.getElementById('sply-box'); if(!box) return;
   var S=D.supply, wr=document.getElementById('acc-sply');
@@ -2058,7 +2061,7 @@ function renderSupply(){
   box.style.display='block'; if(wr) wr.style.display='';
   try{ if(typeof rampAjusteSupply==='function') rampAjusteSupply(); }catch(e){ console.error(e); }
   var ss=document.getElementById('acc-sply-s');
-  if(ss) ss.textContent='Congelado '+S.cam.CONGELADO.ocu+'/'+S.cam.CONGELADO.cap+' pos ('+S.cam.CONGELADO.uso+'%) \u00b7 Vac\u00edo '+S.cam.VACIO.ocu+'/'+S.cam.VACIO.cap+' pos ('+S.cam.VACIO.uso+'%) \u00b7 Rampla '+S.resumen.reponer+' SKU \u00b7 Liberar '+S.resumen.libera_pos+' pos';
+  if(ss) ss.textContent='Congelado '+S.cam.CONGELADO.ocu+'/'+S.cam.CONGELADO.cap+' pos ('+S.cam.CONGELADO.uso+'%) \u00b7 Vac\u00edo '+S.cam.VACIO.ocu+'/'+S.cam.VACIO.cap+' pos ('+S.cam.VACIO.uso+'%) \u00b7 Rampla '+S.resumen.reponer+' SKU';
   var P=S.params, cnt={};
   S.prod.forEach(function(x){cnt[x.est]=(cnt[x.est]||0)+1;});
   var h='<div style="margin-top:8px;background:#FDF0F0;border-left:3px solid #8C1717;border-radius:0 6px 6px 0;padding:6px 10px;margin-bottom:9px;font-size:10px;color:#8C1717;">'
@@ -2094,43 +2097,24 @@ function renderSupply(){
   h+='</div>';
   h+='<div id="sply-filtro-det"></div>';
   // rampla
-  var rep=S.prod.filter(function(x){return x.rampla;});
-  h+='<div style="font-size:11px;font-weight:700;margin:10px 0 5px;">\u{1F69B} Rampla sugerida \u2014 '+(S.rampla_pos_usadas.CONGELADO+S.rampla_pos_usadas.VACIO)+' de '+P.rampla_pos+' posiciones</div>'
-   +'<table style="font-size:10px;"><tr><th>SKU</th><th>Producto</th><th>C\u00e1mara</th><th style="text-align:right">Stock</th><th style="text-align:right">Venta/d</th><th style="text-align:center">Fwd DOH</th><th style="text-align:right">ROP</th><th style="text-align:right">Pedir</th><th style="text-align:center">Pos</th><th style="text-align:center">Estado</th></tr>';
-  if(!rep.length) h+='<tr><td colspan="10" style="color:#888;padding:8px">Sin reposici\u00f3n sugerida con el espacio disponible.</td></tr>';
+  var rep=S.prod.filter(function(x){return x.rampla;}), APT=0, AKG=0;
+  rep.forEach(function(x){ var a=spAporte(x); x._apk=a.apk; x._apt=a.apt; x._pv=a.pv; x._cu=a.cu; if(a.apt!=null){APT+=a.apt; AKG+=x.q;} });
+  h+='<div style="font-size:11px;font-weight:700;margin:10px 0 5px;">\u{1F69B} Rampla sugerida \u2014 '+(S.rampla_pos_usadas.CONGELADO+S.rampla_pos_usadas.VACIO)+' de '+P.rampla_pos+' posiciones'+(APT?' \u00b7 <span style="color:#2E7D32">aporte estimado $'+nf(Math.round(APT))+' ($'+nf(Math.round(APT/AKG))+'/kg)</span>':'')+'</div>'
+   +'<table style="font-size:10px;"><tr><th>SKU</th><th>Producto</th><th>C\u00e1mara</th><th style="text-align:right">Stock</th><th style="text-align:right">Venta/d</th><th style="text-align:center">Fwd DOH</th><th style="text-align:right">ROP</th><th style="text-align:right">Pedir</th><th style="text-align:center">Pos</th><th style="text-align:right" title="Precio de venta promedio últimas semanas menos costo más alto en inventario">Aporte $/kg</th><th style="text-align:right" title="Aporte $/kg × kilos a pedir">Aporte total</th><th style="text-align:center">Estado</th></tr>';
+  if(!rep.length) h+='<tr><td colspan="12" style="color:#888;padding:8px">Sin reposici\u00f3n sugerida con el espacio disponible.</td></tr>';
   rep.forEach(function(x){
     h+='<tr><td style="font-family:monospace;color:#888">'+x.mat+'</td><td>'+x.desc+'</td><td style="font-size:9px;color:#666">'+x.tipo+'</td>'
       +'<td style="text-align:right">'+spStk(x)+'</td><td style="text-align:right">'+spVd(x)+'</td>'
       +'<td style="text-align:center;font-weight:700;color:'+SPC[x.est]+'">'+(x.fwd===null?'\u2014':x.fwd+' d')+'</td>'
       +'<td style="text-align:right;color:#888">'+nf(x.rop)+'</td>'
       +'<td style="text-align:right;font-weight:700">'+spQ(x)+'</td>'
-      +'<td style="text-align:center">'+x.pos_q+'</td><td style="text-align:center">'+spBadge(x.est)+'</td></tr>';
-  });
-  h+='</table>';
-  // sin espacio
-  var az=S.prod.filter(function(x){return x.est==='azul';});
-  if(az.length){
-    h+='<div style="font-size:11px;font-weight:700;margin:12px 0 5px;color:#1F6FB2;">\u{1F537} Requieren reposici\u00f3n pero no hay espacio ('+az.length+' SKU) \u2014 justifican rampla adicional</div>'
-     +'<table style="font-size:10px;"><tr><th>SKU</th><th>Producto</th><th>C\u00e1mara</th><th style="text-align:center">Fwd DOH</th><th style="text-align:right">Pedir</th><th style="text-align:center">Pos</th></tr>';
-    az.slice(0,12).forEach(function(x){
-      h+='<tr><td style="font-family:monospace;color:#888">'+x.mat+'</td><td>'+x.desc+'</td><td style="font-size:9px;color:#666">'+x.tipo+'</td>'
-        +'<td style="text-align:center;font-weight:700">'+(x.fwd===null?'\u2014':x.fwd+' d')+'</td>'
-        +'<td style="text-align:right">'+spQ(x)+'</td><td style="text-align:center">'+x.pos_q+'</td></tr>';
-    });
-    h+='</table>';
-  }
-  // liberar
-  var lib=S.prod.filter(function(x){return x.est==='morado'||x.est==='sin_venta';}).sort(function(a,b){return b.pos-a.pos;});
-  h+='<div style="font-size:11px;font-weight:700;margin:12px 0 5px;color:#7B1FA2;">\u{1F7E3} Liberar espacio \u2014 '+S.resumen.libera_pos+' posiciones / '+nf(S.resumen.libera_kg)+' kg inmovilizados</div>'
-   +'<table style="font-size:10px;"><tr><th>SKU</th><th>Producto</th><th>C\u00e1mara</th><th style="text-align:right">Stock</th><th style="text-align:center">Pos</th><th style="text-align:center">Fwd DOH</th><th style="text-align:center">Estad\u00eda</th><th style="text-align:center">Estado</th></tr>';
-  lib.slice(0,15).forEach(function(x){
-    h+='<tr><td style="font-family:monospace;color:#888">'+x.mat+'</td><td>'+x.desc+'</td><td style="font-size:9px;color:#666">'+x.tipo+'</td>'
-      +'<td style="text-align:right">'+spStk(x)+'</td><td style="text-align:center;font-weight:700">'+x.pos+'</td>'
-      +'<td style="text-align:center">'+(x.fwd===null?'\u2014':x.fwd+' d')+'</td>'
-      +'<td style="text-align:center;color:'+(x.estadia>150?'#C00000':'#666')+'">'+x.estadia+' d</td>'
+      +'<td style="text-align:center">'+x.pos_q+'</td>'
+      +'<td style="text-align:right;color:'+(x._apk>0?'#2E7D32':'#C00000')+'" title="Venta $'+(x._pv?nf(x._pv):'–')+'/kg · costo $'+(x._cu?nf(x._cu):'–')+'/kg">'+(x._apk!=null?'$'+nf(Math.round(x._apk)):'\u2014')+'</td>'
+      +'<td style="text-align:right;font-weight:700">'+(x._apt!=null?'$'+nf(Math.round(x._apt)):'\u2014')+'</td>'
       +'<td style="text-align:center">'+spBadge(x.est)+'</td></tr>';
   });
-  h+='</table>';
+  if(rep.length&&APT) h+='<tr style="background:#F1F8E9;font-weight:700"><td colspan="7">Total rampla</td><td style="text-align:right">'+nf(Math.round(AKG))+' kg</td><td style="text-align:center">'+(S.rampla_pos_usadas.CONGELADO+S.rampla_pos_usadas.VACIO)+'</td><td style="text-align:right">$'+nf(Math.round(APT/AKG))+'</td><td style="text-align:right;color:#2E7D32">$'+nf(Math.round(APT))+'</td><td></td></tr>';
+  h+='</table><div style="font-size:9px;color:#888;margin-top:3px">Aporte = (precio de venta promedio reciente − costo más alto en inventario) × kilos a pedir.</div>';
   box.innerHTML=h;
   var sd=document.getElementById('sply-filtro-det'); if(sd) sd.innerHTML=sployDetalleHtml();
   try{ renderDemanda(); }catch(e){}
