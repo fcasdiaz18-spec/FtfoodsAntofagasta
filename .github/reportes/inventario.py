@@ -27,7 +27,7 @@ def lotes(DD):
         o['cj'] += x['cajas']; o['kg'] += x['kg']; o['est'] = max(o['est'], x['est']); x.get('folio') and o['fol'].append(x['folio'])
     return a
 def cortes():
-    L = subprocess.run(['git', 'log', '--since=%s' % (INI - dt.timedelta(days=6)).isoformat(), '--reverse', '--format=%h', '--', 'index.html'], cwd=REPO, capture_output=True, text=True).stdout.split()
+    L = subprocess.run(['git', 'log', '--since=%s' % (INI - dt.timedelta(days=20)).isoformat(), '--reverse', '--format=%h', '--', 'index.html'], cwd=REPO, capture_output=True, text=True).stdout.split()
     C = []
     for h in L:
         t = subprocess.run(['git', 'show', h + ':index.html'], cwd=REPO, capture_output=True, text=True).stdout
@@ -38,6 +38,7 @@ def cortes():
     a = lotes(D); k = json.dumps({m: {l: v['cj'] for l, v in z.items()} for m, z in a.items()}, sort_keys=True)
     if not C or C[-1]['k'] != k: C.append({'k': k, 'f': HOY, 'a': a})
     b = [c for c in C if c['f'] < INI][-1:]
+    if not b: sys.exit('Historial git incompleto: falta el corte de stock anterior al %s. No se genera el informe para no entregar un FEFO parcial.' % INI)
     return b + [c for c in C if c['f'] >= INI]
 def fefo(C):
     R = {}; sal_tot = 0; ev = []
