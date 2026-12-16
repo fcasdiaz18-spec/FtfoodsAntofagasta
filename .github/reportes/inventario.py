@@ -138,8 +138,10 @@ if __name__ == '__main__':
     h, S = armar(); fn = os.path.join(OUT, 'Inventario critico y FEFO %s-Sucursal Antofagasta.pdf' % HOY.strftime('%d-%m-%Y')); asyncio.run(pdf(h, fn)); m, t = correo(S, fn)
     print('PDF', fn, '| críticos', n0(S['kc']), 'kg', S['n'], 'SKU | FEFO', S['cjF'], 'de', S['tot'], '| pendientes', len(S['pend']))
     if '--enviar' not in sys.argv: print(t); sys.exit(0)
-    DEST = [x for x in json.load(open(os.path.join(ROOT, 'destinatarios_inventario.json'), encoding='utf-8'))['para'] if '@' in x]
-    U = os.environ['SMTP_USER']; m['From'] = os.environ.get('SMTP_FROM') or U; m['To'] = ', '.join(DEST); port = int(os.environ.get('SMTP_PORT') or 587); ctx = ssl.create_default_context()
+    CFG = json.load(open(os.path.join(ROOT, 'destinatarios_inventario.json'), encoding='utf-8')); DEST = [x for x in CFG['para'] if '@' in x]; CC = [x for x in CFG.get('cc', []) if '@' in x]
+    U = os.environ['SMTP_USER']; m['From'] = os.environ.get('SMTP_FROM') or U; m['To'] = ', '.join(DEST)
+    if CC: m['Cc'] = ', '.join(CC)
+    port = int(os.environ.get('SMTP_PORT') or 587); ctx = ssl.create_default_context()
     s = smtplib.SMTP_SSL(os.environ['SMTP_HOST'], port, context=ctx) if port == 465 else smtplib.SMTP(os.environ['SMTP_HOST'], port)
     if port != 465: s.starttls(context=ctx)
-    s.login(U, os.environ['SMTP_PASS']); s.send_message(m); s.quit(); print('enviado a', len(DEST), 'destinatarios')
+    s.login(U, os.environ['SMTP_PASS']); s.send_message(m); s.quit(); print('enviado a', len(DEST) + len(CC), 'destinatarios')

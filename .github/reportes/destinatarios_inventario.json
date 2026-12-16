@@ -1,7 +1,10 @@
 {
-  "_nota": "Informe de inventario crítico y FEFO. Se activa cuando Felipe valide la prueba.",
+  "_nota": "Informe de inventario crítico y FEFO: lunes a viernes 8:00. 'para' = destinatarios, 'cc' = con copia.",
   "para": [
     "katherine.merino@ftfoods.cl",
     "despacho.antofagasta@frigotemuco.cl"
+  ],
+  "cc": [
+    "felipe.castillo@ftfoods.cl"
   ]
 }
