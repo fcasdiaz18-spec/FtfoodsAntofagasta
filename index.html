@@ -11421,8 +11421,14 @@ function rampFmt(f){ var d=repPd(f); return ['dom','lun','mar','mié','jue','vie
 var RAMP_OPEN={};
 function rampTipo(mat){ var p=((D.supply||{}).prod||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; if(p) return p.tipo;
   var s=(D.stock_full||[]).filter(function(x){return String(x.mat)===String(mat);})[0]; return (s&&typeof tipoRule==='function')?tipoRule(s.cat,s.desc):'CONGELADO'; }
+// Tipo de cada producto y del camión: congelado, vacío o mixto
+function rampItTipo(it){ var m=String(it[0]), p=((D.supply||{}).prod||[]).filter(function(x){return String(x.mat)===m;})[0]; if(p) return p.tipo;
+  return /\bVAC\b/.test(it[1])&&!/HAMB|A PUNTO|FUNDO SUR|CHURRASC/.test(it[1])?'VACIO':rampTipo(m); }
+function rampCarga(items,txt){ var o={CONGELADO:0,VACIO:0}; (items||[]).forEach(function(it){ o[rampItTipo(it)]+=it[2]; });
+  var k=o.CONGELADO&&o.VACIO?'MIXTO':o.VACIO?'VACIO':o.CONGELADO?'CONGELADO':/mixto/i.test(txt)?'MIXTO':/vac[ií]o|neuland/i.test(txt)?'VACIO':/congelad/i.test(txt)?'CONGELADO':''; return {k:k,c:o.CONGELADO,v:o.VACIO}; }
+function rampBadge(q){ var T={CONGELADO:['❄️ Congelado','#1F5F8B','#E1F0FA'],VACIO:['🥩 Vacío','#9C1C1C','#FBE7E7'],MIXTO:['🔀 Mixto','#6A4A00','#FFF0CC']}[q.k]; return T?'<span style="background:'+T[2]+';color:'+T[1]+';border-radius:12px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap">'+T[0]+'</span>':''; }
 function rampPos(){ var P=(D.supply||{}).params||{}, KM=P.kg_pos_mat||{}, KT=P.kg_pal_tipo||{}, o={CONGELADO:0,VACIO:0};
-  rampPend().forEach(function(r){ r.items.forEach(function(it){ var t=/VAC$|VAC\b/.test(it[1])?'VACIO':rampTipo(it[0]), k=rampKgcIt(it), kg=k?k*it[2]:it[2]*20, kp=KM[String(it[0])]||KT[t]||P.kg_pos||923; o[t]=(o[t]||0)+kg/kp; }); });
+  rampPend().forEach(function(r){ r.items.forEach(function(it){ var t=rampItTipo(it), k=rampKgcIt(it), kg=k?k*it[2]:it[2]*20, kp=KM[String(it[0])]||KT[t]||P.kg_pos||923; o[t]=(o[t]||0)+kg/kp; }); });
   o.CONGELADO=Math.ceil(o.CONGELADO); o.VACIO=Math.ceil(o.VACIO); return o; }
 function rampAjusteSupply(){
   var S=D.supply; if(!S||!S.prod||!S.cam) return; var P=S.params, LTR=P.ltr, EC=rampEnCamino(), IN=rampPos();
@@ -11468,10 +11474,10 @@ function rampRender(){
   if(!T.length) h+='<div style="font-size:11.5px;color:#888">Sin camiones en camino. Cada rampla se borra sola al pasar su día de llegada, o antes si el stock ya muestra su ingreso.</div>';
   h+='<div style="display:flex;gap:10px;flex-wrap:wrap">'+T.map(function(t){var on=!!RAMP_OPEN[t.id];
     return '<div role="button" onclick="rampTog(\''+t.id+'\')" style="cursor:pointer;flex:1;min-width:230px;max-width:380px;border:'+(on?'2px solid #1F4E79':'1px solid #D5DEE8')+';background:'+(on?'#EAF1F8':'#fff')+';border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.06)">'
-      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div style="font-size:26px;line-height:1">'+(t.sap?'📦':'🚛')+'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:26px;line-height:1">'+(t.sap?'📦':'🚛')+'</span>'+rampBadge(t.q=rampCarga(t.sap?(D.transito||[]).map(function(x){return [x.mat,x.desc,x.total_cajas];}):t.r.items,t.sap?'':(t.r.asunto||'')+' '+(t.r.nota||'')))+'</div>'
       +(t.eta?'<div style="background:#1F4E79;color:#fff;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:800">Llega '+rampFmt(t.eta)+'</div>':'<div style="background:#888;color:#fff;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700">En SAP</div>')+'</div>'
       +'<div style="font-size:12px;font-weight:800;margin-top:5px">'+repE(t.tit)+'</div><div style="font-size:10px;color:#777">'+repE(t.sub)+'</div>'
-      +'<div style="display:flex;gap:14px;margin-top:6px;font-size:11px">'+(t.pal?'<span><b style="font-size:15px">'+t.pal+'</b> pallets</span>':'')+'<span><b style="font-size:15px">'+nI(t.cj)+'</b> cajas</span><span><b style="font-size:15px">'+nI(t.kg)+'</b> kg</span><span><b style="font-size:15px">'+t.n+'</b> SKU</span></div>'
+      +'<div style="display:flex;gap:14px;margin-top:6px;font-size:11px">'+(t.pal?'<span><b style="font-size:15px">'+t.pal+'</b> pallets</span>':'')+'<span><b style="font-size:15px">'+nI(t.cj)+'</b> cajas</span><span><b style="font-size:15px">'+nI(t.kg)+'</b> kg</span><span><b style="font-size:15px">'+t.n+'</b> SKU</span></div>'+(t.q.k==='MIXTO'?'<div style="font-size:10.5px;color:#6A4A00;margin-top:3px">❄️ '+nI(t.q.c)+' cajas congelado · 🥩 '+nI(t.q.v)+' cajas vacío</div>':'')
       +'<div style="font-size:10px;color:#1F4E79;margin-top:4px">'+(on?'▲ ocultar detalle':'▼ ver detalle')+'</div></div>';}).join('')+'</div>';
   T.forEach(function(t){ if(!RAMP_OPEN[t.id]) return;
     h+='<div class="card" style="margin-top:10px;border-left:4px solid #1F4E79"><div style="font-size:12px;font-weight:800;color:#1F4E79">'+(t.sap?'📦':'🚛')+' '+repE(t.tit)+(t.eta?' · llega '+rampFmt(t.eta):'')+'</div>'+(!t.sap&&t.nota&&t.n?'<div style="font-size:11px;color:#555;margin-top:3px">'+repE(t.nota)+'</div>':'')
