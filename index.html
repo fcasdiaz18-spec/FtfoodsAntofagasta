@@ -3140,7 +3140,10 @@ function buildStockTable(){
 }
 // ===== Productos en stock sin precio en lista (solo Felipe): se les pone Lista A / V aquí, queda en el panel para todos (Firestore panel/precios_nuevos) y se envía a Marcela para SAP =====
 // La lista oficial cargada manda: lo guardado aquí solo rellena lo que esa lista no trae.
-var SINP_FS={}, SINP_ED={}, SINP_MAIL='marcela.cordero@ftfoods.cl', _sinpB=null;
+// Precios que Felipe dictó por chat (16-12-2026): V = precio dado, A = V + $300. Lo que se guarde después en el panel (con ts) manda sobre esto.
+var SINP_SEED={"68192":{"a":9290,"v":8990,"desc":"POSTA ROSADA V CON","cat":"VACUNO IMPORTADO","marca":"","f":"2026-12-16","env":""},"20897":{"a":4290,"v":3990,"desc":"MONDONGO CON W","cat":"SUBPRODUCTOS","marca":"","f":"2026-12-16","env":""},"20448":{"a":4590,"v":4290,"desc":"CHUNCHUL GRUESO CON","cat":"SUBPRODUCTOS","marca":"","f":"2026-12-16","env":""},"25152":{"a":2290,"v":1990,"desc":"CUERO DE CERDO","cat":"CERDO","marca":"","f":"2026-12-16","env":""},"67726":{"a":22290,"v":21990,"desc":"ENTRAÑA V NEULAND FT VAC","cat":"VACUNO IMPORTADO","marca":"","f":"2026-12-16","env":""},"17997":{"a":6590,"v":6290,"desc":"HAMB. BRISKET 125GR A PUNTO CON","cat":"ELABORADOS","marca":"A Punto","f":"2026-12-16","env":""},"71081":{"a":6590,"v":6290,"desc":"HAMB. BRISKET 185GR A PUNTO VAC 7","cat":"ELABORADOS","marca":"A Punto","f":"2026-12-16","env":""},"17964":{"a":6490,"v":6190,"desc":"NUGGETS 10X0,4 FUNDO SUR CON","cat":"ELABORADOS","marca":"Fundo Sur","f":"2026-12-16","env":""},"14040":{"a":3590,"v":3290,"desc":"HUESO CARNUDO PORC CON R","cat":"VACUNO CONGELADO - DESPOSTE","marca":"","f":"2026-12-16","env":""},"20296":{"a":4590,"v":4290,"desc":"CHUNCHULES CON L","cat":"SUBPRODUCTOS","marca":"","f":"2026-12-16","env":""}};
+function sinPSeed(F){ Object.keys(SINP_SEED).forEach(function(m){ var x=F[m], d=SINP_SEED[m]; if(!x||(!x.ts&&(x.a!==d.a||x.v!==d.v))) F[m]=JSON.parse(JSON.stringify(d)); }); return F; }
+var SINP_FS=sinPSeed({}), SINP_ED={}, SINP_MAIL='marcela.cordero@ftfoods.cl', _sinpB=null;
 function sinPAbierto(){ var b=document.getElementById('sinp-box'); return !!(b&&b.style.display==='block'); }
 function sinPBase(){ if(_sinpB) return _sinpB; var M={}; (D.precios||[]).forEach(function(p){ if(p.fs) return; var o={a:p._a0!=null?p._a0:(p.precio_a||0),v:p._v0!=null?p._v0:(p.precio_vol||0)}; M[String(p.mat)]=o; String(p.mat).split('-').forEach(function(k){k=k.trim();if(k&&!M[k])M[k]=o;}); });
   (D.precios_oriental||[]).forEach(function(p){ if(p.precio>0&&!M[String(p.mat)]) M[String(p.mat)]={a:p.precio,v:p.precio}; }); return (_sinpB=M); }
@@ -3206,7 +3209,7 @@ function renderSinP(){ var box=document.getElementById('sinp-box'); if(!box) ret
 function sinPSave(o,fin){ if(typeof fsDB==='undefined'||!fsDB){ alert('Sin conexión con la base del panel: el precio no quedó guardado. Intenta de nuevo.'); return; }
   fsDB.collection('panel').doc('precios_nuevos').set({m:o,upd:Date.now()},{merge:true}).then(function(){ Object.keys(o).forEach(function(m){SINP_FS[m]=o[m];}); fin&&fin(); sinPRefresh(); }).catch(function(e){ alert('No se pudo guardar: '+(e&&e.message||e)); }); }
 function sinPGuardar(cb){ var R={}, o={}, mal=[], bajo=[]; sinPRows().forEach(function(r){R[r.mat]=r;});
-  Object.keys(SINP_ED).forEach(function(m){ var r=R[m]; if(!r) return; var a=sinPVal(m,'a'), v=sinPVal(m,'v'), c=costoDe(m)||0; if((a&&a<100)||(v&&v<100)||(a&&v&&v>a)) mal.push(m+' '+r.desc); if(c&&((a&&a<c)||(v&&v<c))) bajo.push(m+' '+r.desc); o[m]={a:a,v:v,desc:r.desc,cat:r.cat,marca:r.marca||'',f:repIso(new Date()),env:''}; });
+  Object.keys(SINP_ED).forEach(function(m){ var r=R[m]; if(!r) return; var a=sinPVal(m,'a'), v=sinPVal(m,'v'), c=costoDe(m)||0; if((a&&a<100)||(v&&v<100)||(a&&v&&v>a)) mal.push(m+' '+r.desc); if(c&&((a&&a<c)||(v&&v<c))) bajo.push(m+' '+r.desc); o[m]={a:a,v:v,desc:r.desc,cat:r.cat,marca:r.marca||'',f:repIso(new Date()),env:'',ts:Date.now()}; });
   if(!Object.keys(o).length){ if(cb) cb(); else alert('No hay precios nuevos por guardar.'); return; }
   if(mal.length){ alert('Revisa estos precios (Lista V mayor que Lista A, o valor muy bajo):\n'+mal.join('\n')); return; }
   if(bajo.length&&!confirm('Estos precios quedan bajo el costo:\n'+bajo.join('\n')+'\n\n¿Guardar igual?')) return;
@@ -3224,8 +3227,9 @@ function sinPEnviar(){ if(Object.keys(SINP_ED).length){ sinPGuardar(sinPEnviar);
   var M=sinPCorreo(L), a=document.createElement('a'); a.href='mailto:'+SINP_MAIL+'?subject='+encodeURIComponent(M.s)+'&body='+encodeURIComponent(M.b); document.body.appendChild(a); a.click(); a.remove();
   var o={}; L.forEach(function(r){ var x=JSON.parse(JSON.stringify(r.x)); x.env=repIso(new Date()); o[r.mat]=x; }); sinPSave(o); }
 function sinPListen(){ if(sinPListen.on||typeof fsDB==='undefined'||!fsDB||!currentUserEmail) return; sinPListen.on=1;
-  try{ fsDB.collection('panel').doc('precios_nuevos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SINP_FS=(x&&x.m)||{}; sinPRefresh(); },function(){ sinPListen.on=0; }); }catch(e){ sinPListen.on=0; } }
+  try{ fsDB.collection('panel').doc('precios_nuevos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SINP_FS=sinPSeed((x&&x.m)||{}); sinPRefresh(); },function(){ sinPListen.on=0; }); }catch(e){ sinPListen.on=0; } }
 setInterval(function(){ try{ sinPListen(); sinPBtn(); }catch(e){} },2500);
+window.addEventListener('load',function(){ try{ sinPRefresh(); }catch(e){ console.error(e); } });
 var stockMarcaFilt='';
 function stkMarcaBtns(){
   var b=document.getElementById('fb-stock-marca'); if(!b) return;
