@@ -5973,7 +5973,8 @@ function irRec(lbl,av,mtxt,extra,pct,vn2){
       +'<div class="bn-av" style="border-color:'+col+';background:'+col+'18">'+(typeof mascPose==='function'?'<img src="'+mascPose(mascOf(vn),'ok')+'" alt="">':ini)+'</div>'
       +'<div style="min-width:0"><div class="bn-nm">'+vn+'</div><div class="bn-sb"><i style="background:'+col+'"></i>'+(typeof mascOf==='function'&&mascOf(vn)==='vaca'?'Vendedora':'Vendedor')+' · Antofagasta</div></div>'
       +(isV?'<span style="margin-left:auto;background:#DAEEF3;color:#1F4E79;padding:3px 8px;border-radius:5px;font-size:10px">KPI Binario</span>':'')
-      +'</div>';
+      +'</div>'
+      +(function(){ var q=molClientes(vn); return '<div title="Informativo: no suma al bono" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;background:#F6F0FA;border-radius:7px;padding:6px 9px;margin:6px 0 2px"><span style="font-weight:600;color:#333">👥 Clientes con molida este mes</span><span style="white-space:nowrap"><b style="font-size:13px;color:#6A3A8A">'+q.n+'</b> <span style="color:#777">de '+q.a+' ('+Math.round(q.p)+'%)</span></span></div>'; })();
     if(isV){
       var cli2=D.bono.cli_count[vn]||0; var mc2=mt.concretados||65; var pc=Math.round(cli2/mc2*100);
       var kgf=D.bono.kg_fs[vn]||0; var mfs=mt.fs_kg||100; var pf=Math.round(kgf/mfs*100);
@@ -6709,16 +6710,21 @@ function molMetaMsg(vn){
   var fa=mt-kg;
   return {ok:false,p:p,kg:kg,mt:mt,t:'Molida: llevas '+molFmt(kg)+' de '+molFmt(mt)+' kg ('+molFmt(p)+'%). Te faltan '+molFmt(fa)+' kg, ≈ '+molFmt(dr?fa/dr:fa)+' kg por día. Tus kilos son los de toda la sucursal.',z:zt};
 }
+// Clientes con compra de molida en el mes (venta neta positiva) sobre los clientes con compra del vendedor o de la zona
+function molClientes(vn){ var A={}, M={}; (D.clientes||[]).forEach(function(c){ if(vn!=='Todos'&&c.vend!==vn) return; if(c.fact>0) A[c.cod_cli]=1;
+    var t=0; (c.productos||[]).forEach(function(p){ if(/MOLID/i.test(p.prod||'')) t+=p.fact||0; }); if(t>0) M[c.cod_cli]=1; });
+  var a=Object.keys(A).length, n=Object.keys(M).length; return {n:n,a:a,p:a?n/a*100:0}; }
+function molCliTag(vn,fs){ var q=molClientes(vn); return '<span title="Clientes que compraron molida este mes, de '+q.a+' con compra" style="font-size:'+(fs||11)+'px;font-weight:800;color:#6A3A8A">👥 '+q.n+(q.n===1?' cliente':' clientes')+' <span style="font-weight:600;color:#888">('+Math.round(q.p)+'%)</span></span>'; }
 function focoMolSucHtml(){
   var f=focoMolData('Todos'), fmt=function(v,d){return v.toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
   var mc=function(m){return m<0?'#C00000':m<8?'#ED7D31':'#375623';};
   var K=D.kpis||{}, dt=K.dias_trabajados||0, dtot=K.dias_totales||0, proy=dt?f.kg/dt*dtot:0;
-  var vs=Object.keys(D.bono.metas||{}).filter(function(v){return v!=='Cuenta Sucursal';}).map(function(v){var x=focoMolData(v);return {v:v,kg:x.kg,mgp:x.mgp,mt:molMetaV(v)||0};}).sort(function(a,b){return b.kg-a.kg;});
+  var vs=Object.keys(D.bono.metas||{}).filter(function(v){return v!=='Cuenta Sucursal';}).map(function(v){var x=focoMolData(v);return {v:v,kg:x.kg,mgp:x.mgp,mt:molMetaV(v)||0,q:molClientes(v)};}).sort(function(a,b){return b.kg-a.kg;});
   var z=molZona(), zc=z.pct>=100?'#2E7D32':z.pct>=dt/(dtot||1)*100?'#C9A227':'#C62828';
   var med=['\u{1F947}','\u{1F948}','\u{1F949}'];
   var rk=vs.map(function(x,i){return '<tr><td style="padding:4px 6px;width:22px">'+(med[i]||(i+1)+'º')+'</td><td style="padding:4px 6px;font-weight:600;color:'+(D.colores[x.v]||'#333')+'">'+x.v+'</td>'
       +'<td style="padding:4px 6px;text-align:right;font-weight:700">'+fmt(x.kg,1)+' kg</td><td style="padding:4px 6px;text-align:right;color:#666">'+(x.mt?fmt(x.mt,0):'—')+'</td>'
-      +'<td style="padding:4px 6px;text-align:right;font-weight:700;color:'+(x.mt&&x.kg>=x.mt?'#2E7D32':'#C55A11')+'">'+(x.mt?fmt(x.kg/x.mt*100,0)+'%'+(x.kg>=x.mt?' ✅':''):'')+'</td><td style="padding:4px 6px;text-align:right">'+(f.kg?fmt(x.kg/f.kg*100,1)+'%':'')+'</td>'
+      +'<td style="padding:4px 6px;text-align:right;font-weight:700;color:'+(x.mt&&x.kg>=x.mt?'#2E7D32':'#C55A11')+'">'+(x.mt?fmt(x.kg/x.mt*100,0)+'%'+(x.kg>=x.mt?' ✅':''):'')+'</td><td style="padding:4px 6px;text-align:right">'+(f.kg?fmt(x.kg/f.kg*100,1)+'%':'')+'</td><td style="padding:4px 6px;text-align:right;white-space:nowrap" title="Clientes con molida de los clientes con compra este mes"><b style="color:#6A3A8A">'+x.q.n+'</b> <span style="color:#888">de '+x.q.a+' ('+fmt(x.q.p,0)+'%)</span></td>'
       +'<td style="padding:4px 6px;text-align:right;font-weight:700;color:'+mc(x.mgp)+'">'+fmt(x.mgp,1)+'%</td></tr>';}).join('');
   var sk=f.L.map(function(p){return '<tr><td style="padding:4px 6px;color:#666">'+p.cod+'</td><td style="padding:4px 6px">'+p.prod+'</td><td style="padding:4px 6px;text-align:right;font-weight:600;white-space:nowrap">'+fmt(p.kg,1)+' kg</td>'
       +'<td style="padding:4px 6px;text-align:right">'+(f.kg?fmt(p.kg/f.kg*100,1)+'%':'')+'</td><td style="padding:4px 6px;text-align:right;font-weight:700;color:'+mc(p.mg)+'">'+fmt(p.mg,1)+'%</td></tr>';}).join('');
@@ -6728,6 +6734,7 @@ function focoMolSucHtml(){
     +'<span style="font-size:20px">\u{1F3AF}</span><span style="font-size:13px;font-weight:800;color:#C55A11;letter-spacing:.3px">FOCO CONCURSO MOLIDAS — TOTAL SUCURSAL</span>'
     +'<span style="font-size:9px;background:#fff;border:1px solid #ED7D31;color:#C55A11;padding:1px 6px;border-radius:4px">Concurso aparte · no es el bono · meta distinta</span>'
     +'<span style="margin-left:auto;font-size:16px;font-weight:800;color:#1F4E79">'+fmt(f.kg,1)+' kg</span>'
+    +molCliTag('Todos',12)
     +'<span style="font-size:12px;font-weight:700;color:'+mc(f.mgp)+'">Mg '+fmt(f.mgp,1)+'%</span>'
     +'<span style="font-size:12px;font-weight:800;color:'+zc+'">'+fmt(z.pct,0)+'% de '+fmt(z.meta,0)+' kg</span>'
     +'<span style="font-size:11px;color:#666">Proy. mes ≈ '+fmt(proy,0)+' kg</span>'
@@ -6740,10 +6747,12 @@ function focoMolSucHtml(){
     +'<div style="font-size:10px;color:#888;margin-top:3px">'+(MOL_META.sig?MOL_META.sig.mes+': meta zona '+fmt(MOL_META.sig.zona,0)+' kg. ':'Segundo mes del concurso. ')+'La zona gana con los dos meses al 100%.</div>'
     +'</div>'
     +'<div style="padding:0 12px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">'
-    +'<div><div style="font-size:11px;font-weight:700;color:#C55A11;margin:2px 0 4px">Ranking vendedores</div><table style="width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:6px">'+th(['','Vendedor','Kilos','Meta','% meta','% suc.','Margen %'])+rk+'</table></div>'
+    +'<div style="overflow-x:auto"><div style="font-size:11px;font-weight:700;color:#C55A11;margin:2px 0 4px">Ranking vendedores</div><table style="width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:6px">'+th(['','Vendedor','Kilos','Meta','% meta','% suc.','Clientes','Margen %'])+rk
+      +(function(){ var T=molClientes('Todos'), cs=molClientes('Cuenta Sucursal'), c=function(x,e){return '<td style="padding:4px 6px;text-align:right;white-space:nowrap'+(e||'')+'">'+x+'</td>';};
+        return '<tr style="border-top:1px solid #e5e5e5;font-weight:700"><td></td><td style="padding:4px 6px">Total zona'+(cs.n?'<div style="font-size:9px;font-weight:400;color:#888">incluye '+cs.n+' de Cuenta Sucursal</div>':'')+'</td>'+c(fmt(f.kg,1)+' kg')+c(fmt(z.meta,0))+c(fmt(z.pct,0)+'%')+c('')+c('<span style="color:#6A3A8A">'+T.n+'</span> <span style="color:#888;font-weight:400">de '+T.a+' ('+fmt(T.p,0)+'%)</span>')+c(fmt(f.mgp,1)+'%')+'</tr>'; })()+'</table></div>'
     +'<div><div style="font-size:11px;font-weight:700;color:#C55A11;margin:2px 0 4px">Detalle por SKU</div><table style="width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:6px">'+th(['SKU','Producto','Kilos','% mix','Margen %'])+sk
     +'<tr style="border-top:1px solid #e5e5e5;font-weight:700"><td></td><td style="padding:4px 6px">Total sucursal</td><td style="padding:4px 6px;text-align:right;white-space:nowrap">'+fmt(f.kg,1)+' kg</td><td></td><td style="padding:4px 6px;text-align:right;color:'+mc(f.mgp)+'">'+fmt(f.mgp,1)+'%</td></tr></table></div>'
-    +'</div><div style="font-size:9px;color:#999;padding:0 12px 10px">Incluye todo SKU de carne molida, todos los vendedores de la sucursal. Avance al '+(K.fecha||'')+' ('+dt+'/'+dtot+' días).</div></details>';
+    +'</div><div style="font-size:9px;color:#999;padding:0 12px 10px">Incluye todo SKU de carne molida, todos los vendedores de la sucursal. Clientes: los que compraron molida este mes, sobre los que tienen compra. Avance al '+(K.fecha||'')+' ('+dt+'/'+dtot+' días).</div></details>';
 }
 var motivShown=false;
 var MOTIV_VENDS=['Helen Carreño','Viviangel Sánchez','Carolina Aracena','Hernán Angulo','Apolonides Agurto','Aníbal Marín'];
@@ -7143,6 +7152,7 @@ function focoMolHtml(vn){
     +'<span style="font-size:9px;background:#fff;border:1px solid #ED7D31;color:#C55A11;padding:1px 6px;border-radius:4px">No es parte del bono</span>'
     +'<span style="margin-left:auto;font-size:13px;font-weight:800;color:#1F4E79">'+fmt(f.kg,1)+' kg'+(mm?' <span style="font-weight:600;color:#888">/ '+fmt(mm.mt,0)+'</span>':'')+'</span>'
     +(mm?'<span style="font-size:11px;font-weight:800;color:'+(mm.ok?'#2E7D32':'#C55A11')+'">'+fmt(mm.p,0)+'% meta'+(mm.ok?' ✅':'')+'</span>':'')
+    +molCliTag(vn)
     +'<span style="font-size:11px;font-weight:700;color:'+mc(f.mgp)+'">Mg '+fmt(f.mgp,1)+'%</span>'
     +'<span style="font-size:10px;color:#888">'+f.L.length+' SKU ▾</span></summary>'
     +(mm?'<div style="margin:0 10px 8px;background:'+(mm.ok?'#E8F5E9':'#fff')+';border:1px solid '+(mm.ok?'#A5D6A7':'#F4C9A5')+';border-radius:6px;padding:7px 10px;font-size:11px;color:#333">'+mm.t+'<div style="color:#666;margin-top:3px">'+mm.z+'</div></div>':'')
