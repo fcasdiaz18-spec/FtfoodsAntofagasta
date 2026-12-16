@@ -140,6 +140,7 @@ if __name__ == '__main__':
     print('PDF', fn, '| críticos', n0(S['kc']), 'kg', S['n'], 'SKU | FEFO', S['cjF'], 'de', S['tot'], '| pendientes', len(S['pend']))
     if '--enviar' not in sys.argv: print(t); sys.exit(0)
     CFG = json.load(open(os.path.join(ROOT, 'destinatarios_inventario.json'), encoding='utf-8')); DEST = [x for x in CFG['para'] if '@' in x]; CC = [x for x in CFG.get('cc', []) if '@' in x]
+    if os.environ.get('SOLO_COPIA') == '1': DEST, CC = CC, []  # reenvío solo a Felipe, sin repetirlo a Katherine ni Despacho
     U = os.environ['SMTP_USER']; m['From'] = os.environ.get('SMTP_FROM') or U; m['To'] = ', '.join(DEST)
     if CC: m['Cc'] = ', '.join(CC)
     port = int(os.environ.get('SMTP_PORT') or 587); ctx = ssl.create_default_context()
