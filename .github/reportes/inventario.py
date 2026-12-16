@@ -129,12 +129,25 @@ async def pdf(h, fn):
 def correo(S, fn):
     m = EmailMessage(); top = S['pend'][:3]
     m['Subject'] = 'Inventario crítico y FEFO · Antofagasta · %s' % HOY.strftime('%d-%m-%Y')
-    L = ['%s %s: %s cj del lote %s (%s días)' % (r['mat'], html.unescape(nom(r['d'])), r['quedan'][0]['cj'], r['quedan'][0]['lote'], r['quedan'][0]['est']) for r in top]
-    t = ('Hola Katherine, hola equipo de despacho:\n\nLes comparto el informe de inventario crítico y FEFO para ordenar los próximos despachos y evitar que producto antiguo se nos quede en cámara.\n\n'
-         'Hoy tenemos %s kg críticos en %d productos. Del %s salieron %s cajas de lotes más nuevos mientras quedaba un lote más antiguo del mismo código.\n\n' % (n0(S['kc']), S['n'], S['per'], n0(S['cjF'])))
-    if L: t += 'Para partir, les pido sacar primero:\n' + '\n'.join('- ' + x for x in L) + '\n\n'
-    t += 'El detalle con lotes y folios va en el PDF adjunto. Si alguna salida fue por pedido de un lote específico, respóndanme y la descartamos.\n\nGracias por el apoyo.\n\nFelipe Castillo\nFT Foods Antofagasta'
-    m.set_content(t); m.add_attachment(open(fn, 'rb').read(), maintype='application', subtype='pdf', filename=os.path.basename(fn)); return m, t
+    # Texto definido por Felipe (16-12-2026). Cifras y prioridades se calculan con el último stock cargado.
+    pl = lambda n, a, b: a if n == 1 else b
+    cor = lambda d: html.unescape(nom(d)).replace('MOLIDA DE VACUNO', 'MOLIDA VACUNO')
+    SIT = ['🔴 %s kg críticos en %d %s.' % (n0(S['kc']), S['n'], pl(S['n'], 'producto', 'productos'))]
+    SIT.append('⚠️ %s %s, manteniendo lotes anteriores del mismo código.' % (n0(S['cjF']), pl(S['cjF'], 'caja de lotes más nuevos despachada', 'cajas de lotes más nuevos despachadas')) if S['cjF'] else '✅ Sin salidas fuera de FEFO en los últimos %d días.' % DIAS)
+    PRI = ['%s %s: %s cj. | %s días.' % (r['mat'], cor(r['d']), r['quedan'][0]['cj'], r['quedan'][0]['est']) for r in top]
+    BL = [('p', 'Hola Katherine, Ana María:'), ('p', '¡Vamos con todo! 💪'),
+          ('p', 'Les comparto el informe actualizado de inventario crítico para priorizar la rotación FEFO y evitar que productos antiguos permanezcan en cámara.'),
+          ('h', '📊 Situación actual:'), ('l', SIT)]
+    if PRI: BL += [('h', '🎯 Prioridades de despacho:'), ('l', PRI)]
+    BL += [('p', '📎 El PDF adjunto contiene el detalle de lotes y folios.'),
+           ('p', 'Si alguna salida respondió a una solicitud específica de cliente, agradeceré que me lo informen para revisarla.'),
+           ('p', '🤝 Cuento con el compromiso de todos para mejorar nuestra rotación, respetar FEFO y evitar pérdidas por antigüedad.'),
+           ('p', '¡Muchas gracias por el apoyo!'), ('f', ['Felipe Castillo', 'FT Foods Antofagasta'])]
+    t = '\n\n'.join('\n'.join('* ' + x for x in v) if k == 'l' else '\n'.join(v) if k == 'f' else v for k, v in BL)
+    hb = ''.join('<ul style="margin:4px 0 14px;padding-left:22px">' + ''.join('<li style="margin:3px 0">%s</li>' % E(x) for x in v) + '</ul>' if k == 'l'
+                 else '<p style="margin:14px 0 4px"><b>%s</b></p>' % E(v) if k == 'h' else '<p style="margin:14px 0 0"><b>%s</b><br>%s</p>' % tuple(map(E, v)) if k == 'f'
+                 else '<p style="margin:0 0 12px">%s</p>' % E(v) for k, v in BL)
+    m.set_content(t); m.add_alternative('<div style="font-family:Calibri,Arial,sans-serif;font-size:15px;line-height:1.45;color:#241F1F;max-width:640px">' + hb + '</div>', subtype='html'); m.add_attachment(open(fn, 'rb').read(), maintype='application', subtype='pdf', filename=os.path.basename(fn)); return m, t
 if __name__ == '__main__':
     h, S = armar(); fn = os.path.join(OUT, 'Inventario critico y FEFO %s-Sucursal Antofagasta.pdf' % HOY.strftime('%d-%m-%Y')); asyncio.run(pdf(h, fn)); m, t = correo(S, fn)
     print('PDF', fn, '| críticos', n0(S['kc']), 'kg', S['n'], 'SKU | FEFO', S['cjF'], 'de', S['tot'], '| pendientes', len(S['pend']))
