@@ -63,6 +63,22 @@ try{
   var fsDB=firebase.firestore();
   var fsAuth=firebase.auth(); try{ fsAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(_e){}
 }catch(e){ var fsDB=null; var fsAuth=null; }
+// ===== "Ver como" (solo Felipe): el panel se carga con el perfil de otro usuario, en solo lectura. Dura lo que dure esta pestaña del navegador =====
+var VC=''; try{ VC=sessionStorage.getItem('ft_ver_como')||''; }catch(e){}
+var VC_REAL='', vcClick=0;
+if(VC){
+  window.addEventListener('pointerdown',function(){ vcClick=Date.now(); },true);
+  // nada se escribe en la base: se lee igual que el usuario, pero guardar, editar o borrar no hace nada
+  var vcNo=function(){ if(Date.now()-vcClick<1500&&typeof vcToast==='function') vcToast(); return Promise.resolve({id:'vista'}); };
+  var vcRO=function(o){ return new Proxy(o,{get:function(t,k){ if(k==='__t') return t; var v=t[k];
+    if(k==='set'||k==='update'||k==='add'||k==='delete'||k==='runTransaction') return vcNo;
+    if(k==='batch') return function(){ var b={set:function(){return b;},update:function(){return b;},delete:function(){return b;},commit:vcNo}; return b; };
+    if(typeof v!=='function') return v;
+    return function(){ var a=[].map.call(arguments,function(x){ return x&&typeof x==='object'&&x.__t||x; }), r=v.apply(t,a);
+      return r&&typeof r==='object'&&typeof r.then!=='function'&&(typeof r.onSnapshot==='function'||typeof r.collection==='function')?vcRO(r):r; }; }}); };
+  if(fsDB) fsDB=vcRO(fsDB);
+  try{ var vcSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(this===window.localStorage&&!/^fire/i.test(k)) return; return vcSet.call(this,k,v); }; }catch(e){}
+}
 
 </script>
 <style>
@@ -77,6 +93,10 @@ body.locked #login-gate{display:flex;}
 .lg-btn:disabled{opacity:.6;cursor:default;}
 .lg-err{color:#C00000;font-size:12px;margin-top:10px;display:none;}
 body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0f0;color:#1a1a1a;font-size:14px;}
+#vc-sel{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:11.5px;font-weight:700;max-width:185px;cursor:pointer}#vc-sel option,#vc-sel optgroup{color:#222;background:#fff}#vc-sel.vc-on{background:#FFD54F;color:#3A2A00;border-color:#FFD54F}
+#vc-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9990;background:#FFD54F;color:#3A2A00;border-radius:24px;padding:7px 8px 7px 16px;font-size:12.5px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.28);white-space:nowrap}#vc-bar button{background:#3A2A00;color:#fff;border:0;border-radius:18px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer}
+#vc-toast{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:9991;background:#241F1F;color:#fff;border-radius:10px;padding:9px 15px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s}#vc-toast.on{opacity:1}
+@media(max-width:700px){#vc-sel{max-width:46px;padding:6px 4px}#user-badge{padding-right:0!important}#vc-bar{bottom:74px;font-size:11.5px;gap:8px;padding-left:12px}}@media print{#vc-bar,#vc-toast{display:none!important}}
 .nav{background:#9C1C1C;display:flex;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.3);padding:0 10px;min-height:50px;gap:8px;}
 .logo{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:4px 0;}
 .tabs{display:flex;overflow-x:auto;flex:1;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent;position:relative;}
@@ -2657,7 +2677,19 @@ function doLogin(){
     btn.disabled=false; btn.textContent='Ingresar';
   });
 }
+var VC_OTROS=[['Katherine Merino','katherine.merino@ftfoods.cl'],['Marcela Cordero','marcela.cordero@ftfoods.cl'],['María Bendezu','maria.bendezu@ftfoods.cl'],['Despacho Antofagasta','despacho.antofagasta@frigotemuco.cl']];
+var VC_VEND={'Aníbal Marín':'anibal.marin@ftfoods.cl','Helen Carreño':'helen.carreno@ftfoods.cl','Apolonides Agurto':'apolonides.agurto@ftfoods.cl','Hernán Angulo':'hernan.angulo@ftfoods.cl','Viviangel Sánchez':'viviangel.sanchez@ftfoods.cl','Carolina Aracena':'carolina.aracena@ftfoods.cl'};
+function vcLista(){ var em=(repState.cfg&&repState.cfg.emails)||{}; return REP_VENDS.map(function(v){ return [v,String(em[v]||VC_VEND[v]||'').toLowerCase().trim()]; }).filter(function(x){return x[1];}); }
+function vcIr(email){ try{ if(email) sessionStorage.setItem('ft_ver_como',email); else sessionStorage.removeItem('ft_ver_como'); }catch(e){} location.reload(); }
+function vcPick(sel){ var v=sel.value; if(v==='yo'){ if(VC) vcIr(''); return; } var L=vcLista().concat(VC_OTROS).filter(function(x){return x[0]===v;})[0]; if(L) vcIr(L[1]); }
+function vcNombre(){ var L=vcLista().concat(VC_OTROS).filter(function(x){return x[1]===VC;})[0]; return L?L[0]:VC; }
+function vcToast(){ var t=document.getElementById('vc-toast'); if(!t){ t=document.createElement('div'); t.id='vc-toast'; document.body.appendChild(t); } t.textContent='👁 Vista de solo lectura: no se guardó ningún cambio'; t.className='on'; clearTimeout(vcToast._t); vcToast._t=setTimeout(function(){ t.className=''; },2800); }
+function vcUI(){ if(ADMIN_EMAILS.indexOf(VC_REAL)===-1) return; var ub=document.getElementById('user-badge'); if(!ub) return; var n=VC?vcNombre():'', op=function(x){ return '<option value="'+x[0]+'"'+(x[0]===n?' selected':'')+'>'+(x[0]===n?'👁 ':'')+x[0]+'</option>'; };
+  ub.style.opacity='1'; ub.innerHTML='<select id="vc-sel" class="'+(VC?'vc-on':'')+'" onchange="vcPick(this)" title="Ver el panel como otro usuario" aria-label="Ver el panel como otro usuario"><option value="yo"'+(VC?'':' selected')+'>'+(VC?'↩ Volver a mi perfil':'★ Administrador · Felipe')+'</option><optgroup label="Ver como vendedor">'+vcLista().map(op).join('')+'</optgroup><optgroup label="Ver como equipo">'+VC_OTROS.map(op).join('')+'</optgroup></select>';
+  var b=document.getElementById('vc-bar'); if(!VC){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='vc-bar'; document.body.appendChild(b); }
+  b.innerHTML='<span>👁 Viendo como <b>'+n+'</b> · solo lectura</span><button onclick="vcIr(\'\')">Volver a mi perfil</button>'; }
 function doLogout(){
+  try{ sessionStorage.removeItem('ft_ver_como'); }catch(e){}
   if(fsAuth) fsAuth.signOut();
 }
 var ADMIN_EMAILS=['felipe.castillo@ftfoods.cl']; var HIST_EMAILS=['katherine.merino@ftfoods.cl']; var RO_EMAILS=['felipe.castillo@ftfoods.cl','katherine.merino@ftfoods.cl']; var canRO=false; function roOk(){return RO_EMAILS.indexOf(currentUserEmail)!==-1;}
@@ -2671,12 +2703,14 @@ if(fsAuth){
       document.body.classList.remove('locked');
       document.getElementById('lg-email').value='';
       document.getElementById('lg-pass').value='';
-      currentUserEmail=(user.email||'').toLowerCase();
+      currentUserEmail=VC_REAL=(user.email||'').toLowerCase();
+      if(VC){ if(ADMIN_EMAILS.indexOf(VC_REAL)===-1||VC===VC_REAL){ vcIr(''); return; } currentUserEmail=VC; }
       isAdmin=ADMIN_EMAILS.indexOf(currentUserEmail)!==-1;
       isLogistica=LOGISTICA_EMAILS.indexOf(currentUserEmail)!==-1;
       setTimeout(function(){ try{ if(document.getElementById('tc')&&document.getElementById('sb-c')) buildCliTable(); }catch(e){ console.error(e); } },0);
        canRO=roOk(); if(typeof aplicarVisibilidadRO==='function') aplicarVisibilidadRO(); setTimeout(function(){try{motivMaybeShow();}catch(e){}},1200); try{ impBtnSync(); }catch(e){} try{ sccF.v=null; renderSCC(); }catch(e){ console.error(e); }
       if(isAdmin){ opsOk=true; secOk=true; } else { opsOk=false; secOk=false; clvRestaurar(); }
+      if(VC){ opsOk=true; secOk=true; } // en "ver como" no se piden claves
       var tabSec=document.getElementById('tab-seguridad');
       if(tabSec) tabSec.style.display=isAdmin?'':'none';
       var tabLog=document.getElementById('tab-logistica');
@@ -2688,7 +2722,8 @@ if(fsAuth){
       if(tabGastos) tabGastos.style.display=isAdmin?'':'none';
       var ub=document.getElementById('user-badge');
       if(ub) ub.textContent=(isAdmin?'\u2605 Administrador \u00b7 ':'')+(user.email||'');
-      logAcceso(user);
+      vcUI();
+      if(!VC) logAcceso(user);
       if(typeof renderClientesHist==='function') renderClientesHist();
       try{ if(window.cierreMesRender) cierreMesRender(); if(typeof calDespRender==='function') calDespRender(); renderTopCli(); if(typeof renderSemCat==='function') renderSemCat(); }catch(e){ console.error(e); }
       setTimeout(function(){ try{ cfluRender(); }catch(e){ console.error(e); } },300);
