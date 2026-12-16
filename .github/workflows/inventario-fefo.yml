@@ -1,0 +1,26 @@
+name: Inventario crítico y FEFO
+on:
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Solo generar sin enviar (1) o enviar de verdad (0)'
+        default: '1'
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 150 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.48.0 && python -m playwright install --with-deps chromium
+      - name: Generar y enviar
+        env:
+          ARG: ${{ github.event.inputs.prueba == '0' && '--enviar' || '' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: python .github/reportes/inventario.py $ARG

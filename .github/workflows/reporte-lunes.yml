@@ -1,8 +1,6 @@
 name: Reporte semanal lunes 8:00
 on:
-  schedule:
-    - cron: '35 10 * * 1'   # arranca 7:35 Chile en horario de verano (UTC-3); el correo sale a las 8:00
-    - cron: '35 11 * * 1'   # arranca 7:35 Chile en horario de invierno (UTC-4)
+  # Sin 'schedule': GitHub lo atrasaba 16-20 horas. Lo dispara una tarea programada de Claude (workflow_dispatch con prueba=0).
   workflow_dispatch:
     inputs:
       prueba:
