@@ -6711,7 +6711,7 @@ function molMetaMsg(vn){
   return {ok:false,p:p,kg:kg,mt:mt,t:'Molida: llevas '+molFmt(kg)+' de '+molFmt(mt)+' kg ('+molFmt(p)+'%). Te faltan '+molFmt(fa)+' kg, ≈ '+molFmt(dr?fa/dr:fa)+' kg por día. Tus kilos son los de toda la sucursal.',z:zt};
 }
 // Clientes con compra de molida en el mes (venta neta positiva) sobre los clientes con compra del vendedor o de la zona
-function molClientes(vn){ var A={}, M={}; (D.clientes||[]).forEach(function(c){ if(vn!=='Todos'&&c.vend!==vn) return; if(c.fact>0) A[c.cod_cli]=1;
+function molClientes(vn){ var A={}, M={}; (D.clientes||[]).forEach(function(c){ if(vn!=='Todos'&&c.vend!==vn) return; A[c.cod_cli]=1;
     var t=0; (c.productos||[]).forEach(function(p){ if(/MOLID/i.test(p.prod||'')) t+=p.fact||0; }); if(t>0) M[c.cod_cli]=1; });
   var a=Object.keys(A).length, n=Object.keys(M).length; return {n:n,a:a,p:a?n/a*100:0}; }
 function molCliTag(vn,fs){ var q=molClientes(vn); return '<span title="Clientes que compraron molida este mes, de '+q.a+' con compra" style="font-size:'+(fs||11)+'px;font-weight:800;color:#6A3A8A">👥 '+q.n+(q.n===1?' cliente':' clientes')+' <span style="font-weight:600;color:#888">('+Math.round(q.p)+'%)</span></span>'; }
