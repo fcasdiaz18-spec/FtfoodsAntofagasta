@@ -1975,7 +1975,7 @@ function camDonut(c,pf){
   var R=46, C=2*Math.PI*R, col=c.pct>=95?'#C62828':c.pct>=88?'#B07A12':'#2E7D32', l=C*c.pct/100;
   var svg='<svg viewBox="0 0 120 120" width="168" height="168" role="img" aria-label="'+c.ocu+' pallets de '+c.cap+' de capacidad máxima"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#E3DDD6" stroke-width="12"/>'
     +'<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="12" stroke-dasharray="'+l.toFixed(1)+' '+(C-l).toFixed(1)+'" transform="rotate(-90 60 60)"/>'
-    +'<text x="60" y="62" text-anchor="middle" font-size="30" font-weight="800" fill="#241F1F">'+c.ocu+'</text><text x="60" y="78" text-anchor="middle" font-size="11.5" font-weight="700" fill="#444">de '+c.cap+' pallets</text></svg>';
+    +'<text x="60" y="58" text-anchor="middle" font-size="29" font-weight="800" fill="#241F1F">'+c.ocu+'</text><text x="60" y="73" text-anchor="middle" font-size="14" font-weight="800" fill="#444">de '+c.cap+'</text><text x="60" y="84" text-anchor="middle" font-size="8.5" font-weight="600" fill="#555">pallets</text></svg>';
   return '<div class="cam-c"><div class="cam-n">'+(c.t==='VACIO'?'🥩 ':'❄️ ')+c.n+'</div>'+svg
     +'<div class="cam-k"><div style="color:'+col+'"><b>'+c.pct+'%</b>ocupado</div><div style="color:'+(c.lib>0?'#2E7D32':'#C62828')+'"><b>'+c.lib+'</b>pallets libres</div></div>'
     +'<div class="cam-r"><span>Rack '+c.rack+'</span><span>Piso '+c.piso+'</span><span>Pasillo '+c.pas+'</span>'+(c.alt?'<span>Altura +'+c.alt+'</span>':'')+'</div>'
