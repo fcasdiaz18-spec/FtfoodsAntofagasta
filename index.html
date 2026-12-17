@@ -1973,12 +1973,12 @@ function camSave(id,pf){ if(!camOk()&&!opsOk) return; var box=document.getElemen
   camRender(); }
 function camDonut(c,pf){
   var R=46, C=2*Math.PI*R, col=c.pct>=95?'#C62828':c.pct>=88?'#B07A12':'#2E7D32', l=C*c.pct/100;
-  var svg='<svg viewBox="0 0 120 120" width="128" height="128"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#E4F1E4" stroke-width="16"/>'
-    +'<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="16" stroke-dasharray="'+l.toFixed(1)+' '+(C-l).toFixed(1)+'" transform="rotate(-90 60 60)"/>'
-    +'<text x="60" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="'+col+'">'+c.pct+'%</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#777">'+c.ocu+' de '+c.cap+' pallets máx.</text></svg>';
+  var svg='<svg viewBox="0 0 120 120" width="168" height="168" role="img" aria-label="'+c.ocu+' pallets de '+c.cap+' de capacidad máxima"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#E3DDD6" stroke-width="12"/>'
+    +'<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="12" stroke-dasharray="'+l.toFixed(1)+' '+(C-l).toFixed(1)+'" transform="rotate(-90 60 60)"/>'
+    +'<text x="60" y="62" text-anchor="middle" font-size="30" font-weight="800" fill="#241F1F">'+c.ocu+'</text><text x="60" y="78" text-anchor="middle" font-size="11.5" font-weight="700" fill="#444">de '+c.cap+' pallets</text></svg>';
   return '<div class="cam-c"><div class="cam-n">'+(c.t==='VACIO'?'🥩 ':'❄️ ')+c.n+'</div>'+svg
+    +'<div class="cam-k"><div style="color:'+col+'"><b>'+c.pct+'%</b>ocupado</div><div style="color:'+(c.lib>0?'#2E7D32':'#C62828')+'"><b>'+c.lib+'</b>pallets libres</div></div>'
     +'<div class="cam-r"><span>Rack '+c.rack+'</span><span>Piso '+c.piso+'</span><span>Pasillo '+c.pas+'</span>'+(c.alt?'<span>Altura +'+c.alt+'</span>':'')+'</div>'
-    +'<div class="cam-f"><b style="color:'+(c.lib>0?'#2E7D32':'#C62828')+'">'+(c.lib>0?'≈'+c.lib+' pallets libres':'Sin espacio')+'</b></div>'
     +(c.fac?'<div class="cam-x" style="color:#1F4E79">Medido '+c.pctBase+'% el '+c.fBase.split('-').reverse().slice(0,2).join('-')+' · stock '+(c.fac>=1?'+':'')+Math.round((c.fac-1)*100)+'% desde entonces ('+Math.round(c.kgB/1000)+' → '+Math.round(c.kgN/1000)+' t)</div>':'<div class="cam-x" style="color:#1F4E79">Medido '+c.pctBase+'% el '+c.fBase.split('-').reverse().slice(0,2).join('-')+'</div>')
     +'<div class="cam-x">'+c.nota+'</div>'
     +'<details class="cam-e"><summary>Ajustar</summary><div id="camf-'+pf+'-'+c.id+'" class="cam-in">'+[['pct','% ocupación'],['max','Máximo (pallets)'],['rack','Rack (pallets)'],['piso','Piso'],['pas','Pasillo'],['alt','Altura por completar']].map(function(k){return '<label>'+k[1]+'<input type="number" min="0" data-k="'+k[0]+'" value="'+c[k[0]]+'"></label>';}).join('')+'<button onclick="camSave(\''+c.id+'\',\''+pf+'\')">Guardar</button></div></details></div>';
@@ -1993,7 +1993,7 @@ function camRender(){
   var tc=T('CONGELADO'), tv=T('VACIO');
   var rd=function(t,tt){ var vd=(cam[t]&&cam[t].vd)||0, sale=Math.round(vd*4/KP); return {sale:sale,cabe:Math.max(0,tt.lib+sale)}; };
   var rc=rd('CONGELADO',tc), rv=rd('VACIO',tv);
-  var tot=function(lbl,t){ var p=Math.round(t.ocu/t.cap*100); return '<div><span>'+lbl+'</span><b style="color:'+(p>=95?'#C62828':p>=88?'#B07A12':'#2E7D32')+'">'+p+'%</b><i>'+t.ocu+' de '+t.cap+' · '+t.lib+' libres</i></div>'; };
+  var tot=function(lbl,t){ var p=Math.round(t.ocu/t.cap*100); return '<div><span>'+lbl+'</span><b>'+t.ocu+' de '+t.cap+' pallets</b><i><strong style="color:'+(p>=95?'#C62828':p>=88?'#B07A12':'#2E7D32')+'">'+p+'%</strong> · '+t.lib+' libres</i></div>'; };
   var F=L.filter(function(c){return c.lib>0;}).sort(function(a,b){return b.lib-a.lib;});
   var h='<div class="card cam-box"><div class="cam-h"><div><div class="cam-t">❄️ Capacidad de cámaras <span style="font-size:10px;font-weight:600;color:#8A8079">@@V</span></div><div class="cam-s">Capacidad = máximo de pallets por cámara (C1 Congelado 86 · C2 Congelado 84 · C1 Vacío 42 · C2 Vacío 34). Ocupación = última medición manual, ajustada cada vez que se carga stock según cuántos kg salieron o entraron en ese tipo de cámara. Para recalibrar, usa Ajustar.</div></div>'
     +'<div class="cam-tot">'+tot('Congelado',tc)+tot('Vacío',tv)+'</div></div>'
@@ -11234,11 +11234,11 @@ function cmSave(){
 .hf-n{font-size:9.5px;color:#8A8079;margin-top:4px}
 .cam-box{padding:12px 14px;margin-bottom:12px}
 .cam-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px}.cam-t{font-size:14px;font-weight:800}.cam-s{font-size:10px;color:#8A8079;max-width:640px}
-.cam-tot{display:flex;gap:8px}.cam-tot>div{background:#F7F4F0;border-radius:8px;padding:5px 12px;text-align:center}.cam-tot span{display:block;font-size:9px;font-weight:700;color:#8A8079;text-transform:uppercase}.cam-tot b{font-size:17px}.cam-tot i{display:block;font-style:normal;font-size:10px;color:#555}
+.cam-tot{display:flex;gap:8px}.cam-tot>div{background:#F7F4F0;border-radius:8px;padding:5px 12px;text-align:center}.cam-tot span{display:block;font-size:9px;font-weight:700;color:#8A8079;text-transform:uppercase}.cam-tot b{font-size:17px}.cam-tot i{display:block;font-style:normal;font-size:11px;color:#555}.cam-tot>div{white-space:nowrap}
 .cam-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .cam-c{background:#fff;border:1px solid #E3DDD6;border-radius:12px;padding:10px;text-align:center}.cam-n{font-size:12px;font-weight:800;margin-bottom:2px}
 .cam-r{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:10px;color:#444}.cam-r i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
-.cam-f{font-size:11px;margin-top:5px;line-height:1.4}.cam-x{font-size:9.5px;color:#8A8079;margin-top:4px;line-height:1.35}
+.cam-k{display:grid;grid-template-columns:repeat(2,1fr);margin:4px 0 7px;font-size:11px;color:#444}.cam-k>div+div{border-left:1px solid #E3DDD6}.cam-k b{display:block;font-size:20px;font-weight:800;line-height:1.15;color:inherit}.cam-x{font-size:9.5px;color:#8A8079;margin-top:4px;line-height:1.35}
 .cam-e{margin-top:6px;text-align:left}.cam-e summary{font-size:10px;color:#1F4E79;cursor:pointer;font-weight:700}
 .cam-in{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}.cam-in label{font-size:9.5px;color:#555;display:flex;flex-direction:column}.cam-in input{border:1px solid #DDD3C9;border-radius:5px;padding:3px 5px;font-size:11px}.cam-in button{grid-column:1/-1;background:#241F1F;color:#fff;border:0;border-radius:6px;padding:5px;font-weight:700;cursor:pointer}
 .cam-rp{margin-top:10px;background:#EEF2FA;border-radius:8px;padding:8px 12px;font-size:11px}.cam-rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin:6px 0}.cam-rg>div{background:#fff;border-radius:6px;padding:5px 9px}.cam-rg span{font-size:9px;font-weight:800;color:#1F4E79;text-transform:uppercase;margin-right:6px}.cam-rg b{font-size:14px}
