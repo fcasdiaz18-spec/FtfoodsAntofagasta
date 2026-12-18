@@ -1,4 +1,5 @@
-"""Informe diario AM (solo Felipe): genera diaHTML() del panel en PDF y lo envía a las 8:00 de lunes a viernes.
+"""Informe diario AM (solo Felipe): genera diaHTML() del panel en PDF. Se envía lunes, miércoles y viernes a las 8:00
+(pedido de Felipe, 18-12-2026) y suma los últimos 2 días hábiles de venta en vez de solo el último.
 Usa los mismos secrets SMTP que el reporte semanal. Destinatario: destinatarios.json -> "Todos"."""
 import asyncio, json, os, smtplib, ssl, sys, datetime, time
 from email.message import EmailMessage
@@ -22,6 +23,17 @@ if PROG:
         print('Horario no corresponde a las 7:35 de Chile hoy (%s).' % sch); sys.exit(0)
     if now.weekday() > 4 or not (7 <= now.hour < 13):
         print('Fuera de horario hábil AM en Chile (%s).' % now.isoformat()); sys.exit(0)
+
+# Une los cortes finales hasta juntar 2 días hábiles (solo en memoria, no toca el panel)
+JUNTA = '''(N)=>{
+  if(!REP_SEM) REP_SEM=repGen(); // lo semanal se calcula con los cortes originales
+  var une=function(B,kgs){ var R=diaRecs(B), L=R.slice(), u=L.pop(), d=u.d||1, n=JSON.parse(JSON.stringify(u));
+    var add=function(a,b){ for(var k in b){ if(Array.isArray(b[k])){ if(!a[k]) a[k]=b[k].slice(); else b[k].forEach(function(x,i){ if(typeof x==='number') a[k][i]=(a[k][i]||0)+x; }); }
+      else if(b[k]&&typeof b[k]==='object'){ if(!a[k]) a[k]={}; add(a[k],b[k]); } else if(typeof b[k]==='number') a[k]=(a[k]||0)+b[k]; } };
+    while(d<N&&L.length){ var p=L.pop(); (kgs||['x']).forEach(function(c){ if(p[c]){ if(!n[c]) n[c]={}; add(n[c],p[c]); } }); d+=p.d||1; }
+    n.d=d; B.rec=L.concat([n]); return [d,n.f]; };
+  return [une(DEM_VEND),une(DEM_VSKU),une(DEM_HIST,['kg','nt','mg'])];
+}'''
 
 async def main():
     async with async_playwright() as p:
@@ -47,11 +59,12 @@ async def main():
             el = await pg.query_selector('.gauge-panel')
             if el: foto = await el.screenshot(type='png')
         except Exception as e: print('sin foto', e)
+        print('venta acumulada (días, fecha):', await pg.evaluate(JUNTA, 2))
         info = await pg.evaluate("({f:D.kpis.fecha, body:diaHTML(), css:[].slice.call(document.querySelectorAll('style')).map(function(s){return s.textContent;}).join('\\n')})")
         html = ('<!doctype html><html><head><meta charset="utf-8"><style>' + info['css'] +
-                '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif;zoom:.8}.cm-kc,.xt tr,.cm-ins,.cm-k,.cm-g2{break-inside:avoid}.cm-card{break-inside:avoid;margin-bottom:7px;padding:8px 10px}.cm-card.brk{break-inside:auto}.cm-card h4{break-after:avoid}.xt thead{display:table-header-group}</style></head><body>' + info['body'] + '</body></html>')
+                '\nbody{background:#fff;margin:0;font-family:Inter,Arial,sans-serif;zoom:.8}.cm-kc,.xt tr,.cm-ins,.cm-k,.cm-g2{break-inside:avoid}.cm-card{break-inside:avoid;margin-bottom:7px;padding:8px 10px}.cm-card.brk{break-inside:auto}.cm-card h4{break-after:avoid}.xt thead{display:table-header-group}</style></head><body>' + info['body'].replace('Informe diario', 'Informe de avance').replace('Último corte', 'Últimos 2 días').replace('último corte (2 días)', 'últimos 2 días').replace('Ritmo último día', 'Ritmo 2 días').replace('último corte', 'últimos 2 días') + '</body></html>')
         pp = await b.new_page(); await pp.set_content(html); await pp.wait_for_timeout(400)
-        fn = os.path.join(OUT, 'Informe diario %s-Sucursal Antofagasta.pdf' % now.strftime('%d-%m-%Y'))
+        fn = os.path.join(OUT, 'Informe de avance %s-Sucursal Antofagasta.pdf' % now.strftime('%d-%m-%Y'))
         await pp.pdf(path=fn, format='A4', print_background=True, margin={'top': '8mm', 'bottom': '8mm', 'left': '8mm', 'right': '8mm'})
         await b.close()
         if errs: print('errores en el panel:', errs[:5])
@@ -74,13 +87,13 @@ DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'doming
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 hoy = datetime.datetime.now(TZ); fecha_txt = '%s %d de %s' % (DIAS[hoy.weekday()], hoy.day, MESES[hoy.month - 1])
 m = EmailMessage()
-m['Subject'] = '☀️ Informe diario AM · %s · venta al %s' % (fecha_txt, fdat)
+m['Subject'] = '☀️ Informe de avance · %s · venta al %s' % (fecha_txt, fdat)
 m['From'] = FROM; m['To'] = ', '.join(DEST)
-m.set_content('¡Buenos días Felipe! ☕\n\nTe dejo el informe diario (%s, venta al %s): venta del día vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas.\n'
+m.set_content('¡Buenos días Felipe! ☕\n\nTe dejo el informe de avance (%s, venta al %s): venta de los últimos 2 días vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas.\n'
               'Va adjunto en PDF. Panel: %s\n\nFT Foods Antofagasta' % (fecha_txt, fdat, PANEL_URL))
 FOTO_H = ('<p><b>📈 Proyección de resultados al %s</b><br><img src="cid:proyfoto" alt="Proyección de resultados" style="max-width:100%%;border:1px solid #EAE3DC;border-radius:10px"></p>' % fdat) if FOTO else ''
 HTML = ('<div style="font-family:Arial,sans-serif;font-size:14px;color:#241F1F"><p><b>¡Buenos días Felipe!</b> ☕</p>'
-        '<p>Te dejo el <b>informe diario</b> (%s · venta al %s): venta del día vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas para citar y llamar a los vendedores.</p>'
+        '<p>Te dejo el <b>informe de avance</b> (%s · venta al %s): venta de los últimos 2 días vs tendencia, foco del concurso, stock, ventas explosivas y oportunidades perdidas para citar y llamar a los vendedores.</p>'
         '__FOTO__<p>📎 Va adjunto en PDF.</p><p>👉 <a href="%s" style="background:#9C1C1C;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">ABRIR PANEL COMERCIAL</a></p>'
         '<p><b>FT Foods Antofagasta</b></p></div>') % (fecha_txt, fdat, PANEL_URL)
 m.add_alternative(HTML.replace('__FOTO__', FOTO_H), subtype='html')
