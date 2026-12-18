@@ -515,7 +515,22 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
 </style>
 <style>
   #fs-sp.on{color:#fff!important}
-  /* ---- Lista de precios compacta (dic 2026) ---- */
+   /* ---- Administrar listado (dic 2026, solo Felipe) ---- */
+   .pa-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+   .pa-f{padding:7px 10px;border:1.5px solid #C9BDB4;border-radius:8px;font:inherit;font-size:12.5px;background:#fff;max-width:100%}
+   #pa-w{overflow:auto;max-height:72vh;border:1px solid #EDE7E1;border-radius:8px}
+   #pa-w table{border-collapse:separate;border-spacing:0;overflow:visible}
+   #pa-w thead th{position:sticky;top:0;z-index:3;background:#241F1F;color:#fff;white-space:nowrap;padding:7px 8px}
+   #pa-w td{padding:4px 8px;vertical-align:middle}
+   #pa-w td.pa-g{border-left:1px solid #EDE7E1}
+   #pa-w .pa-p{min-width:170px}
+   #pa-w .pa-s td{background:#F4EFEA;color:#5C4033;font-weight:700;font-size:11.5px;padding:6px 8px}
+   .pa-i{width:76px;padding:5px 7px;border:1.5px solid #C9BDB4;border-radius:7px;text-align:right;font:inherit;font-size:12.5px;font-weight:700}
+   .pa-i.pa-m{width:56px}
+   .pa-i:focus{outline:2px solid #1F4E79;outline-offset:0}
+   .pa-l{background:none;border:0;padding:3px 2px;font:inherit;font-size:11px;text-decoration:underline;cursor:pointer}
+   @media (max-width:700px){ #pa-w thead th:first-child,#pa-w .pa-p{position:sticky;left:0;min-width:118px;max-width:118px;background:#fff;z-index:2} #pa-w thead th:first-child{background:#241F1F;z-index:4} #pa-w td{padding:4px 5px} .pa-i{font-size:16px;width:82px} .pa-i.pa-m{width:62px} }
+   /* ---- Lista de precios compacta (dic 2026) ---- */
   #page-precios .pgrupo{margin:12px 0 6px;padding:6px 12px;border-radius:7px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;box-shadow:none}
   #page-precios .pgrupo-t{font-size:12.5px}
   #page-precios .pgrupo-st{font-size:10px;margin-top:0}
@@ -961,7 +976,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="sec" style="margin-top:14px;">&#128203; Stock disponible <span style="font-weight:400;color:#888;text-transform:none;letter-spacing:0;">&#8212; clic en un producto para ver sus lotes</span></div>
 <div id="stk-cols" style="display:none;margin:-2px 0 10px;padding:8px 10px;background:#FBF9F7;border:1px solid #EAE3DC;border-radius:10px;font-size:11px"></div>
 <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;"><input class="sb" id="sb-s" placeholder="Buscar..." style="flex:1;min-width:180px;margin:0"><button class="fbtn on" id="fs-a" onclick="filtS('')">Todo</button><button class="fbtn" id="fs-u" onclick="filtS('u')" style="color:#C00000;font-weight:700;">&#9888; Urgente</button><button class="fbtn" id="fs-r" onclick="filtS('r')">Cr&#237;tico</button><button class="fbtn" id="fs-y" onclick="filtS('y')">Alerta</button><button class="fbtn" id="fs-g" onclick="filtS('g')">OK</button><button class="fbtn" id="fs-tr" onclick="togTransito()" style="display:none;color:#1F4E79;font-weight:700;border-color:#1F4E79;">&#128667; Tr&#225;nsito</button><button class="fbtn" id="fs-tot" onclick="togStkTot()" style="display:none;color:#7030A0;font-weight:700;border-color:#7030A0;">&#128230; Libre + Tr&#225;nsito</button><button class="fbtn" id="fs-sp" onclick="togSinP()" style="display:none;color:#B23B3B;font-weight:700;border-color:#B23B3B;">&#128178; Sin precio</button><button class="fbtn" id="fs-clr" onclick="limpiarStock()" title="Quitar todos los filtros" style="color:#555;font-weight:700;border-style:dashed;">&#8634; Limpiar</button><button class="fbtn" id="stk-cols-btn" onclick="stkColsTog()" title="Elegir qué columnas mostrar (por ejemplo, ocultar costos para una foto)">&#128065; Columnas</button></div><div id="transito-box" style="display:none;margin-bottom:14px;"></div><div id="stktot-box" style="display:none;margin-bottom:14px;"></div><div id="sinp-box" style="display:none;margin-bottom:14px;"></div><div class="fbtns" id="fb-stock-cat" style="margin-bottom:10px;"></div><div class="fbtns" id="fb-stock-marca" style="display:none;margin:-4px 0 10px;"></div><table id="ts"></table></div></div>
-<div class="page" id="page-precios"><div class="pi"><div class="sec">&#128181; Listas de precios</div><div class="pvig"><span>&#128197;</span><span id="precios-vig"></span></div><div style="background:#FFF2CC;border:.5px solid #C9A227;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#7D6608;font-weight:600;">Precios netos $/Kg &#183; Verificar stock antes de ofrecer &#183; <span style="font-weight:500;">La etiqueta roja indica cu&#225;nto m&#225;s barata es la lista Volumen.</span></div><div id="prc-nuevos"></div><div id="prc-dl" style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:6px"></div><input class="sb" id="sb-p" placeholder="Buscar producto..."><div class="fbtns" id="fb-precios-cat" style="margin:8px 0;"></div><div id="precios"></div></div></div>
+<div class="page" id="page-precios"><div class="pi"><div class="sec">&#128181; Listas de precios</div><div class="fbtns" id="prc-tabs" style="display:none;margin:0 0 10px"></div><div id="prc-adm" style="display:none"></div><div id="prc-pub"><div class="pvig"><span>&#128197;</span><span id="precios-vig"></span></div><div style="background:#FFF2CC;border:.5px solid #C9A227;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11.5px;color:#7D6608;font-weight:600;">Precios netos $/Kg &#183; Verificar stock antes de ofrecer &#183; <span style="font-weight:500;">La etiqueta roja indica cu&#225;nto m&#225;s barata es la lista Volumen.</span></div><div id="prc-nuevos"></div><div id="prc-dl" style="display:flex;flex-wrap:wrap;align-items:center;margin-bottom:6px"></div><input class="sb" id="sb-p" placeholder="Buscar producto..."><div class="fbtns" id="fb-precios-cat" style="margin:8px 0;"></div><div id="precios"></div></div></div></div>
 <div class="page" id="page-bono"><div class="pi"><div class="sec" id="tit-bono">Bono de Gesti&#243;n &#8212; Julio 2026</div><div class="fs-ban-h" style="margin:8px 0 10px"><img data-fsban="h" alt="Fundo Sur · Lo casero tiene nombre" style="display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)"></div><img class="fs-ban-v" data-fsban="v" alt="Fundo Sur · Lo casero tiene nombre"><div id="foco-bono-box" style="background:#E2EFDA;border:.5px solid #97C459;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#375623;font-weight:600;"></div><div class="fbtns" id="fb-bono"></div><div id="bono" class="bono-grid"></div></div></div>
 <div class="page" id="page-creditos"><div class="pi">
 <div class="sec">&#128221; Cr&#233;ditos &#8212; Historial de solicitudes</div>
@@ -2529,7 +2544,7 @@ function stkCatDe(mat){ if(!stkCatDe._m){ stkCatDe._m={}; (D.stock_full||[]).for
 function stkMgCol(mat,m,dflt){ if(m==null) return '#888'; var c=stkCatDe(mat);
   if(c==='VACUNO IMPORTADO'||c==='VACUNO NACIONAL VACÍO'||c==='VACUNO NACIONAL') return m<10?'#C00000':m<=13?'#B7791F':'#2E7D32';
   return dflt(m); }
-function stkLstCell(mat,k){ var p=lotePrecio(mat), c=costoDe(mat), pv=p?p[k]:0; if(!pv) return esFelipe()?'<span role="button" title="Poner precio" onclick="event.stopPropagation();if(!sinPAbierto())togSinP()" style="cursor:pointer;color:#B23B3B;font-size:10.5px;font-weight:700;text-decoration:underline">sin precio</span>':'<span style="color:#bbb;font-size:10px">'+(p?'—':'sin lista')+'</span>';
+function stkLstCell(mat,k){ var p=lotePrecio(mat), c=costoDe(mat), pv=p?p[k]:0; if(!pv&&!sinPFalta(mat)) return '<span style="color:#999;font-size:10px">fuera de lista</span>'; if(!pv) return esFelipe()?'<span role="button" title="Poner precio" onclick="event.stopPropagation();if(!sinPAbierto())togSinP()" style="cursor:pointer;color:#B23B3B;font-size:10.5px;font-weight:700;text-decoration:underline">sin precio</span>':'<span style="color:#bbb;font-size:10px">'+(p?'—':'sin lista')+'</span>';
   var m=c?Math.round((pv-c)/pv*1000)/10:null, col=stkMgCol(mat,m,function(m){return m<0?'#C00000':m<8?'#ED7D31':m<14?'#B7791F':'#2E7D32';});
   return '<span style="font-size:11.5px;font-weight:700">$'+pv.toLocaleString('es-CL')+'</span> <span style="font-size:10.5px;font-weight:700;color:'+col+'">('+(m==null?'—':m.toLocaleString('es-CL')+'%')+')</span>'; }
 function stkEmp(mat){ var e=(D.empaque||{})[String(mat)]; if(!e) return ''; return ' <span style="font-weight:400;color:#8A8079;font-size:10.5px">(caja '+String(e[0]).replace('.',',')+' kg'+(e[1]?' · '+e[1]+' un.':'')+')</span>'; }
@@ -3192,14 +3207,14 @@ function sinPSec(x){ var c=x.cat||'OTROS', d=String(x.desc||'').toUpperCase();
 // Mezcla los precios nuevos en D.precios: con eso aparecen en Stock, Precios, PDF de listas y asistente
 function sinPAplicar(){
   var B=sinPBase(); if(!D.precios) return;
-  D.precios=D.precios.filter(function(p){return !p.fs;}); D.precios.forEach(function(p){ if(p._a0!=null){ p.precio_a=p._a0; p.precio_vol=p._v0; delete p._a0; delete p._v0; } });
+  padmReset();
   Object.keys(SINP_FS).forEach(function(m){ var x=SINP_FS[m]; if(!x||!(x.a>0||x.v>0)||!sinPFalta(m)) return;
     var ex=D.precios.filter(function(p){return String(p.mat)===m||String(p.mat).split('-').map(function(k){return k.trim();}).indexOf(m)>-1;})[0];
     if(ex){ if(ex._a0==null){ ex._a0=ex.precio_a||0; ex._v0=ex.precio_vol||0; } if(!ex._a0) ex.precio_a=x.a||0; if(!ex._v0) ex.precio_vol=x.v||0; return; }
     var g=sinPSec(x), it={mat:m,desc:x.desc,cat:x.cat,sec:g[1],grupo:g[0],precio_a:x.a||0,precio_vol:x.v||0,fs:1}, pos=-1, last=-1;
     D.precios.forEach(function(p,i){ if((p.grupo||'principal')===g[0]&&(p.sec||p.cat)===g[1]){ last=i; if(pos<0&&prcDesc(p.desc).localeCompare(prcDesc(it.desc),'es')>0) pos=i; } });
     if(pos<0) pos=last>-1?last+1:D.precios.length; D.precios.splice(pos,0,it); });
-  lotePrecio._m=null;
+  lotePrecio._m=null; padmAplicar();
 }
 function sinPRefresh(){ try{ sinPAplicar(); }catch(e){ console.error(e); } try{ buildStockTable(); applyStockFilters(); }catch(e){} try{ renderPrecios(); }catch(e){} sinPBtn(); if(sinPAbierto()) renderSinP(); }
 function sinPCat(m,d){ d=String(d||'').toUpperCase(); if(/VAC$/.test(d)&&/^67/.test(m)) return 'VACUNO IMPORTADO'; if(/PAPA|VERDURA|CHOCLO/.test(d)) return 'HORTALIZAS'; if(/HAMB|MOLIDA|CHURRASC|NUGGET|CROCANTE|FUNDO SUR|A PUNTO/.test(d)) return 'ELABORADOS';
@@ -3270,7 +3285,7 @@ function sinPTog(m,on){ SINP_SEL[m]=on; renderSinPLista(); }
 function sinPTodos(on){ sinPListos().forEach(function(r){ SINP_SEL[r.mat]=on; }); renderSinPLista(); }
 function sinPPend(m){ var x=SINP_FS[m]; if(!x) return; var o={}; o[m]=JSON.parse(JSON.stringify(x)); o[m].env=''; o[m].envc=0; o[m].ts=o[m].ts||Date.now(); delete SINP_SEL[m]; sinPSave(o); }
 function sinPNuevo(p){ return esFelipe()&&(p.fs||p._a0!=null)?' <span style="display:inline-block;background:#1F4E79;color:#fff;border-radius:8px;padding:1px 6px;font-size:9px;font-weight:700;vertical-align:middle">NUEVO</span>':''; }
-function sinPIrLista(){ if(Object.keys(SINP_ED).length){ sinPGuardar(sinPIrLista); return; }
+function sinPIrLista(){ PADM_ON=false; if(Object.keys(SINP_ED).length){ sinPGuardar(sinPIrLista); return; }
   var t=[].slice.call(document.querySelectorAll('.tab')).filter(function(x){return /'precios'/.test(x.getAttribute('onclick')||'');})[0]; if(t) t.click();
   setTimeout(function(){ var b=document.getElementById('prc-nuevos'); if(b) b.scrollIntoView({behavior:'smooth',block:'center'}); },150); }
 function renderSinPLista(){ var box=document.getElementById('prc-nuevos'); if(!box) return; var L=esFelipe()?sinPListos():[]; if(!L.length){ box.innerHTML=''; return; }
@@ -3308,7 +3323,7 @@ function sinPCopiar(){ var b=document.getElementById('sinp-mail-b'), m=document.
   if(m){ m.style.color=ok?'#2E7D32':'#B26A00'; m.textContent=ok?'✓ Correo copiado con la tabla. Pégalo en el mensaje con Ctrl+V.':'El texto quedó seleccionado: presiona Ctrl+C para copiarlo y Ctrl+V en el correo.'; } }
 function sinPMarca(){ var o={}; _sinpML.forEach(function(r){ var x=JSON.parse(JSON.stringify(r.x)); x.env=repIso(new Date()); x.envc=1; x.ts=x.ts||Date.now(); o[r.mat]=x; delete SINP_SEL[r.mat]; }); var w=document.getElementById('sinp-mail'); if(w) w.remove(); sinPSave(o); }
 function sinPListen(){ if(sinPListen.on||typeof fsDB==='undefined'||!fsDB||!currentUserEmail) return; sinPListen.on=1;
-  try{ fsDB.collection('panel').doc('precios_nuevos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SINP_FS=sinPSeed((x&&x.m)||{}); sinPRefresh(); },function(){ sinPListen.on=0; }); }catch(e){ sinPListen.on=0; } }
+  try{ fsDB.collection('panel').doc('precios_nuevos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SINP_FS=sinPSeed((x&&x.m)||{}); PADM_FS=(x&&x.l)||{}; sinPRefresh(); },function(){ sinPListen.on=0; }); }catch(e){ sinPListen.on=0; } }
 setInterval(function(){ try{ sinPListen(); sinPBtn(); var ef=esFelipe(); if(ef!==_sinpNv){ _sinpNv=ef; renderPrecios(); } }catch(e){} },2500);
 window.addEventListener('load',function(){ try{ sinPRefresh(); }catch(e){ console.error(e); } });
 var stockMarcaFilt='';
@@ -3454,8 +3469,121 @@ function prcBtns(){ var b=document.getElementById('prc-dl'); if(!b) return;
   b.innerHTML='<span style="font-size:11px;font-weight:700;color:#5C4033;margin-right:4px">⬇ Descargar PDF:</span>'+[['A','Lista A'],['V','Lista Volumen'],['EA','Lista A Elaborados'],['EV','Lista V Elaborados'],['OR','Comida Oriental']].filter(function(x){
     var L=PRC_LISTAS[x[0]]; return (L.g==='oriental'?(D.precios_oriental||[]):(D.precios||[]).filter(function(p){ return (p.grupo||'principal')===L.g; })).length; }).map(function(x){
     return '<button onclick="prcPDF(\''+x[0]+'\')" style="cursor:pointer;border:1.5px solid #9C1C1C;background:#fff;color:#9C1C1C;border-radius:16px;padding:5px 12px;font-size:11.5px;font-weight:700;margin:0 6px 6px 0;box-shadow:0 1px 2px rgba(0,0,0,.08)">📄 '+x[1]+'</button>'; }).join(''); }
+// ===== ADMINISTRAR LISTADO (solo Felipe, dic 2026): costo, cajas, precio y margen de cada producto por lista; se publica para todos y se descargan los PDF =====
+// Guarda en Firestore panel/precios_nuevos, campo l: {sku:{a,v,ba,bv,o,bo}} (b* = valor de la lista oficial al momento del cambio). Los SKU que no trae la lista oficial van al campo m ("Sin precio"), que sigue su flujo a Marcela.
+// Un cambio vale mientras la lista oficial de ese producto no cambie: si se carga una con otro precio, manda la oficial. Lo quitado (0) queda fuera hasta que Felipe lo reponga.
+var PADM_OFI=null, PADM_FS={}, PADM_ED={}, PADM_ON=false, PADM_MSG='', PADM_F={q:'',s:'',v:''}, PADM_R={};
+try{ PADM_ED=JSON.parse(localStorage.getItem('padm_borrador')||'{}')||{}; }catch(e){ PADM_ED={}; }
+function padmTok(m){ return String(m).split('-').map(function(k){return k.trim();}).filter(Boolean); }
+function padmCruza(a,b){ var B=padmTok(b); return padmTok(a).some(function(k){return B.indexOf(k)>-1;}); }
+function padmBusca(L,m){ var x=null; (L||[]).some(function(p){ if(String(p.mat)===String(m)){ x=p; return true; } }); if(!x) (L||[]).some(function(p){ if(padmCruza(p.mat,m)){ x=p; return true; } }); return x; }
+// Parte siempre de la lista oficial cargada; sinPAplicar la llama antes de mezclar los precios nuevos
+function padmReset(){ if(!PADM_OFI) PADM_OFI={p:JSON.parse(JSON.stringify(D.precios||[])),o:JSON.parse(JSON.stringify(D.precios_oriental||[]))};
+  D.precios=JSON.parse(JSON.stringify(PADM_OFI.p)); D.precios_oriental=JSON.parse(JSON.stringify(PADM_OFI.o)); }
+function padmAplicar(){ Object.keys(PADM_FS).forEach(function(m){ var x=PADM_FS[m]; if(!x) return;
+    var of=padmBusca(PADM_OFI.p,m), p=padmBusca(D.precios,m);
+    if(x.a!=null&&of&&p){ if(!x.a&&!x.v) D.precios=D.precios.filter(function(q){return q!==p;});
+      else if((of.precio_a||0)===(x.ba||0)&&(of.precio_vol||0)===(x.bv||0)){ p.precio_a=x.a; p.precio_vol=x.v; } }
+    if(x.o!=null){ var oo=padmBusca(PADM_OFI.o,m), q=padmBusca(D.precios_oriental,m);
+      if(!x.o) D.precios_oriental=D.precios_oriental.filter(function(r){return r!==q;});
+      else if((oo?oo.precio:0)===(x.bo||0)){ if(q) q.precio=x.o; else padmOrIns({mat:padmTok(m)[0],desc:x.desc||m,sec:x.sec||'OTROS',precio:x.o}); } } });
+  lotePrecio._m=null; }
+function padmOrIns(it){ var L=D.precios_oriental, pos=-1, last=-1; L.forEach(function(p,i){ if(p.sec===it.sec){ last=i; if(pos<0&&p.desc.localeCompare(it.desc,'es')>0) pos=i; } }); L.splice(pos>-1?pos:last>-1?last+1:L.length,0,it); }
+function padmRows(){ var L=[], ya={}, S={}, EC={}; (D.stock_full||[]).forEach(function(x){S[String(x.mat)]=x;}); try{ EC=rampEnCamino(); }catch(e){}
+  var add=function(m,desc,sec,g,ofi){ var T=padmTok(m), st=T.filter(function(k){return S[k];}), p=padmBusca(D.precios,m), o=padmBusca(D.precios_oriental,m), cs=(st.length?st:T).map(function(k){return [k,costoDe(k)||0];}); T.forEach(function(k){ya[k]=1;});
+    L.push({k:String(m),desc:prcDesc(desc),sec:sec,g:g,ofi:ofi||null,ofo:padmBusca(PADM_OFI.o,m),cj:st.reduce(function(a,k){return a+(S[k].total_cajas||0);},0),kg:st.reduce(function(a,k){return a+(S[k].total_kg||0);},0),
+      cam:T.reduce(function(a,k){return a+(EC[k]?EC[k].cj:0);},0),c:Math.max.apply(null,cs.map(function(x){return x[1];})),cs:cs.filter(function(x){return x[1]>0;}),sk:st[0]||T[0],a:p&&p.precio_a||0,v:p&&p.precio_vol||0,o:o&&o.precio||0}); };
+  PADM_OFI.p.forEach(function(p){ add(p.mat,p.desc,p.sec||p.cat||'OTROS',p.grupo||'principal',p); });
+  var otro=function(m,x){ if(ya[m]) return; var g=sinPSec(x); add(m,x.desc||m,g[1],g[0]); };
+  (D.stock_full||[]).forEach(function(x){ otro(String(x.mat),x); });
+  Object.keys(SINP_FS).forEach(function(m){ var x=SINP_FS[m]; if(x&&(x.a>0||x.v>0)) otro(m,x); });
+  Object.keys(EC).forEach(function(m){ var t=(D.transito||[]).filter(function(x){return String(x.mat)===m;})[0]; otro(m,{desc:EC[m].desc,cat:(t&&t.cat)||sinPCat(m,EC[m].desc)||'OTROS'}); });
+  PADM_OFI.o.forEach(function(p){ if(!padmTok(p.mat).some(function(k){return ya[k];})) add(p.mat,p.desc,p.sec||'OTROS','oriental'); });
+  PADM_R={}; L.forEach(function(r){PADM_R[r.k]=r;});
+  Object.keys(PADM_ED).forEach(function(k){ if(!PADM_R[k]) return; padmPoda(k); });
+  return L; }
+function padmPoda(k){ var e=PADM_ED[k], r=PADM_R[k]; if(!e||!r) return; ['a','v','o'].forEach(function(f){ if(e[f]===r[f]) delete e[f]; }); if(!Object.keys(e).length) delete PADM_ED[k]; }
+function padmBorr(){ try{ localStorage.setItem('padm_borrador',JSON.stringify(PADM_ED)); }catch(e){} }
+function padmVal(r,f){ var e=PADM_ED[r.k]; return e&&e[f]!=null?e[f]:r[f]; }
+function padmN(){ return Object.keys(PADM_ED).filter(function(k){return PADM_R[k];}).length; }
+function padmF(x){ return Math.round(x||0).toLocaleString('es-CL'); }
+function padmMg(r,pv){ return r.c&&pv?Math.round((pv-r.c)/pv*1000)/10:null; }
+function padmMgT(m){ return m==null?'':m.toLocaleString('es-CL',{maximumFractionDigits:1}); }
+function padmCol(r,m){ if(m==null) return '#888'; if(r.sec==='VACUNO IMPORTADO Y NACIONAL') return m<10?'#C00000':m<=13?'#B7791F':'#2E7D32'; return stkMgCol(r.sk,m,function(g){return g<0?'#C00000':g<8?'#ED7D31':g<14?'#B7791F':'#2E7D32';}); }
+function padmId(f,t,k){ return 'pa-'+f+t+'-'+k; }
+function padmPinta(r,f,salta){ var v=padmVal(r,f), m=padmMg(r,v), p=document.getElementById(padmId(f,'p',r.k)), g=document.getElementById(padmId(f,'m',r.k));
+  if(p&&p!==salta) p.value=v?padmF(v):''; if(g){ if(g!==salta) g.value=padmMgT(m); g.style.color=padmCol(r,m); }
+  [p,g].forEach(function(x){ if(x) x.style.background=PADM_ED[r.k]&&PADM_ED[r.k][f]!=null?'#FFF6DA':'#fff'; }); }
+function padmSet(r,f,v){ var e=PADM_ED[r.k]||(PADM_ED[r.k]={}); e[f]=v; padmPoda(r.k); padmBorr(); var s=document.getElementById('pa-st-'+r.k); if(s) s.innerHTML=padmEst(r); padmBar(); }
+function padmInp(el){ var r=PADM_R[el.getAttribute('data-k')], f=el.getAttribute('data-f'), t=el.value; if(!r) return;
+  if(el.getAttribute('data-t')==='m'){ t=t.replace(/\s|%/g,'').replace(',','.'); if(t===''||t==='-') return; var m=parseFloat(t); if(isNaN(m)||m>=90||!r.c) return; padmSet(r,f,Math.max(0,Math.ceil(Math.round(r.c/(1-m/100)*100)/1000)*10)); }
+  else padmSet(r,f,+t.replace(/\D/g,'')||0);
+  padmPinta(r,f,el); }
+function padmSale(el){ var r=PADM_R[el.getAttribute('data-k')]; if(r) padmPinta(r,el.getAttribute('data-f')); }
+function padmTecla(e,el){ if(e.key!=='Enter'&&e.key!=='ArrowDown'&&e.key!=='ArrowUp') return; e.preventDefault();
+  var I=[].slice.call(document.querySelectorAll('#prc-adm input[data-f="'+el.getAttribute('data-f')+'"][data-t="'+el.getAttribute('data-t')+'"]:not([disabled])')), n=I[I.indexOf(el)+(e.key==='ArrowUp'?-1:1)]; if(n){ n.focus(); n.select(); } }
+function padmFila(k,v){ var r=PADM_R[k]; if(!r) return; if(v==='des') delete PADM_ED[k]; else { var e=PADM_ED[k]={};
+    if(v==='quitar'){ e.a=0; e.v=0; e.o=0; } else { e.a=r.ofi?r.ofi.precio_a||0:r.a; e.v=r.ofi?r.ofi.precio_vol||0:r.v; e.o=r.ofo?r.ofo.precio:0; } padmPoda(k); }
+  padmBorr(); var tr=document.getElementById('pa-tr-'+k); if(tr) tr.outerHTML=padmTr(r); padmBar(); }
+function padmEst(r){ var k=r.k, b=function(a,t,c){ return ' <button type="button" class="pa-l" style="color:'+(c||'#1F4E79')+'" onclick="padmFila(\''+k+'\',\''+a+'\')">'+t+'</button>'; }, a=padmVal(r,'a'), v=padmVal(r,'v'), o=padmVal(r,'o'), fuera=!a&&!v&&!o;
+  if(PADM_ED[k]) return '<b style="color:#B26A00">'+(fuera?'se quitará':'sin publicar')+'</b>'+b('des','deshacer');
+  if(fuera) return '<b style="color:#C62828">'+(r.ofi||r.ofo?'fuera de lista':'sin precio')+'</b>'+(r.ofi||r.ofo?b('ofi','reponer'):'');
+  var dif=(r.ofi&&((r.ofi.precio_a||0)!==a||(r.ofi.precio_vol||0)!==v))||(r.ofi||r.ofo?(r.ofo?r.ofo.precio:0)!==o:false);
+  return (dif?'<span style="color:#1F4E79;font-weight:700" title="Lista cargada: A '+(r.ofi?padmF(r.ofi.precio_a):'–')+' · V '+(r.ofi?padmF(r.ofi.precio_vol):'–')+(r.ofo?' · Oriental '+padmF(r.ofo.precio):'')+'">modificado</span>'+b('ofi','volver a la cargada'):'')+b('quitar','quitar','#9C1C1C'); }
+function padmTr(r){ var cel=function(f,n){ var v=padmVal(r,f), m=padmMg(r,v), ed=PADM_ED[r.k]&&PADM_ED[r.k][f]!=null, at='data-k="'+r.k+'" data-f="'+f+'" oninput="padmInp(this)" onblur="padmSale(this)" onkeydown="padmTecla(event,this)" onfocus="this.select()" autocomplete="off"', bg='background:'+(ed?'#FFF6DA':'#fff');
+    return '<td class="n pa-g"><input class="pa-i" id="'+padmId(f,'p',r.k)+'" data-t="p" inputmode="numeric" aria-label="Precio '+n+' '+repE(r.desc)+'" placeholder="–" value="'+(v?padmF(v):'')+'" style="'+bg+'" '+at+'></td><td class="n"><input class="pa-i pa-m" id="'+padmId(f,'m',r.k)+'" data-t="m" inputmode="text" aria-label="Margen '+n+' '+repE(r.desc)+'" placeholder="–" value="'+padmMgT(m)+'" style="color:'+padmCol(r,m)+';'+bg+'" '+(r.c?'':'disabled title="Sin costo" ')+at+'></td>'; };
+  var ct=r.cs.length>1?' title="'+r.cs.map(function(x){return x[0]+': $'+padmF(x[1]);}).join(' · ')+'. Se usa el más alto."':'';
+  return '<tr id="pa-tr-'+r.k+'"><td class="pa-p"><b>'+repE(r.desc)+'</b><div style="font-size:10px;color:#777">'+r.k+'</div></td><td class="n">'+(r.cj?'<b>'+padmF(r.cj)+'</b>':'<span style="color:#aaa">0</span>')+(r.cam?'<div style="font-size:10px;color:#1F4E79;white-space:nowrap" title="Cajas en camino">+'+padmF(r.cam)+' 🚛</div>':'')+'</td><td class="n"'+ct+' style="white-space:nowrap">'+(r.c?'$'+padmF(r.c)+(r.cs.length>1?'*':''):'–')+'</td>'
+    +cel('a','Lista A')+cel('v','Lista V')+cel('o','Oriental')+'<td id="pa-st-'+r.k+'" style="font-size:11px;min-width:104px">'+padmEst(r)+'</td></tr>'; }
+function padmVe(r){ var f=PADM_F, v=f.v, P=['a','v','o'].map(function(x){return padmVal(r,x);}).filter(Boolean); if(f.s&&f.s!==r.sec) return false;
+  if(f.q&&!tqNorm(f.q).split(' ').every(function(w){return tqNorm(r.desc+' '+r.k).indexOf(w)>-1;})) return false;
+  return !v||(v==='stk'?r.cj>0:v==='sin'?!(padmVal(r,'a')&&padmVal(r,'v')):v==='baj'?P.some(function(p){var m=padmMg(r,p);return m!=null&&m<10;}):!!PADM_ED[r.k]); }
+function padmBody(){ var b=document.getElementById('pa-b'); if(!b) return; var L=padmRows().filter(padmVe), S=[], M={}; L.forEach(function(r){ if(!M[r.sec]){M[r.sec]=[];S.push(r.sec);} M[r.sec].push(r); });
+  b.innerHTML=S.map(function(s){ return '<tr class="pa-s"><td colspan="10">'+repE(s)+' <span style="font-weight:400">· '+M[s].length+'</span></td></tr>'+M[s].sort(function(x,y){return x.desc.localeCompare(y.desc,'es');}).map(padmTr).join(''); }).join('')||'<tr><td colspan="10" style="padding:18px;color:#777">No hay productos con ese filtro.</td></tr>'; padmBar(); }
+function padmBar(){ var n=padmN(), b=document.getElementById('pa-pub'), d=document.getElementById('pa-des'); if(b){ b.disabled=!n; b.style.opacity=n?1:.5; b.textContent='Publicar cambios ('+n+')'; } if(d) d.style.display=n?'':'none'; }
+function padmAviso(t,c,x){ PADM_MSG=t?'<div role="status" style="border:1px solid '+c+';color:'+c+';background:#fff;border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:12.5px;font-weight:700;line-height:1.45">'+t+(x||'')+'</div>':''; var b=document.getElementById('pa-msg'); if(b) b.innerHTML=PADM_MSG; }
+function padmTab(on){ PADM_ON=on; PADM_MSG=''; padmRender(); }
+function padmRender(){ var t=document.getElementById('prc-tabs'), box=document.getElementById('prc-adm'), pub=document.getElementById('prc-pub'); if(!t||!box||!pub) return; var ok=esFelipe()&&!!PADM_OFI, on=ok&&PADM_ON;
+  t.innerHTML=ok?[[false,'&#128196; Listas publicadas'],[true,'&#128736; Administrar listado']].map(function(x){return '<button class="fbtn'+(x[0]===on?' on':'')+'" onclick="padmTab('+x[0]+')">'+x[1]+'</button>';}).join(''):'';
+  t.style.display=ok?'':'none'; pub.style.display=on?'none':''; box.style.display=on?'':'none'; if(!on){ box.innerHTML=''; return; }
+  var ac=document.activeElement; if(ac&&ac.tagName==='INPUT'&&box.contains(ac)) return; // no interrumpir mientras escribe
+  var w=document.getElementById('pa-w'), y=w?w.scrollTop:0, secs=[]; padmRows().forEach(function(r){ if(secs.indexOf(r.sec)<0) secs.push(r.sec); });
+  var sel=function(k,O,l){ return '<select class="pa-f" aria-label="'+l+'" onchange="PADM_F.'+k+'=this.value;padmBody()">'+O.map(function(o){return '<option value="'+repE(o[0])+'"'+(PADM_F[k]===o[0]?' selected':'')+'>'+repE(o[1])+'</option>';}).join('')+'</select>'; };
+  box.innerHTML='<div class="card"><div class="pa-top"><input class="pa-f" style="flex:1 1 170px" aria-label="Buscar producto" placeholder="Buscar producto o SKU" value="'+repE(PADM_F.q)+'" oninput="PADM_F.q=this.value;padmBody()">'
+    +sel('s',[['','Todas las categorías']].concat(secs.map(function(s){return [s,s];})),'Categoría')+sel('v',[['','Todos los productos'],['stk','Con stock'],['sin','Falta Lista A o V'],['baj','Margen bajo 10%'],['cam','Con cambios sin publicar']],'Mostrar')
+    +'<span style="flex:1 0 0"></span><button class="fbtn" id="pa-des" onclick="padmDesc()">Descartar</button><button class="fbtn on" id="pa-pub" onclick="padmPub()"></button><button class="fbtn" style="color:#9C1C1C;border-color:#9C1C1C;font-weight:700" onclick="padmPDF()">&#11015; Descargar todas en PDF</button></div><div id="pa-msg">'+PADM_MSG+'</div>'
+    +'<div id="pa-w"><table class="xt" style="width:100%"><thead><tr><th>Producto</th><th class="n">Cajas</th><th class="n">Costo $/kg</th><th class="n">Lista A</th><th class="n">Mg % A</th><th class="n">Lista V</th><th class="n">Mg % V</th><th class="n">Oriental</th><th class="n">Mg % Or.</th><th>Estado</th></tr></thead><tbody id="pa-b"></tbody></table></div>'
+    +'<div style="font-size:10.5px;color:#888;margin-top:6px">Cambia el precio y se calcula el margen, o cambia el margen y se calcula el precio (sube a la decena). Un precio vacío deja el producto fuera de esa lista. El costo es el más alto en inventario; * reúne más de un SKU. Solo tú ves esta pestaña: los vendedores ven los precios cuando publicas.</div></div>';
+  padmBody(); w=document.getElementById('pa-w'); if(w) w.scrollTop=y; }
+function padmDesc(){ var n=padmN(); if(!n||!confirm('¿Descartar '+n+(n===1?' cambio':' cambios')+' sin publicar?')) return; PADM_ED={}; padmBorr(); PADM_MSG=''; padmRender(); }
+function padmPub(bajoOk,fin){ padmRows(); var K=Object.keys(PADM_ED).filter(function(k){return PADM_R[k];}), l={}, m={}, mal=[], bajo=[]; if(!K.length){ if(fin) fin(); return; }
+  K.forEach(function(k){ var r=PADM_R[k], a=padmVal(r,'a'), v=padmVal(r,'v'), o=padmVal(r,'o'), e=PADM_ED[k];
+    if([a,v,o].some(function(x){return x&&x<100;})||((e.a!=null||e.v!=null)&&a&&v&&v>a)) mal.push(r.desc);
+    if(r.c&&['a','v','o'].some(function(f){return e[f]&&e[f]<r.c;})) bajo.push(r.desc);
+    var x={}, ba=r.ofi?r.ofi.precio_a||0:0, bv=r.ofi?r.ofi.precio_vol||0:0, bo=r.ofo?r.ofo.precio:0;
+    if(r.ofi&&(a!==ba||v!==bv)){ x.a=a; x.v=v; x.ba=ba; x.bv=bv; }
+    if(o!==bo){ x.o=o; x.bo=bo; x.desc=r.desc; x.sec=r.sec; }
+    if(Object.keys(x).length){ x.ts=Date.now(); l[k]=x; } else if(PADM_FS[k]) l[k]=null;
+    // sin precio oficial completo: queda también en "Productos agregados" para enviarlo a Marcela
+    if(r.g!=='oriental'&&(e.a!=null||e.v!=null)) padmTok(k).forEach(function(s){ if(!sinPFalta(s)||(r.ofi&&!(a&&v))) return; var f=SINP_FS[s]||{}, st=(D.stock_full||[]).filter(function(y){return String(y.mat)===s;})[0]||{};
+      m[s]={a:a,v:v,desc:r.desc,cat:f.cat||st.cat||(r.ofi&&r.ofi.cat)||sinPCat(s,r.desc)||'OTROS',marca:f.marca||st.marca||'',f:repIso(new Date()),env:'',envc:0,ts:Date.now()}; }); });
+  if(mal.length){ padmAviso('No se publicó. Lista V mayor que Lista A, o precio muy bajo en:<br>'+mal.map(repE).join('<br>'),'#C00000'); return; }
+  if(bajo.length&&!bajoOk){ window._padmFin=fin; padmAviso('Aún no se publica. Quedan bajo el costo:<br>'+bajo.map(repE).join('<br>')+'<br>','#B26A00','<button class="fbtn on" style="margin-top:6px" onclick="padmPub(true,window._padmFin)">Publicar igual</button>'); return; }
+  if(typeof fsDB==='undefined'||!fsDB){ padmAviso('Sin conexión con la base del panel: no se publicó. Tus cambios siguen aquí; recarga e intenta de nuevo.','#C00000'); return; }
+  padmAviso('Publicando…','#1F4E79'); var listo=false, env={}, err=function(e){ listo=true; padmAviso('No se pudo publicar: '+repE(e&&e.message||String(e))+'. Tus cambios siguen aquí.','#C00000'); };
+  setTimeout(function(){ if(!listo) padmAviso('La base del panel no responde y los cambios aún no están publicados. Revisa tu conexión y no cierres esta página.','#C00000'); },8000);
+  Object.keys(l).forEach(function(k){ env[k]=l[k]||firebase.firestore.FieldValue.delete(); });
+  var foto=JSON.parse(JSON.stringify(PADM_ED)), doc={upd:Date.now()}; if(Object.keys(env).length) doc.l=env; if(Object.keys(m).length) doc.m=m;
+  try{ fsDB.collection('panel').doc('precios_nuevos').set(doc,{merge:true}).then(function(){ listo=true;
+    Object.keys(l).forEach(function(k){ if(l[k]) PADM_FS[k]=l[k]; else delete PADM_FS[k]; }); Object.keys(m).forEach(function(s){SINP_FS[s]=m[s];});
+    K.forEach(function(k){ if(JSON.stringify(PADM_ED[k])===JSON.stringify(foto[k])) delete PADM_ED[k]; }); padmBorr();
+    padmAviso('✓ '+K.length+(K.length===1?' producto publicado':' productos publicados')+'. Ya se ven en Listas, Stock y los PDF.','#2E7D32'); sinPRefresh(); if(fin) fin(); }).catch(err); }catch(e){ err(e); } }
+function padmPDF(){ padmRows(); var n=padmN(); if(n){ padmAviso('Tienes '+n+(n===1?' cambio':' cambios')+' sin publicar y el PDF sale con los precios publicados.<br>','#B26A00','<button class="fbtn on" style="margin:6px 6px 0 0" onclick="padmPub(false,prcPDFTodas)">Publicar y descargar</button><button class="fbtn" style="margin-top:6px" onclick="padmAviso(\'\');prcPDFTodas()">Descargar sin estos cambios</button>'); return; } prcPDFTodas(); }
+// Un archivo por lista, uno tras otro (si se piden todos a la vez, el navegador bloquea algunos)
+function prcPDFTodas(){ impLoadPDF(function(){ prcKeys().forEach(function(k,i){ setTimeout(function(){ prcPDF(k); },i*900); }); }); }
+function prcKeys(){ return ['A','V','EA','EV','OR'].filter(function(k){ var L=PRC_LISTAS[k]; return (L.g==='oriental'?(D.precios_oriental||[]):(D.precios||[]).filter(function(p){ return (p.grupo||'principal')===L.g; })).some(function(p){ return p[L.f]>0; }); }); }
 function renderPrecios(){
-  try{ prcBtns(); }catch(e){} try{ renderSinPLista(); }catch(e){ console.error(e); }
+  try{ padmRender(); }catch(e){ console.error(e); } try{ prcBtns(); }catch(e){} try{ renderSinPLista(); }catch(e){ console.error(e); }
   var box=document.getElementById('precios');
   if(!box || !D.precios) return;
   var GRUPOS=[
