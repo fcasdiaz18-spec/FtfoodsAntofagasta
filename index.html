@@ -553,6 +553,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
   #page-precios table.ptbl th span{display:inline;font-size:8px;margin-left:3px}
   #page-precios table.ptbl td{padding:3px 8px}
   #page-precios td.pcode{font-size:9px;overflow:hidden;text-overflow:ellipsis;padding-right:2px}
+  #page-precios .pll{color:#1F4E79;font-weight:700;white-space:nowrap}
   #page-precios .pdif{font-size:8.5px;padding:0 5px;margin-left:5px}
   #page-precios .pvig{padding:4px 10px;margin-bottom:6px;font-size:10.5px}
   @media (max-width:700px){ #page-precios .pgrid{grid-template-columns:1fr} }
@@ -3290,7 +3291,7 @@ function sinPNuevo(p){ return esFelipe()&&(p.fs||p._a0!=null)?' <span style="dis
 function sinPIrLista(){ if(Object.keys(SINP_ED).length){ sinPGuardar(sinPIrLista); return; } PADM_ON=true;
   var t=[].slice.call(document.querySelectorAll('.tab')).filter(function(x){return /'precios'/.test(x.getAttribute('onclick')||'');})[0]; if(t) t.click(); padmRender(); }
 function sinPListen(){ if(sinPListen.on||typeof fsDB==='undefined'||!fsDB||!currentUserEmail) return; sinPListen.on=1;
-  try{ fsDB.collection('panel').doc('precios_nuevos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SINP_FS=sinPSeed((x&&x.m)||{}); PADM_FS=(x&&x.l)||{}; PADM_LL=(x&&x.ll)||{}; sinPRefresh(); },function(){ sinPListen.on=0; }); }catch(e){ sinPListen.on=0; } }
+  try{ fsDB.collection('panel').doc('precios_nuevos').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; SINP_FS=sinPSeed((x&&x.m)||{}); PADM_FS=(x&&x.l)||{}; PADM_LL=(x&&x.ll)||{}; PADM_VG=(x&&x.vg)||null; sinPRefresh(); },function(){ sinPListen.on=0; }); }catch(e){ sinPListen.on=0; } }
 setInterval(function(){ try{ sinPListen(); sinPBtn(); var ef=esFelipe(); if(ef!==_sinpNv){ _sinpNv=ef; renderPrecios(); } }catch(e){} },2500);
 window.addEventListener('load',function(){ try{ sinPRefresh(); }catch(e){ console.error(e); } });
 var stockMarcaFilt='';
@@ -3389,20 +3390,20 @@ function prcPDF(k){ var L=PRC_LISTAS[k]; if(!L) return; impLoadPDF(function(){ t
   var doc,W,H,vig,head;
   var build=function(adj){
   doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}); W=doc.internal.pageSize.getWidth(); H=doc.internal.pageSize.getHeight();
-  vig=prcVigSemana(new Date());
+  vig=prcVigHoy();
   head=function(){ doc.setFillColor(255,255,255); doc.rect(0,0,W,32,'F'); doc.setFillColor(156,28,28); doc.rect(0,32,W,1.8,'F');
     if(typeof FT_LOGO!=='undefined'&&FT_LOGO){ try{ doc.addImage(FT_LOGO,'JPEG',10,5,35.1,22.5,undefined,'FAST'); }catch(e){} }
     doc.setTextColor(36,31,31); doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text(L.t,W-10,13,{align:'right'});
     doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(110); doc.text('FT Foods · Sucursal Antofagasta',W-10,18.5,{align:'right'});
-    var tv='Vigencia semanal: '+vig; doc.setFont('helvetica','bold'); doc.setFontSize(8.5); var tw=doc.getTextWidth(tv)+8;
+    var tv=(prcVigFija()?'Vigencia: ':'Vigencia semanal: ')+vig; doc.setFont('helvetica','bold'); doc.setFontSize(8.5); var tw=doc.getTextWidth(tv)+8;
     doc.setFillColor(156,28,28); doc.roundedRect(W-10-tw,21.5,tw,6.5,3,3,'F'); doc.setTextColor(255,255,255); doc.text(tv,W-14,25.9,{align:'right'});
     doc.setFont('helvetica','normal'); doc.setTextColor(0,0,0); };
   head();
-  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Precios netos por kilo, más IVA. Sujetos a disponibilidad de stock al momento del pedido.',10,40); doc.setTextColor(0);
+  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Precios netos por kilo, más IVA. Sujetos a disponibilidad de stock al momento del pedido.'+(items.some(function(p){return prcLleg(p.mat);})?' En azul: entrega desde la fecha de llegada.':''),10,40); doc.setTextColor(0);
   var bySec={}, secs=[]; items.forEach(function(p){ var s=p.sec||p.cat||'OTROS'; if(!bySec[s]){ bySec[s]=[]; secs.push(s); } bySec[s].push(p); });
   var nRows=items.length+secs.length, dos=nRows>34, half=Math.ceil(nRows/2);
   var mk=function(ss){ var body=[]; ss.forEach(function(s){ body.push([{content:s.sec+(s.cont?' (cont.)':''),colSpan:3,styles:{fillColor:[244,239,234],textColor:[92,64,51],fontStyle:'bold',font:'helvetica'}}]);
-    s.it.forEach(function(p){ body.push([p.mat,prcDesc(p.desc),'$'+Number(p[L.f]).toLocaleString('es-CL')]); }); }); return body; };
+    s.it.forEach(function(p){ var ll=prcLleg(p.mat); body.push([p.mat,ll?{content:prcDesc(p.desc)+' '+ll,styles:{textColor:[31,78,121],fontStyle:'bold',overflow:'linebreak'}}:prcDesc(p.desc),'$'+Number(p[L.f]).toLocaleString('es-CL')]); }); }); return body; };
   var cols=[[]], c=0, cnt=0;
   secs.forEach(function(sec){ var it=bySec[sec].slice(), cont=false;
     while(it.length){ if(dos&&c===0&&cnt+2>half){ c=1; cols.push([]); cnt=0; }
@@ -3424,14 +3425,21 @@ function prcPDF(k){ var L=PRC_LISTAS[k]; if(!L) return; impLoadPDF(function(){ t
     var fy=(doc.lastAutoTable&&doc.lastAutoTable.finalY)||60; if(fy+6+bh>H-12){ doc.addPage(); head(); fy=38; }
     doc.addImage(FS_BAN_LISTA,'JPEG',10,Math.max(fy+6,H-12-bh),bw,bh,undefined,'FAST'); }catch(e){} }
   var n=doc.internal.getNumberOfPages(); for(var i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(130);
-    doc.text('FT Foods Antofagasta · '+L.t+' · Vigencia semanal '+vig+' · '+items.length+' productos',10,H-6); doc.text('Página '+i+' de '+n,W-10,H-6,{align:'right'}); }
+    doc.text('FT Foods Antofagasta · '+L.t+(prcVigFija()?' · Vigencia ':' · Vigencia semanal ')+vig+' · '+items.length+' productos',10,H-6); doc.text('Página '+i+' de '+n,W-10,H-6,{align:'right'}); }
   var name=L.t.replace(/·/g,'').replace(/\s+/g,'_').replace(/_+/g,'_').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   doc.save(name+'_FT_Foods_'+new Date().toISOString().slice(0,10)+'.pdf');
 }catch(e){ console.error(e); alert('Error generando la lista: '+e.message); } }); }
 function prcDesc(t){ t=String(t||''); var i=t.indexOf(' · '); return (/^FROZEN/i.test(t)&&i>0)?t.slice(i+3).toUpperCase():t; }
-function prcVigSemana(d){ var M=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  var l=new Date(d.getFullYear(),d.getMonth(),d.getDate()), w=l.getDay(); l.setDate(l.getDate()+(w===6?2:w===0?1:1-w)); var v=new Date(l); v.setDate(l.getDate()+4);
-  return 'Lunes '+l.getDate()+(l.getMonth()!==v.getMonth()?' de '+M[l.getMonth()]:'')+(l.getFullYear()!==v.getFullYear()?' de '+l.getFullYear():'')+' al Viernes '+v.getDate()+' de '+M[v.getMonth()]+' de '+v.getFullYear(); }
+function prcVigSem(d){ var l=new Date(d.getFullYear(),d.getMonth(),d.getDate()), w=l.getDay(); l.setDate(l.getDate()+(w===6?2:w===0?1:1-w)); var v=new Date(l); v.setDate(l.getDate()+4); return {d:repIso(l),h:repIso(v)}; }
+function prcVigTxt(x){ var M=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'], S=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'], l=repPd(x.d), v=repPd(x.h), fin=S[v.getDay()]+' '+v.getDate()+' de '+M[v.getMonth()]+' de '+v.getFullYear(); if(x.d===x.h) return fin;
+  return S[l.getDay()]+' '+l.getDate()+(l.getMonth()!==v.getMonth()||l.getFullYear()!==v.getFullYear()?' de '+M[l.getMonth()]:'')+(l.getFullYear()!==v.getFullYear()?' de '+l.getFullYear():'')+' al '+fin; }
+// Vigencia que fija Felipe en Administrar listado (Firestore precios_nuevos, campo vg {d,h}); vencida o sin fijar, los PDF usan la semana en curso
+var PADM_VG=null;
+function prcVigFija(){ return PADM_VG&&PADM_VG.d&&PADM_VG.h&&PADM_VG.h>=repIso(new Date())?PADM_VG:null; }
+function prcVigHoy(){ return prcVigTxt(prcVigFija()||prcVigSem(new Date())); }
+// "(llega mar 22-12)" en listas y PDF: solo productos sin stock con llegada programada o escrita
+function prcLleg(mat){ if(!PADM_OFI) return ''; var b=padmBusca(D.precios,mat), T=padmTok(b?b.mat:mat), hoy=repIso(new Date()), f=''; if((D.stock_full||[]).some(function(x){return x.total_cajas>0&&T.indexOf(String(x.mat))>-1;})) return '';
+  Object.keys(PADM_LL).forEach(function(k){ if(PADM_LL[k]>=hoy&&padmCruza(k,T.join('-'))) f=PADM_LL[k]; }); if(!f) f=(padmLleg(T)[0]||{}).f||''; return f?'(llega '+rampFmt(f)+')':''; }
 function prcBtns(){ var b=document.getElementById('prc-dl'); if(!b) return;
   b.innerHTML='<span style="font-size:11px;font-weight:700;color:#5C4033;margin-right:4px">⬇ Descargar PDF:</span>'+[['A','Lista A'],['V','Lista Volumen'],['EA','Lista A Elaborados'],['EV','Lista V Elaborados'],['OR','Comida Oriental']].filter(function(x){
     var L=PRC_LISTAS[x[0]]; return (L.g==='oriental'?(D.precios_oriental||[]):(D.precios||[]).filter(function(p){ return (p.grupo||'principal')===L.g; })).length; }).map(function(x){
@@ -3445,8 +3453,9 @@ function padmTok(m){ return String(m).split('-').map(function(k){return k.trim()
 function padmCruza(a,b){ var B=padmTok(b); return padmTok(a).some(function(k){return B.indexOf(k)>-1;}); }
 function padmBusca(L,m){ var x=null; (L||[]).some(function(p){ if(String(p.mat)===String(m)){ x=p; return true; } }); if(!x) (L||[]).some(function(p){ if(padmCruza(p.mat,m)){ x=p; return true; } }); return x; }
 // Parte siempre de la lista oficial cargada; sinPAplicar la llama antes de mezclar los precios nuevos
-function padmReset(){ if(!PADM_OFI) PADM_OFI={p:JSON.parse(JSON.stringify(D.precios||[])),o:JSON.parse(JSON.stringify(D.precios_oriental||[]))};
-  D.precios=JSON.parse(JSON.stringify(PADM_OFI.p)); D.precios_oriental=JSON.parse(JSON.stringify(PADM_OFI.o)); }
+function padmReset(){ if(!PADM_OFI) PADM_OFI={vg:[D.precios_vig,D.precios_elab_vig,D.precios_oriental_vig],p:JSON.parse(JSON.stringify(D.precios||[])),o:JSON.parse(JSON.stringify(D.precios_oriental||[]))};
+  D.precios=JSON.parse(JSON.stringify(PADM_OFI.p)); D.precios_oriental=JSON.parse(JSON.stringify(PADM_OFI.o));
+  var vf=prcVigFija(), vt=vf?prcVigTxt(vf):''; D.precios_vig=vt||PADM_OFI.vg[0]; D.precios_elab_vig=vt||PADM_OFI.vg[1]; D.precios_oriental_vig=vt||PADM_OFI.vg[2]; }
 function padmAplicar(){ Object.keys(PADM_FS).forEach(function(m){ var x=PADM_FS[m]; if(!x) return;
     var of=padmBusca(PADM_OFI.p,m), p=padmBusca(D.precios,m);
     if(x.a!=null&&of&&p){ if(!x.a&&!x.v) D.precios=D.precios.filter(function(q){return q!==p;});
@@ -3536,7 +3545,7 @@ function padmTr(r){ var lh=padmLlH(r), cel=function(f,n){ var v=padmVal(r,f), m=
     +cel('a','Lista A')+cel('v','Lista V')+cel('o','Oriental')+'<td id="pa-st-'+r.k+'" style="font-size:11px;min-width:104px">'+padmEst(r)+'</td></tr>'; }
 function padmVe(r){ var f=PADM_F, v=f.v, P=['a','v','o'].map(function(x){return padmVal(r,x);}).filter(Boolean); if(f.s&&f.s!==r.sec) return false;
   if(f.q&&!tqNorm(f.q).split(' ').every(function(w){return tqNorm(r.desc+' '+r.k).indexOf(w)>-1;})) return false;
-  return !v||(v==='stk'?r.cj>0:v==='apu'?!!r.es&&r.es.s===2:v==='lle'?r.ll.length>0||PADM_LL[r.k]>=repIso(new Date()):v==='sin'?!(padmVal(r,'a')&&padmVal(r,'v')):v==='baj'?P.some(function(p){var m=padmMg(r,p);return m!=null&&m<10;}):!!PADM_ED[r.k]); }
+  return !v||(v==='stk'?r.cj>0:v==='apu'?!!r.es&&r.es.s===2:v==='nll'?!r.cj&&P.length>0&&!r.ll.length&&!(PADM_LL[r.k]>=repIso(new Date())):v==='lle'?r.ll.length>0||PADM_LL[r.k]>=repIso(new Date()):v==='sin'?!(padmVal(r,'a')&&padmVal(r,'v')):v==='baj'?P.some(function(p){var m=padmMg(r,p);return m!=null&&m<10;}):!!PADM_ED[r.k]); }
 function padmBody(){ var b=document.getElementById('pa-b'); if(!b) return; var L=padmRows().filter(padmVe), S=[], M={}; L.forEach(function(r){ if(!M[r.sec]){M[r.sec]=[];S.push(r.sec);} M[r.sec].push(r); });
   b.innerHTML=S.map(function(s){ return '<tr class="pa-s"><td colspan="11">'+repE(s)+' <span style="font-weight:400">· '+M[s].length+'</span></td></tr>'+M[s].sort(function(x,y){return (PADM_F.v==='apu'?y.es.s-x.es.s||y.es.max-x.es.max:0)||x.desc.localeCompare(y.desc,'es');}).map(padmTr).join(''); }).join('')||'<tr><td colspan="11" style="padding:18px;color:#777">No hay productos con ese filtro.</td></tr>'; padmBar(); }
 function padmBar(){ var n=padmN(), b=document.getElementById('pa-pub'), d=document.getElementById('pa-des'); if(b){ b.disabled=!n; b.style.opacity=n?1:.5; b.textContent='Publicar cambios ('+n+')'; } if(d) d.style.display=n?'':'none'; }
@@ -3549,11 +3558,20 @@ function padmRender(){ var t=document.getElementById('prc-tabs'), box=document.g
   var w=document.getElementById('pa-w'), y=w?w.scrollTop:0, secs=[]; padmRows().forEach(function(r){ if(secs.indexOf(r.sec)<0) secs.push(r.sec); });
   var sel=function(k,O,l){ return '<select class="pa-f" aria-label="'+l+'" onchange="PADM_F.'+k+'=this.value;padmBody()">'+O.map(function(o){return '<option value="'+repE(o[0])+'"'+(PADM_F[k]===o[0]?' selected':'')+'>'+repE(o[1])+'</option>';}).join('')+'</select>'; };
   box.innerHTML='<div class="card"><div class="pa-top"><input class="pa-f" style="flex:1 1 170px" aria-label="Buscar producto" placeholder="Buscar producto o SKU" value="'+repE(PADM_F.q)+'" oninput="PADM_F.q=this.value;padmBody()">'
-    +sel('s',[['','Todas las categorías']].concat(secs.map(function(s){return [s,s];})),'Categoría')+sel('v',[['','Todos los productos'],['stk','Con stock'],['apu','Apurar salida'],['lle','Por llegar'],['sin','Falta Lista A o V'],['baj','Margen bajo 10%'],['cam','Con cambios sin publicar']],'Mostrar')
-    +'<span style="flex:1 0 0"></span><button class="fbtn" id="pa-des" onclick="padmDesc()">Descartar</button><button class="fbtn on" id="pa-pub" onclick="padmPub()"></button><button class="fbtn" style="color:#9C1C1C;border-color:#9C1C1C;font-weight:700" onclick="padmPDF()">&#11015; Descargar todas en PDF</button><button class="fbtn" style="color:#2E7D32;border-color:#2E7D32;font-weight:700" onclick="padmExcel()">&#11015; Excel para Marcela (SAP)</button></div><div id="pa-msg">'+PADM_MSG+'</div>'
+    +sel('s',[['','Todas las categorías']].concat(secs.map(function(s){return [s,s];})),'Categoría')+sel('v',[['','Todos los productos'],['stk','Con stock'],['apu','Apurar salida'],['lle','Por llegar'],['nll','Sin stock ni fecha de llegada'],['sin','Falta Lista A o V'],['baj','Margen bajo 10%'],['cam','Con cambios sin publicar']],'Mostrar')
+    +'<span style="flex:1 0 0"></span><button class="fbtn" id="pa-des" onclick="padmDesc()">Descartar</button><button class="fbtn on" id="pa-pub" onclick="padmPub()"></button><button class="fbtn" style="color:#9C1C1C;border-color:#9C1C1C;font-weight:700" onclick="padmPDF()">&#11015; Descargar todas en PDF</button><button class="fbtn" style="color:#2E7D32;border-color:#2E7D32;font-weight:700" onclick="padmExcel()">&#11015; Excel para Marcela (SAP)</button></div>'+padmVgH()+'<div id="pa-msg">'+PADM_MSG+'</div>'
     +'<div id="pa-w"><table class="xt" style="width:100%"><thead><tr><th>Producto</th><th>Estadía</th><th class="n">Cajas</th><th class="n">Costo $/kg</th><th class="n">Lista A</th><th class="n">Margen A</th><th class="n">Lista V</th><th class="n">Margen V</th><th class="n">Oriental</th><th class="n">Margen Or.</th><th>Estado</th></tr></thead><tbody id="pa-b"></tbody></table></div>'
-    +'<div style="font-size:10.5px;color:#666;margin-top:6px"><b>Estadía:</b> la barra reparte las cajas por tramo y los días son los de la caja más antigua. '+['g','y','r','u'].map(function(k){return '<span style="white-space:nowrap;margin-right:8px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+PADM_EC[k][0]+'"></span> '+{g:'al día',y:'alerta (vacío 45 d, congelado 120 d)',r:'crítica (75 d, 250 d)',u:'urgente (310 d)'}[k]+'</span>';}).join('')+'"No alcanzan": al ritmo de venta se vuelven críticas antes de salir.</div><div style="font-size:10.5px;color:#666;margin-top:6px"><b>Llegada:</b> un día después de que llega la rampla programada. Toca la fecha para cambiarla, o "+ llegada" para escribir una; ✎ marca las tuyas.</div><div style="font-size:10.5px;color:#888;margin-top:6px">Cambia el precio y se calcula el margen, o cambia el margen y se calcula el precio (sube a la decena). Un precio vacío deja el producto fuera de esa lista. El costo es el más alto en inventario; * reúne más de un SKU. Solo tú ves esta pestaña: los vendedores ven los precios cuando publicas.</div></div>';
+    +'<div style="font-size:10.5px;color:#666;margin-top:6px"><b>Estadía:</b> la barra reparte las cajas por tramo y los días son los de la caja más antigua. '+['g','y','r','u'].map(function(k){return '<span style="white-space:nowrap;margin-right:8px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+PADM_EC[k][0]+'"></span> '+{g:'al día',y:'alerta (vacío 45 d, congelado 120 d)',r:'crítica (75 d, 250 d)',u:'urgente (310 d)'}[k]+'</span>';}).join('')+'"No alcanzan": al ritmo de venta se vuelven críticas antes de salir.</div><div style="font-size:10.5px;color:#666;margin-top:6px"><b>Llegada:</b> un día después de que llega la rampla programada. Toca la fecha para cambiarla, o "+ llegada" para escribir una; ✎ marca las tuyas. En las listas y los PDF aparece solo en productos sin stock.</div><div style="font-size:10.5px;color:#888;margin-top:6px">Cambia el precio y se calcula el margen, o cambia el margen y se calcula el precio (sube a la decena). Un precio vacío deja el producto fuera de esa lista. El costo es el más alto en inventario; * reúne más de un SKU. Solo tú ves esta pestaña: los vendedores ven los precios cuando publicas.</div></div>';
   padmBody(); w=document.getElementById('pa-w'); if(w) w.scrollTop=y; }
+function padmVgH(){ var f=prcVigFija(), x=f||prcVigSem(new Date()), i=function(k,l){ return '<input type="date" class="pa-f" id="pa-vg-'+k+'" aria-label="'+l+'" value="'+x[k]+'" oninput="padmVgBtn()">'; };
+  return '<div class="pa-top" id="pa-vg" style="font-size:12.5px"><b>&#128197; Vigencia de las listas</b>'+i('d','Vigencia desde')+'<span>al</span>'+i('h','Vigencia hasta')+'<button class="fbtn on" id="pa-vg-ok" style="display:none" onclick="padmVgOk()">Guardar vigencia</button>'+(f?'<button type="button" class="pa-l" style="color:#1F4E79" onclick="padmVgOk(1)">usar la semana en curso</button>':'<span style="color:#777">semana en curso, automática</span>')+'</div>'; }
+function padmVgLee(){ var d=document.getElementById('pa-vg-d'), h=document.getElementById('pa-vg-h'), x=prcVigFija()||prcVigSem(new Date()); return d&&h?{d:d.value,h:h.value,cambio:d.value!==x.d||h.value!==x.h}:{cambio:false}; }
+function padmVgBtn(){ var b=document.getElementById('pa-vg-ok'); if(b) b.style.display=padmVgLee().cambio?'':'none'; }
+function padmVgFalta(){ if(!padmVgLee().cambio) return false; padmAviso('Cambiaste la vigencia y aún no la guardas. Toca "Guardar vigencia" y vuelve a descargar.','#B26A00'); return true; }
+function padmVgOk(auto){ var x=padmVgLee(), hoy=repIso(new Date()), v=auto?null:{d:x.d,h:x.h}; if(v){ if(!v.d||!v.h||v.d<'2020'){ padmAviso('Completa las dos fechas de la vigencia.','#B26A00'); return; } if(v.h<v.d){ padmAviso('La vigencia termina antes de empezar: revisa las fechas.','#C00000'); return; } if(v.h<hoy){ padmAviso('Esa vigencia ya venció: revisa la fecha de término.','#C00000'); return; } }
+  if(typeof fsDB==='undefined'||!fsDB){ padmAviso('Sin conexión con la base del panel: la vigencia no quedó guardada.','#C00000'); return; }
+  var listo=false, mal=function(e){ listo=true; padmAviso('No se pudo guardar la vigencia: '+repE(e&&e.message||String(e)),'#C00000'); }; setTimeout(function(){ if(!listo) padmAviso('La base del panel no responde y la vigencia aún no está guardada. Revisa tu conexión.','#C00000'); },8000);
+  try{ fsDB.collection('panel').doc('precios_nuevos').set({vg:v,upd:Date.now()},{merge:true}).then(function(){ listo=true; PADM_VG=v; padmAviso('✓ Vigencia en las listas y los PDF: '+prcVigHoy()+'.','#2E7D32'); sinPRefresh(); }).catch(mal); }catch(e){ mal(e); } }
 function padmDesc(){ var n=padmN(); if(!n||!confirm('¿Descartar '+n+(n===1?' cambio':' cambios')+' sin publicar?')) return; PADM_ED={}; padmBorr(); PADM_MSG=''; padmRender(); }
 function padmPub(bajoOk,fin){ padmRows(); var K=Object.keys(PADM_ED).filter(function(k){return PADM_R[k];}), l={}, m={}, mal=[], bajo=[]; if(!K.length){ if(fin) fin(); return; }
   K.forEach(function(k){ var r=PADM_R[k], a=padmVal(r,'a'), v=padmVal(r,'v'), o=padmVal(r,'o'), e=PADM_ED[k];
@@ -3586,20 +3604,21 @@ function padmLoadX(cb){ if(window.ExcelJS) return cb(); var sc=document.createEl
 function padmXls(){ padmAviso('Preparando el Excel…','#1F4E79'); padmLoadX(function(){ try{ var X=padmSapRows(), hoy=repIso(new Date()), f=hoy.slice(8)+'-'+hoy.slice(5,7)+'-'+hoy.slice(0,4), wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('Precio mínimo SAP',{views:[{state:'frozen',ySplit:4,showGridLines:false}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4',margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
   ws.columns=[{width:36},{width:12},{width:46},{width:22}]; var ln={style:'thin',color:{argb:'FFE6E0DA'}};
   ws.getCell('A1').value='Precio mínimo zona Antofagasta'; ws.getCell('A1').font={bold:true,size:15,color:{argb:'FF9C1C1C'}};
-  ws.getCell('A2').value='Lista Volumen al '+f+' · neto por kilo, sin IVA · '+X.L.length+' SKU'; ws.getCell('A2').font={size:10,color:{argb:'FF666666'}};
-  ws.getRow(4).values=['Categoría','SKU','Producto','Precio mínimo $/kg']; ws.getRow(4).height=20; ws.getRow(4).eachCell(function(c,i){ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF241F1F'}}; c.alignment={vertical:'middle',horizontal:i===4?'right':'left'}; });
-  var ant='', z=0; X.L.forEach(function(x){ if(x.sec!==ant){ ant=x.sec; z=1-z; } var w=ws.addRow([x.sec,+x.k,x.d,x.v]); w.getCell(2).numFmt='0'; w.getCell(2).alignment={horizontal:'left'}; w.getCell(4).numFmt='"$"#,##0'; w.getCell(4).font={bold:true};
+  ws.getCell('A2').value='Lista Volumen al '+f+(prcVigFija()?' · Vigencia: '+prcVigHoy():'')+' · neto por kilo, sin IVA · '+X.L.length+' SKU'; ws.getCell('A2').font={size:10,color:{argb:'FF666666'}};
+  ws.getRow(4).values=['Categoría','SKU','Producto','Precio neto por kg']; ws.getRow(4).height=20; ws.getRow(4).eachCell(function(c,i){ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF241F1F'}}; c.alignment={vertical:'middle',horizontal:i===4?'right':'left'}; });
+  var ant='', z=0; X.L.forEach(function(x){ if(x.sec!==ant){ ant=x.sec; z=1-z; } var w=ws.addRow([x.sec,+x.k,x.d,x.v]); w.getCell(2).numFmt='0'; w.getCell(2).alignment={horizontal:'left'}; w.getCell(4).numFmt='0'; w.getCell(4).font={bold:true};
     w.eachCell(function(c){ c.border={bottom:ln}; if(z) c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF7F2ED'}}; }); });
   ws.autoFilter={from:'A4',to:'D'+(4+X.L.length)};
   wb.xlsx.writeBuffer().then(function(b){ var n='Precio_minimo_SAP_Antofagasta_'+f+'.xlsx', a=document.createElement('a'), u=URL.createObjectURL(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.href=u; a.download=n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},5000);
     var ml='https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(SINP_MAIL)+'&subject='+encodeURIComponent('Precio mínimo zona Antofagasta al '+f+' para cargar en SAP')+'&body='+encodeURIComponent('Hola Marcela:\r\n\r\nTe dejo adjunto el listado de precios de la zona, ordenado por categoría. ¿Me ayudas a cargar en SAP el precio Volumen de cada SKU como mínimo? Es neto por kilo.\r\n\r\nAvísame cuando esté cargado, por favor. ¡Muchas gracias!\r\n\r\nFelipe');
     padmAviso('✓ Excel descargado con '+X.L.length+' SKU.'+(X.sin.length?'<br>Sin Lista V, no van en el Excel: '+X.sin.map(repE).join(', ')+'.':'')+(X.bajo.length?'<br>Se venden bajo ese mínimo: '+X.bajo.map(repE).join(', ')+'.':'')+'<br>',X.sin.length||X.bajo.length?'#8A6100':'#2E7D32','<a class="fbtn on" style="display:inline-block;text-decoration:none;margin-top:6px" href="'+repE(ml)+'" target="_blank" rel="noopener">&#9993; Abrir correo a Marcela</a> <span style="font-weight:400">Adjunta el Excel antes de enviar.</span>'); }).catch(function(e){ padmAviso('No se pudo crear el Excel: '+repE(e&&e.message||String(e)),'#C00000'); });
   }catch(e){ padmAviso('No se pudo crear el Excel: '+repE(e&&e.message||String(e)),'#C00000'); } }); }
-function padmExcel(){ padmRows(); var n=padmN(); if(n){ padmAviso('Tienes '+n+(n===1?' cambio':' cambios')+' sin publicar y el Excel sale con los precios publicados.<br>','#B26A00','<button class="fbtn on" style="margin:6px 6px 0 0" onclick="padmPub(false,padmXls)">Publicar y descargar</button><button class="fbtn" style="margin-top:6px" onclick="padmXls()">Descargar sin estos cambios</button>'); return; } padmXls(); }
-function padmPDF(){ padmRows(); var n=padmN(); if(n){ padmAviso('Tienes '+n+(n===1?' cambio':' cambios')+' sin publicar y el PDF sale con los precios publicados.<br>','#B26A00','<button class="fbtn on" style="margin:6px 6px 0 0" onclick="padmPub(false,prcPDFTodas)">Publicar y descargar</button><button class="fbtn" style="margin-top:6px" onclick="padmAviso(\'\');prcPDFTodas()">Descargar sin estos cambios</button>'); return; } prcPDFTodas(); }
+function padmExcel(){ if(padmVgFalta()) return; padmRows(); var n=padmN(); if(n){ padmAviso('Tienes '+n+(n===1?' cambio':' cambios')+' sin publicar y el Excel sale con los precios publicados.<br>','#B26A00','<button class="fbtn on" style="margin:6px 6px 0 0" onclick="padmPub(false,padmXls)">Publicar y descargar</button><button class="fbtn" style="margin-top:6px" onclick="padmXls()">Descargar sin estos cambios</button>'); return; } padmXls(); }
+function padmPDF(){ if(padmVgFalta()) return; padmRows(); var n=padmN(); if(n){ padmAviso('Tienes '+n+(n===1?' cambio':' cambios')+' sin publicar y el PDF sale con los precios publicados.<br>','#B26A00','<button class="fbtn on" style="margin:6px 6px 0 0" onclick="padmPub(false,prcPDFTodas)">Publicar y descargar</button><button class="fbtn" style="margin-top:6px" onclick="padmAviso(\'\');prcPDFTodas()">Descargar sin estos cambios</button>'); return; } prcPDFTodas(); }
 // Un archivo por lista, uno tras otro (si se piden todos a la vez, el navegador bloquea algunos)
 function prcPDFTodas(){ impLoadPDF(function(){ prcKeys().forEach(function(k,i){ setTimeout(function(){ prcPDF(k); },i*900); }); }); }
 function prcKeys(){ return ['A','V','EA','EV','OR'].filter(function(k){ var L=PRC_LISTAS[k]; return (L.g==='oriental'?(D.precios_oriental||[]):(D.precios||[]).filter(function(p){ return (p.grupo||'principal')===L.g; })).some(function(p){ return p[L.f]>0; }); }); }
+function prcLlegH(m){ var t=prcLleg(m); return t?' <span class="pll" title="Sin stock hoy: se puede vender con entrega desde esa fecha">'+t+'</span>':''; }
 function renderPrecios(){
   try{ padmRender(); }catch(e){ console.error(e); } try{ prcBtns(); }catch(e){}
   var box=document.getElementById('precios');
@@ -3634,7 +3653,7 @@ function renderPrecios(){
         h+='<table class="ptbl"><colgroup><col style="width:62px"><col><col style="width:96px"></colgroup>'
           +'<tr><th class="th-cod">Código</th><th class="th-prod">Producto</th><th class="th-a">Precio<span>$/kg</span></th></tr>';
         bySec[sec].forEach(function(p){
-          h+='<tr><td class="pcode">'+p.mat+'</td><td class="pdesc">'+p.desc+'</td>'
+          h+='<tr><td class="pcode">'+p.mat+'</td><td class="pdesc">'+p.desc+prcLlegH(p.mat)+'</td>'
             +'<td class="pa">$'+Number(p.precio).toLocaleString('es-CL')+'</td></tr>';
         });
         h+='</table></div>'; return;
@@ -3647,7 +3666,7 @@ function renderPrecios(){
         var pa=p.precio_a, pv=p.precio_vol;
         var dif=(pa&&pv)?Math.round((pa-pv)/pa*100):null;
         h+='<tr><td class="pcode">'+p.mat+'</td>'
-          +'<td class="pdesc">'+p.desc+sinPNuevo(p)+'</td>'
+          +'<td class="pdesc">'+p.desc+prcLlegH(p.mat)+sinPNuevo(p)+'</td>'
           +'<td class="pa">'+(pa?'$'+Number(pa).toLocaleString('es-CL'):'<span class="pna">—</span>')+'</td>'
           +'<td class="pv">'+(pv?'$'+Number(pv).toLocaleString('es-CL'):'<span class="pna">—</span>')+'</td>'
           +'<td style="text-align:center;padding:3px 2px">'+(dif!==null&&dif>0?'<span class="pdif" style="margin:0" title="Ahorro de la lista Volumen frente a la lista A">−'+dif+'%</span>':'<span class="pna">—</span>')+'</td></tr>';
@@ -3659,7 +3678,7 @@ function renderPrecios(){
   });
   box.innerHTML=h;
   var vg=document.getElementById('precios-vig');
-  if(vg) vg.textContent=D.precios_vig?('Vigencia: '+D.precios_vig+(D.precios_elab_vig?' · Elaborados: '+D.precios_elab_vig.replace(/^Lista A y Lista V: /,''):'')):'';
+  if(vg) vg.textContent=D.precios_vig?('Vigencia: '+D.precios_vig+(D.precios_elab_vig&&D.precios_elab_vig!==D.precios_vig?' · Elaborados: '+D.precios_elab_vig.replace(/^Lista A y Lista V: /,''):'')):'';
   var fl=document.getElementById('fb-precios-lista');
   if(!fl){ var fc=document.getElementById('fb-precios-cat'); if(fc){ fl=document.createElement('div'); fl.className='fbtns'; fl.id='fb-precios-lista'; fl.style.margin='8px 0 4px'; fc.parentNode.insertBefore(fl,fc); } }
   if(fl){
@@ -11794,7 +11813,7 @@ function rampGuardar(){ var it=rampParse(document.getElementById('ramp-tx').valu
 function rampRecibida(id){ var L=(RAMPLA_FS||[]).slice(), ex=L.filter(function(r){return r.id===id;})[0];
   if(ex) ex.recibida=true; else { var o=rampAll().filter(function(r){return r.id===id;})[0]; if(o){ o=JSON.parse(JSON.stringify(o)); o.recibida=true; L.push(o);} } rampSave(L); }
 function rampListen(){ if(rampListen.on||typeof fsDB==='undefined'||!fsDB) return; rampListen.on=1;
-  try{ fsDB.collection('panel').doc('rampla').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; try{ RAMPLA_FS=x&&x.j?JSON.parse(x.j):[]; }catch(e){ RAMPLA_FS=[]; } rampRender(); try{ if(PADM_ON) padmRender(); }catch(e){} try{renderSupply();}catch(e){} }); }catch(e){} }
+  try{ fsDB.collection('panel').doc('rampla').onSnapshot(function(d){ var x=d&&d.exists?d.data():null; try{ RAMPLA_FS=x&&x.j?JSON.parse(x.j):[]; }catch(e){ RAMPLA_FS=[]; } rampRender(); try{ renderPrecios(); }catch(e){} try{renderSupply();}catch(e){} }); }catch(e){} }
 if(window.__RAMPLA_FS__) RAMPLA_FS=window.__RAMPLA_FS__;
 setInterval(function(){ try{ rampListen(); }catch(e){} },3000);
 function infItems(){
