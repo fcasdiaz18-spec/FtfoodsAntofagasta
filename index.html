@@ -6255,6 +6255,7 @@ document.addEventListener('DOMContentLoaded',function(){
         +'<div style="font-size:10px;color:#888;margin-bottom:3px">Clientes recuperados: <strong style="color:'+bc(pr)+'">'+v.rec+' / '+(v.meta_rec||7)+'</strong></div>'
         +'<div class="bar"><div class="bf" style="width:'+pr+'%;background:'+bc(pr)+'"></div></div>'
         +'</div>'):'')
+      +(function(){try{return vsdHtml(v.nombre);}catch(e){console.error(e);return '';}})()
       +cliSinCompraHtml(v.nombre)
       +(function(){try{return vkNcHtml(v.nombre);}catch(e){return '';}})()
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
@@ -7775,6 +7776,56 @@ function repBuild(v){
   R.cierres=todos?Object.keys(CIERRE_CFG).map(repCierres).filter(Boolean):(CIERRE_CFG[v]?[repCierres(v)]:[]);
   R.ins=repIns(v,R);
   REP_SEM.rep[v]=R;return R;
+}
+
+// ===== Vendedores: venta por semana y día de facturación (DEM_VEND: lo que sumó cada cierre diario respecto del anterior) =====
+// El día sale del número de día hábil (dt), no de la fecha de carga: a veces el cierre se carga al día siguiente. Agregar aquí los feriados de cada mes nuevo.
+var VSD_FER={'2026-09-18':1,'2026-10-12':1,'2026-12-08':1,'2026-12-25':1,'2027-01-01':1};
+var VSD_MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], VSD={};
+function vsdHabiles(m){ var p=m.split('-'),y=+p[0],mo=+p[1],n=new Date(y,mo,0).getDate(),o=[],C=(typeof CAL_DESP!=='undefined')?CAL_DESP:null;
+  for(var i=1;i<=n;i++){ var d=new Date(y,mo-1,i),w=d.getDay(),f=repIso(d); if(w===0||w===6||VSD_FER[f]||(C&&C.anio===y&&C.mes===mo&&(C.fer||{})[String(i)])) continue; o.push(f); } return o; }
+function vsdData(v,m){
+  var iv=String(DEM_VEND.v.indexOf(v)),H=vsdHabiles(m),ac=0,W=[],M={n:0,k:0,g:0};
+  DEM_VEND.rec.filter(function(r){return r.m===m;}).sort(function(a,b){return a.dt-b.dt;}).forEach(function(r){
+    var f=H[r.dt-1]||r.f; if(f>r.f) f=r.f;
+    var nd=r.d||1,f0=nd>1?(H[r.dt-nd]||f):f,o=r.x[iv]||{},x={f:f,f0:f0,nd:nd,n:0,k:0,g:0};
+    for(var c in o){ x.k+=o[c][0]; x.n+=o[c][1]; x.g+=o[c][2]; }
+    ac+=x.n; x.ac=ac; x.v=Math.abs(x.n)>=1;
+    var l=repIso(repLunes(repPd(f))),w=W[W.length-1];
+    if(!w||w.l!==l){ w={l:l,D:[],n:0,k:0,g:0,f:0}; W.push(w); }
+    w.D.push(x); w.n+=x.n; w.k+=x.k; w.g+=x.g; w.ac=ac; w.f+=x.n>0?1:0; M.n+=x.n; M.k+=x.k; M.g+=x.g;
+  });
+  return {W:W,M:M};
+}
+function vsdId(v){ return 'vsd-'+v.replace(/ /g,'_'); }
+function vsdSet(b,k){ var v=b.getAttribute('data-v'),S=VSD[v],a=b.getAttribute('data-k');
+  if(k==='m'){ S.m=a; S.o=null; } else if(k==='w') S.o[a]=!S.o[a];
+  else { var W=vsdData(v,S.m).W,all=W.every(function(w){return S.o[w.l];}); W.forEach(function(w){S.o[w.l]=!all;}); }
+  var e=document.getElementById(vsdId(v)); if(e) e.innerHTML=vsdBody(v); }
+function vsdHtml(v){ if(typeof DEM_VEND==='undefined'||DEM_VEND.v.indexOf(v)===-1) return ''; return '<div id="'+vsdId(v)+'" style="margin:0 0 12px">'+vsdBody(v)+'</div>'; }
+function vsdBody(v){
+  var ms=[]; DEM_VEND.rec.forEach(function(r){ if(ms.indexOf(r.m)===-1) ms.push(r.m); }); ms=ms.sort().slice(-4);
+  var S=VSD[v]||(VSD[v]={m:ms[ms.length-1],o:null}),R=vsdData(v,S.m),W=R.W,M=R.M;
+  if(!S.o){ S.o={}; if(W.length) S.o[W[W.length-1].l]=true; }
+  var nf=function(x){ return Math.round(x).toLocaleString('es-CL',{useGrouping:'always'}); }, p$=function(x){ return (x<0&&Math.round(x)?'-$':'$')+nf(Math.abs(x)); };
+  var pc=function(g,n){ if(n<=0) return '<span style="color:#999">—</span>'; var q=g/n*100; return '<span class="badge '+(q>=18?'bg':q>=14?'ba':'br')+'">'+q.toFixed(1).replace('.',',')+'%</span>'; };
+  var DN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],esc=repE(v),td='text-align:right;white-space:nowrap;';
+  var cel=function(x){ return '<td style="'+td+'">'+p$(x.n)+'</td><td style="'+td+'">'+nf(x.k)+' Kg</td><td style="'+td+'">'+p$(x.g)+'</td><td style="text-align:center">'+pc(x.g,x.n)+'</td><td style="'+td+'color:#666">'+p$(x.ac)+'</td>'; };
+  var all=W.length&&W.every(function(w){return S.o[w.l];});
+  var h='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px"><div class="mt" style="margin:0;flex:1;min-width:210px">Venta por semana y día de facturación</div>'
+    +ms.map(function(m){ return '<button class="fbtn'+(m===S.m?' on':'')+'" data-v="'+esc+'" data-k="'+m+'" onclick="vsdSet(this,\'m\')">'+VSD_MES[+m.slice(5)-1]+'</button>'; }).join('')
+    +'<button class="fbtn" data-v="'+esc+'" onclick="vsdSet(this,\'t\')">'+(all?'Cerrar semanas':'Abrir semanas')+'</button></div>'
+    +'<div style="overflow-x:auto"><table style="font-size:11px;margin:0;min-width:600px"><tr><th>Semana / día</th><th style="text-align:right">Venta neta</th><th style="text-align:right">Kilos</th><th style="text-align:right">Margen $</th><th style="text-align:center">Margen %</th><th style="text-align:right">Acumulado mes</th></tr>';
+  W.forEach(function(w){ var op=!!S.o[w.l],a=w.D[0].f0,b=w.D[w.D.length-1].f;
+    h+='<tr role="button" tabindex="0" aria-expanded="'+op+'" data-v="'+esc+'" data-k="'+w.l+'" onclick="vsdSet(this,\'w\')" onkeydown="if(event.key===\'Enter\')vsdSet(this,\'w\')" style="cursor:pointer;background:#EFF4FF;font-weight:700"><td style="white-space:nowrap">'+(op?'▼':'▶')+' S'+repWk(repPd(w.l))+' · '+repDM(a)+(a!==b?' al '+repDM(b):'')+' <span style="font-weight:400;color:#666">· '+(w.D.some(function(x){return x.nd>1;})?'':w.f+(w.f===1?' día':' días')+' con venta')+'</span></td>'+cel(w)+'</tr>';
+    if(op) w.D.forEach(function(x){
+      var lb=x.nd>1?repDM(x.f0)+' al '+repDM(x.f)+' <span style="color:#999">('+x.nd+' días en un solo cierre)</span>':DN[repPd(x.f).getDay()]+' '+repDM(x.f);
+      h+='<tr><td style="padding-left:24px;white-space:nowrap'+(x.v?'':';color:#999')+'">'+lb+'</td>'+(x.v?cel(x):'<td colspan="4" style="text-align:center;color:#999">sin facturación</td><td style="'+td+'color:#999">'+p$(x.ac)+'</td>')+'</tr>'; });
+  });
+  h+='<tr style="background:#1F1F1F;color:#fff;font-weight:700"><td>Total '+VSD_MES[+S.m.slice(5)-1]+'</td><td style="'+td+'">'+p$(M.n)+'</td><td style="'+td+'">'+nf(M.k)+' Kg</td><td style="'+td+'">'+p$(M.g)+'</td><td style="text-align:center">'+(M.n>0?(M.g/M.n*100).toFixed(1).replace('.',',')+'%':'—')+'</td><td></td></tr></table></div>'
+    +'<div style="font-size:10px;color:#888;margin-top:4px">Cada día es lo facturado entre un cierre y el siguiente, neto de notas de crédito. El margen $ puede diferir levemente de SAP (cerca de 0,1%) por redondeo. Toca una semana para ver sus días.'
+    +(function(){ var o=(D.vendedores||[]).filter(function(x){return x.nombre===v;})[0],q=o&&S.m===ms[ms.length-1]?o.fact-M.n/1e6:0; return q>0.1?' <b>No incluye $'+q.toFixed(1).replace('.',',')+' MM que SAP informa solo en el total por vendedor, sin detalle.</b>':''; })()+'</div>';
+  return h;
 }
 
 // --- cierres de facturación por semana (Iquique 1 por semana, Calama 2 estándar y 3ª entrega según venta)
