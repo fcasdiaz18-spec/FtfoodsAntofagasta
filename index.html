@@ -104,6 +104,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0f0;color:#1a
 .tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.4);border-radius:4px;}
 .tabs-wrap{position:relative;display:flex;flex:1;min-width:0;}
 .tabs-wrap::after{content:'';position:absolute;right:0;top:0;bottom:0;width:24px;pointer-events:none;background:linear-gradient(to right,transparent,rgba(107,15,15,.9));}
+#tabs-mas{flex:0 0 auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font:700 11.5px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}#mas-menu{position:fixed;z-index:9998;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:6px;display:none;min-width:200px;max-height:80vh;overflow:auto}#mas-menu.on{display:block}@media(max-width:700px){#tabs-wrap{flex:0 0 0;width:0;overflow:hidden}#tabs-mas{display:block!important;font-size:0;padding:8px 12px}#tabs-mas::before{content:'\2630  Men\FA';font-size:13px}#nav-suc,#fsb,#rep-mine .nw,#rep-mine span{display:none!important}#user-badge{flex:0 1 auto;min-width:0;max-width:110px;overflow:hidden}#user-badge select{max-width:104px}}#mas-menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:9px 12px;border-radius:8px;font:600 12.5px Inter,Arial,sans-serif;color:#241F1F;cursor:pointer}#mas-menu button:hover{background:#F7F1EC}#mas-menu button.on{color:#9C1C1C;font-weight:800}
 .tab{padding:14px 10px;color:rgba(255,255,255,.7);cursor:pointer;font-size:11px;white-space:nowrap;border-bottom:3px solid transparent;user-select:none;}
 .tab.on{color:#fff;border-bottom-color:#fff;font-weight:700;}
 .fsb{background:rgba(255,255,255,.18);border:none;color:#fff;padding:6px 9px;border-radius:6px;cursor:pointer;font-size:15px;flex-shrink:0;}
@@ -232,7 +233,7 @@ tr:hover td{background:#fafafa;}
 .ee-t th{background:#241F1F;color:#fff;padding:6px 8px;font-size:10.5px;text-align:right;white-space:nowrap}.ee-t th:first-child{text-align:left}
 .ee-t td{padding:5px 8px;border-bottom:1px solid #F0EAE4;text-align:right;white-space:nowrap}.ee-t td:first-child{text-align:left;color:#241F1F}
 .ee-t td.ee-26{background:#F6F1EC;font-weight:700}.ee-t td.ee-pp{color:#666}.ee-t tr.ee-pc td{color:#666;font-size:11px}.ee-t tr.ee-pc td:first-child{padding-left:16px}
-.ee-t tr.ee-ro td{background:#241F1F;color:#fff;font-weight:800}.ee-t tr.ee-ro td b{color:inherit}
+.ee-t tr.ee-ro td{background:#241F1F;color:#fff;font-weight:800}.ee-t tr.ee-ro td b,.ee-t tr.ee-ro td span{color:#fff!important}
 .ee-n{font-size:10px;color:#888;margin-top:4px}.ee-ins{margin-top:12px;background:#FBF9F7;border:1px solid #EAE3DC;border-left:4px solid #9C1C1C;border-radius:10px;padding:10px 12px}
 .uc-e.sl{background:#1F4E79}.uc.sal{border-left-color:#1F4E79}.uc-vl{font-size:10px;color:#888;font-weight:700;margin-right:2px;align-self:center}.vch.all{background:#FFF6E8;border-color:#E8C98A;color:#7A5200}
 .uc{background:#fff;border:.5px solid #e6e6e6;border-left:5px solid #C00000;border-radius:9px;padding:10px 12px;font-size:11px}
@@ -605,7 +606,7 @@ td.cm-c.cur.n{background:#fff;color:#C62828;box-shadow:inset 0 0 0 1px #F3C6C6}t
     <div style="font-size:10px;color:#bbb;margin-top:12px;">&#191;No tienes acceso? Solicita una cuenta a tu jefe de sucursal.</div>
   </div>
 </div>
-<div class="nav"><div class="logo"><img src="data:image/jpeg;base64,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" alt="FT Foods" style="height:36px;width:auto;object-fit:contain;"><span style="color:#fff;font-size:12px;font-weight:600;white-space:nowrap;">Antofagasta</span></div><div class="tabs-wrap"><div class="tabs"><div class="tab on" onclick="go('inicio',this)">&#127968; Inicio</div><div class="tab" onclick="go('metas',this)">&#128202; Metas y KPIs</div><div class="tab" onclick="go('vendedores',this)">&#128101; Vendedores</div><div class="tab" onclick="go('clientes',this)">&#127978; Clientes</div><div class="tab" id="tab-cc" onclick="go('cc',this)" style="display:none;">&#128179; Cuentas Corrientes</div><div class="tab" onclick="go('categorias',this)">&#128230; Categor&#237;as</div><div class="tab" onclick="go('stock',this)">&#128203; Stock</div><div class="tab" onclick="go('precios',this)">&#128178; Precios</div><div class="tab" onclick="go('bono',this)">&#127919; Bono</div><div class="tab" onclick="go('creditos',this)">&#128221; Creditos</div><div class="tab" onclick="goAdmin()">&#9965;&#65039; Administraci&#243;n</div><div class="tab" onclick="goOps()">&#128274; Ops</div><div class="tab" id="tab-logistica" onclick="goLog()" style="display:none;">&#128666; Log&#237;stica</div><div class="tab" id="tab-gastos" onclick="goGastos()" style="display:none;">&#128176; Gastos</div><div class="tab" id="tab-historico" onclick="goHist()" style="display:none;">&#128340; Hist&#243;rico</div><div class="tab" id="tab-seguridad" onclick="goSec()" style="display:none;">&#128272; Seguridad</div><div class="tab" id="tab-reportes" onclick="go('reportes',this);renderReportes();" style="display:none;">&#128232; Reportes</div></div></div><button class="task-mine" id="task-mine" style="display:none" onclick="openTasks()"></button><button class="rep-mine" id="rep-mine" style="display:none" onclick="infMenu(event)">&#128209; Informes</button><span id="user-badge" style="font-size:10px;color:#fff;opacity:.85;margin-left:auto;padding-right:8px;white-space:nowrap;"></span><button class="fsb" id="fsb" onclick="toggleFS()">&#9956;</button><button class="fsb" id="logout-btn" onclick="doLogout()" title="Cerrar sesi&#243;n" style="margin-left:4px;">&#128682;</button></div>
+<div class="nav"><div class="logo"><img src="data:image/jpeg;base64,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" alt="FT Foods" style="height:36px;width:auto;object-fit:contain;"><span id="nav-suc" style="color:#fff;font-size:12px;font-weight:600;white-space:nowrap;">Antofagasta</span></div><div class="tabs-wrap" id="tabs-wrap"><div class="tabs"><div class="tab on" onclick="go('inicio',this)">&#127968; Inicio</div><div class="tab" onclick="go('metas',this)">&#128202; Metas y KPIs</div><div class="tab" onclick="go('vendedores',this)">&#128101; Vendedores</div><div class="tab" onclick="go('clientes',this)">&#127978; Clientes</div><div class="tab" id="tab-cc" onclick="go('cc',this)" style="display:none;">&#128179; Cuentas Corrientes</div><div class="tab" onclick="go('categorias',this)">&#128230; Categor&#237;as</div><div class="tab" onclick="go('stock',this)">&#128203; Stock</div><div class="tab" onclick="go('precios',this)">&#128178; Precios</div><div class="tab" onclick="go('bono',this)">&#127919; Bono</div><div class="tab" onclick="go('creditos',this)">&#128221; Creditos</div><div class="tab" onclick="goAdmin()">&#9965;&#65039; Administraci&#243;n</div><div class="tab" onclick="goOps()">&#128274; Ops</div><div class="tab" id="tab-logistica" onclick="goLog()" style="display:none;">&#128666; Log&#237;stica</div><div class="tab" id="tab-gastos" onclick="goGastos()" style="display:none;">&#128176; Gastos</div><div class="tab" id="tab-historico" onclick="goHist()" style="display:none;">&#128340; Hist&#243;rico</div><div class="tab" id="tab-seguridad" onclick="goSec()" style="display:none;">&#128272; Seguridad</div><div class="tab" id="tab-reportes" onclick="go('reportes',this);renderReportes();" style="display:none;">&#128232; Reportes</div></div></div><button id="tabs-mas" onclick="masTog(event)" aria-haspopup="true" style="display:none">Más &#9662;</button><button class="task-mine" id="task-mine" style="display:none" onclick="openTasks()"></button><button class="rep-mine" id="rep-mine" style="display:none" onclick="infMenu(event)">&#128209; Informes</button><span id="user-badge" style="font-size:10px;color:#fff;opacity:.85;margin-left:auto;padding-right:8px;white-space:nowrap;"></span><button class="fsb" id="fsb" onclick="toggleFS()">&#9956;</button><button class="fsb" id="logout-btn" onclick="doLogout()" title="Cerrar sesi&#243;n" style="margin-left:4px;">&#128682;</button></div>
 <div class="md" id="md"><div class="mdbox"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><strong id="md-t" style="font-size:14px;"></strong><button onclick="closeMd()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#888;">&#10005;</button></div><div id="md-b"></div></div></div>
 <div class="ol" id="ol"><div class="ob"><div style="font-size:40px;">&#128274;</div><div style="font-size:17px;font-weight:700;margin-top:8px;">Area de Operaciones</div><div style="font-size:12px;color:#888;margin-top:4px;">Solo personal autorizado</div><input class="oi" type="password" id="opsp" placeholder="Ingresa la clave" onkeydown="if(event.key==='Enter')chkOps()"><button class="obt" onclick="chkOps()">Acceder</button><div class="oe" id="ope">Clave incorrecta.</div><div style="margin-top:10px;"><button onclick="document.getElementById('ol').classList.remove('on')" style="background:none;border:none;color:#888;font-size:12px;cursor:pointer;">Cancelar</button></div></div></div>
 <div class="ol" id="ol2"><div class="ob"><div style="font-size:40px;">&#128272;</div><div style="font-size:17px;font-weight:700;margin-top:8px;">Seguridad y Accesos</div><div style="font-size:12px;color:#888;margin-top:4px;">Solo Felipe Castillo</div><input class="oi" type="password" id="secp" placeholder="Ingresa la clave" onkeydown="if(event.key==='Enter')chkSec()"><button class="obt" onclick="chkSec()">Acceder</button><div class="oe" id="sece">Clave incorrecta.</div><div style="margin-top:10px;"><button onclick="document.getElementById('ol2').classList.remove('on')" style="background:none;border:none;color:#888;font-size:12px;cursor:pointer;">Cancelar</button></div></div></div>
@@ -845,10 +846,11 @@ function calDespRender(){
 if(document.readyState!=='loading') calDespRender(); else document.addEventListener('DOMContentLoaded',calDespRender);
 </script>
 </div>
-</div></div><div id="proy-adm-box" style="display:none!important;margin:10px 0 4px;"></div><div class="sec" style="margin-top:14px">&#128222; Clientes sin compra hace 2 semanas o m&#225;s <span id="scc-sub" style="font-weight:400;color:#888;font-size:11px"></span></div><div class="card" id="scc-card" style="padding:12px 14px;margin-bottom:14px"></div><div class="g2"><div><div class="sec">Alertas del mes</div>
+</div></div><div id="proy-adm-box" style="display:none!important;margin:10px 0 4px;"></div><div class="g2" style="margin-top:14px"><div><div class="sec">Alertas del mes</div>
 
 <div id="foco-inicio-box" data-off="1" style="background:linear-gradient(135deg,#9C1C1C 0%,#6B0F0F 100%);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px;">
-</div><div class="al ar" id="ro-alert"><div style="font-size:18px;flex-shrink:0;">&#128680;</div><div><div class="at">Resultado operacional cr&#237;tico</div><div class="ad" id="ro-txt"></div></div></div><div class="al" style="background:#F3F0FA;border-left:4px solid #7030A0;cursor:pointer;" onclick="go('stock',document.querySelectorAll('.tab')[6])"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div style="flex:1"><div class="at" style="color:#4A2E6B;">Gesti&#243;n de Inventario &#8594;</div><div class="ad">Sin venta, estad&#237;a cr&#237;tica y productos urgentes de liquidar. Ver detalle completo.</div></div></div><div class="al aa"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div><div class="at" id="t3-txt"></div><div class="ad">Vacuno Importado concentra el mayor riesgo.</div></div></div><div class="al ag"><div style="font-size:18px;flex-shrink:0;">&#9989;</div><div><div class="at" id="mg-txt"></div><div class="ad">Carolina Aracena y Anibal Marin lideran el margen.</div></div></div></div><div><div class="sec">Facturacion por vendedor</div><div class="card" style="padding:12px 14px"><div id="vend-bars"></div><div style="display:none"><canvas id="c1"></canvas></div></div></div></div></div>
+</div><div class="al ar" id="ro-alert"><div style="font-size:18px;flex-shrink:0;">&#128680;</div><div><div class="at">Resultado operacional cr&#237;tico</div><div class="ad" id="ro-txt"></div></div></div><div class="al" id="inv-alert" style="display:none;background:#F3F0FA;border-left:4px solid #7030A0;cursor:pointer;" onclick="go('stock',document.querySelectorAll('.tab')[6])"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div style="flex:1"><div class="at" style="color:#4A2E6B;">Gesti&#243;n de Inventario &#8594;</div><div class="ad">Sin venta, estad&#237;a cr&#237;tica y productos urgentes de liquidar. Ver detalle completo.</div></div></div><div class="al aa"><div style="font-size:18px;flex-shrink:0;">&#128230;</div><div><div class="at" id="t3-txt"></div><div class="ad">Vacuno Importado concentra el mayor riesgo.</div></div></div><div class="al ag"><div style="font-size:18px;flex-shrink:0;">&#9989;</div><div><div class="at" id="mg-txt"></div><div class="ad">Carolina Aracena y Anibal Marin lideran el margen.</div></div></div></div><div><div class="sec">Facturacion por vendedor</div><div class="card" style="padding:12px 14px"><div id="vend-bars"></div><div style="display:none"><canvas id="c1"></canvas></div></div></div></div>
+<div class="sec" style="margin-top:14px">&#128222; Clientes sin compra hace 2 semanas o m&#225;s <span id="scc-sub" style="font-weight:400;color:#888;font-size:11px"></span></div><div class="card" id="scc-card" style="padding:12px 14px;margin-bottom:14px"></div>
 <div id="cc-top-ini" style="display:none;margin-top:14px"></div>
 <!-- TOP 10 CLIENTES Y PRODUCTOS -->
 <div class="g2" style="margin-top:14px;">
@@ -864,7 +866,10 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
       <table id="t-top-prod" style="font-size:11px;"></table>
     </div>
   </div>
-</div>
+</div></div>
+
+
+
 
 <!-- CUMPLEANOS + CALENDARIO -->
 <style>
@@ -904,10 +909,11 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 </div>
 
 </div></div>
-<div class="page" id="page-metas"><div class="pi"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div class="mt-head"><div id="mt-dias" class="mt-dias"></div><div id="mt-cal" class="mt-cal"></div></div><div class="kgrp v">📈 KPIs de venta <span>facturación · margen $ · margen % · kilos</span></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="rc-wrap" style="display:none"><div class="sec" style="margin-top:16px">&#127937; Carrera a la meta &#8212; ranking de vendedores</div><div class="vpx card rc-wide" id="vpx"></div></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="exec-ins" style="display:none"></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
+<div class="page" id="page-metas"><div class="pi"><div class="sec" id="tit-metas">Metas Julio 2026 &#8212; Sucursal Antofagasta</div><div class="mt-head"><div id="mt-dias" class="mt-dias"></div><div id="mt-cal" class="mt-cal"></div></div><div class="kgrp v">📈 KPIs de venta <span>facturación · margen $ · margen % · kilos</span></div><div class="g3" id="mk" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div><div id="proy-adm-box2" style="display:none;margin:12px 0;"></div><div id="exec-ins" style="display:none"></div><div id="rc-wrap" style="display:none"><div class="sec" style="margin-top:16px">&#127937; Carrera a la meta &#8212; ranking de vendedores</div><div class="vpx card rc-wide" id="vpx"></div></div><div id="kpi-box" style="display:none"></div><div style="display:none"><span id="dias-metas-trab"></span><span id="dias-metas-rest"></span><span id="lbl-dias-rest"></span></div><div style="display:none"><div class="sec">P&amp;L estimado</div><table id="pl"></table></div></div></div>
 <div class="page" id="page-vendedores"><div class="pi"><div class="sec" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">Desempeno individual &#8212; Clic en fila para ver detalle <span id="vend-total-clientes-badge" style="font-size:11px;font-weight:700;background:#EFF4FF;color:#1F4E79;padding:4px 10px;border-radius:12px;"></span></div><div style="max-height:460px;overflow-y:auto;border-radius:8px;margin-bottom:14px"><table id="tv"></table></div>
 
-<div id="vcs"></div></div></div>
+<div id="vcs"></div>
+<div id="vend-insights-box" style="display:none;margin-bottom:16px;"></div></div></div>
 <div class="page" id="page-clientes"><div class="pi">
 <div class="sec" id="clientes-hist-titulo">Evoluci&#243;n de clientes concretados 2026</div>
 <div style="background:#EFF4FF;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:11px;color:#1F4E79;">
@@ -931,7 +937,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <div style="position:relative;height:230px"><canvas id="ret-c"></canvas></div>
   <div id="ret-t" style="overflow-x:auto;margin-top:10px"></div>
 </div>
-<div id="vend-insights-box" style="display:none;margin-bottom:16px;"></div>
+
 <div id="cli-mat-wrap" class="cm-wrap" style="display:none">
 <div class="sec" style="margin-top:0">&#128269; Seguimiento mensual de clientes <span style="font-weight:400;font-size:11px;color:#888">(<span id="cm-scope">administrador &middot; todos los vendedores</span> &middot; &#10004; compr&#243; &middot; &#10006; no compr&#243; &middot; * &#250;ltimo mes cargado)</span></div>
 <div class="cm-bar"><select id="cm-v" onchange="cmFilt.v=this.value;renderCliMat()"></select><input id="cm-q" placeholder="Buscar cliente o RUT..." oninput="cmFilt.q=this.value;renderCliMat()" style="flex:1;min-width:180px"><span id="cm-n" style="font-size:11px;color:#888"></span><button onclick="cmCSV()" style="padding:6px 10px;border-radius:6px;border:none;background:#1F1F1F;color:#fff;font-size:11px;cursor:pointer;">CSV</button></div>
@@ -945,6 +951,17 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="page" id="page-categorias"><div class="pi"><div class="sec">Mix por categoria</div><div class="fbtns" id="fb-cat-v"><button class="fbtn on" data-n="Todos" onclick="selCat('Todos',this)">Sucursal</button></div>
 <table id="tcat" style="margin-bottom:16px;"></table>
 <div id="c3" style="display:none;"></div>
+<div class="sec">Apertura G2 &middot; 5 principales, % de la venta total &#8212; <span id="g2-titulo">Sucursal Antofagasta</span></div>
+<div class="card cat-rank-card" style="padding:14px;"><div id="c-g2" class="cat-rank-list cat-rank-list-sm"></div></div>
+<div class="card" style="padding:12px;margin-top:10px"><div style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px;margin-bottom:6px">ANÁLISIS POR G2 · MES EN CURSO VS CIERRE ANTERIOR</div><div id="g2x-box"></div></div>
+
+<div class="sec" style="margin-top:16px;">Buscar producto por c&#243;digo o nombre</div>
+<div class="card" style="padding:12px;">
+  <input class="sb" id="sb-prod-cat" placeholder="Ej: 67722 o Abastero..." style="width:100%;margin-bottom:10px;" oninput="buscarProductoCat()">
+  <div id="prod-cat-empty" style="text-align:center;padding:16px;color:#888;font-size:11px;">Escribe un c&#243;digo o nombre de producto para buscarlo en todas las ventas del mes.</div>
+  <table id="prod-cat-tabla" style="font-size:11px;display:none;"></table>
+</div>
+<div style="height:16px"></div>
 <div class="sec" style="margin-top:4px;">Evoluci&#243;n del mix &#8212; % participaci&#243;n por cierre de mes <span style="font-weight:400;color:#888;font-size:11px;"><span id="mixev-scope">Sucursal</span> &middot; sobre facturaci&#243;n neta</span></div>
 <div class="card" id="mixev-card" style="padding:12px 14px;margin-bottom:16px;">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -975,27 +992,26 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <details style="margin-top:8px"><summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:#1F4E79;padding:4px 0">&#128203; Ver tabla semana a semana</summary><div style="overflow-x:auto;margin-top:6px;"><table id="semcat-t" style="font-size:11px;width:100%"></table></div></details>
   <div id="semcat-nota" style="font-size:10px;color:#888;margin-top:6px;"></div>
 </div>
-<div class="sec">Apertura G2 &#8212; <span id="g2-titulo">Sucursal Antofagasta</span></div>
-<div class="card cat-rank-card" style="padding:14px;"><div id="c-g2" class="cat-rank-list cat-rank-list-sm"></div></div>
-<div class="card" style="padding:12px;margin-top:10px"><div style="font-size:10px;font-weight:700;color:#8A8079;letter-spacing:.3px;margin-bottom:6px">ANÁLISIS POR G2 · MES EN CURSO VS CIERRE ANTERIOR</div><div id="g2x-box"></div></div>
 
-<div class="sec" style="margin-top:16px;">Buscar producto por c&#243;digo o nombre</div>
-<div class="card" style="padding:12px;">
-  <input class="sb" id="sb-prod-cat" placeholder="Ej: 67722 o Abastero..." style="width:100%;margin-bottom:10px;" oninput="buscarProductoCat()">
-  <div id="prod-cat-empty" style="text-align:center;padding:16px;color:#888;font-size:11px;">Escribe un c&#243;digo o nombre de producto para buscarlo en todas las ventas del mes.</div>
-  <table id="prod-cat-tabla" style="font-size:11px;display:none;"></table>
-</div>
 </div></div>
 <div class="page" id="page-stock"><div class="pi"><button id="imp-btn" onclick="impAbrir()" style="display:none;float:right;margin:2px 0 0 8px;background:#1F4E79;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer">&#128203; Informe cortes vacuno</button><div id="seg-gest-stk"></div><div id="cam-cap-box" style="display:none"></div><div class="sec" id="stock-title">Stock disponible &#8212; 28-07-2026</div>
 
-<div class="stk-chips" id="stk-chips"></div><div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div><div class="acc open" id="acc-tr" style="display:none"><div class="acc-h" onclick="togAcc('acc-tr')"><span class="acc-t" style="color:#1F4E79">&#128667; Tránsitos y ramplas en camino</span><span class="acc-s" id="acc-tr-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="rampla-box"></div></div></div>
-<div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; tipo de producto y cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
-<div class="acc" id="acc-sply" style="display:none;"><div class="acc-h" onclick="togAcc('acc-sply')"><span class="acc-t">&#128230; Control de reposici&#243;n</span><span class="acc-s" id="acc-sply-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="sply-box" style="display:none;"></div></div></div>
-<div class="acc" id="acc-dem" style="display:none;"><div class="acc-h" onclick="togAcc('acc-dem')"><span class="acc-t" id="acc-dem-t">&#128200; Tendencia de demanda (8 semanas m&#243;viles)</span><span class="acc-s" id="acc-dem-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="dem-box"></div></div></div>
+<div class="stk-chips" id="stk-chips"></div>
+
+
+
+
+
+<div class="acc" id="acc-urgasig" style="display:none"><div class="acc-h" onclick="togAcc('acc-urgasig')"><span class="acc-t" style="color:#9C1C1C">&#127919; Asignar productos críticos a vendedores</span><span class="acc-s" id="acc-urgasig-s">productos con estadía crítica · asígnalos y sigue la gestión de cada vendedor</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div class="urg-box" id="urg-box"></div><div id="seg-gest" style="margin-top:14px"></div></div></div>
 <div class="acc" id="inv-box"><div class="acc-h" onclick="togAcc('inv-box')"><span class="acc-t" style="color:#9C1B6B;">&#9888; Gestionables urgentes</span><span class="acc-s" id="urg-count-txt"></span><span class="acc-a">&#9660;</span></div><div class="acc-b">
     <div style="font-size:10px;color:#888;margin:6px 0 8px;" id="urg-sub-txt"></div>
     <div id="urg-d"></div>
 </div></div>
+<div class="acc" id="acc-liq" style="display:none"><div class="acc-h" onclick="togAcc('acc-liq')"><span class="acc-t" style="color:#C00000">&#128680; Liquidaciones y ventas con margen negativo <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-liq-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="liq-box"></div></div></div>
+<div class="acc open" id="acc-tr" style="display:none"><div class="acc-h" onclick="togAcc('acc-tr')"><span class="acc-t" style="color:#1F4E79">&#128667; Tránsitos y ramplas en camino</span><span class="acc-s" id="acc-tr-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="rampla-box"></div></div></div>
+<div class="acc" id="acc-sply" style="display:none;"><div class="acc-h" onclick="togAcc('acc-sply')"><span class="acc-t">&#128230; Control de reposici&#243;n</span><span class="acc-s" id="acc-sply-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="sply-box" style="display:none;"></div></div></div>
+<div class="acc" id="acc-dem" style="display:none;"><div class="acc-h" onclick="togAcc('acc-dem')"><span class="acc-t" id="acc-dem-t">&#128200; Tendencia de demanda (8 semanas m&#243;viles)</span><span class="acc-s" id="acc-dem-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="dem-box"></div></div></div>
+<div class="acc" id="acc-asig" style="display:none;"><div class="acc-h" onclick="togAcc('acc-asig')"><span class="acc-t" style="color:#1F4E79;">&#128279; Asignaci&#243;n por margen &middot; tipo de producto y cadena de valor <span style="font-size:9.5px;background:#1F4E79;color:#fff;border-radius:6px;padding:1px 6px">solo t&#250;</span></span><span class="acc-s" id="acc-asig-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="asig-box"></div></div></div>
 <div class="acc" id="acc-trend" style="display:none;"><div class="acc-h" onclick="togAcc('acc-trend')"><span class="acc-t" style="color:#7030A0;">&#128200; Insights y comparativo semanal</span><span class="acc-s" id="acc-trend-s"></span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="stock-trend-box" style="display:none;"></div></div></div>
 <div id="costo-resumen" class="costo-col" style="display:none;margin:8px 0 12px;"></div>
 <div class="sec" style="margin-top:14px;">&#128203; Stock disponible <span style="font-weight:400;color:#888;text-transform:none;letter-spacing:0;">&#8212; clic en un producto para ver sus lotes</span></div>
@@ -1383,10 +1399,10 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
 <div class="page" id="page-historico"><div class="pi">
 <div class="sec">&#128340; Hist&#243;rico &#8212; Meses anteriores</div>
 <div id="eerr-box"></div>
-<div id="p27-box"></div>
-<div id="hcli-box"></div>
 
-<div style="background:#EFF4FF;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#1F4E79;">Resumen de KPIs y vendedores por mes cerrado. </div>
+
+
+
 <div id="hist-graf" style="display:none;margin-bottom:16px;">
   <div class="sec" style="font-size:13px;">&#128200; Acumulado del a&#241;o &#8212; Presupuesto vs Real</div>
   <div style="background:#FDF0F0;border-left:3px solid #8C1717;border-radius:0 6px 6px 0;padding:7px 11px;margin-bottom:10px;font-size:11px;color:#8C1717;">
@@ -1402,8 +1418,12 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   </div>
   <div class="card" style="padding:0;overflow:hidden;margin-top:10px;"><table id="gh-tabla" style="font-size:10px;"></table></div>
 </div>
+<div class="sec" style="margin-top:4px">&#128197; Mes cerrado &#8212; KPIs y vendedores</div>
 <div class="fbtns" id="fb-hist"></div>
 <div id="hist-body"></div>
+<div style="height:14px"></div>
+<div id="hcli-box"></div>
+<div class="acc" id="acc-p27" style="display:none;margin-top:14px"><div class="acc-h" onclick="togAcc('acc-p27')"><span class="acc-t" style="color:#1F4E79">&#128203; Gesti&#243;n y PPTO 2027</span><span class="acc-s">solo administraci&#243;n &middot; toca para abrir</span><span class="acc-a">&#9660;</span></div><div class="acc-b"><div id="p27-box"></div></div></div>
 </div></div>
 <div class="page" id="page-reportes"><div class="pi"><div id="rep-admin"></div></div></div>
 <div class="rep-ov" id="rep-ov" onclick="if(event.target===this&&!document.querySelector('#rep-ov-f .ok'))repClose()"><div class="rep-box"><div class="rep-x"><button onclick="repClose()">&#10005;</button></div><div id="rep-ov-b"></div><div id="rep-ov-f"></div></div></div>
@@ -1466,6 +1486,7 @@ function go(n,el){
   if(n==='admin') renderAdmin();
   if(n==='clientes' && typeof renderClientesHist==='function') renderClientesHist();
   if(n==='stock' && typeof renderStockTrendBox==='function') renderStockTrendBox();
+  try{ invPriv(); if(n==='stock') liqRender(); if(n==='vendedores'&&isAdmin&&typeof renderClientesHist==='function') renderClientesHist(); if(n==='historico') setTimeout(function(){ var w=document.getElementById('acc-p27'),q=document.getElementById('p27-box'); if(w) w.style.display=(isAdmin&&q&&q.innerHTML.trim())?'':'none'; },80); }catch(e){ console.error(e); }
   if(n==='stock' && typeof renderInventarioGestion==='function') renderInventarioGestion();
   if(n==='stock' && typeof aplicarVisibilidadCosto==='function'){ try{ aplicarVisibilidadCosto(); }catch(e){} }
   if(n==='stock' && typeof renderSupply==='function'){ try{ renderSupply(); }catch(e){} }
@@ -1518,7 +1539,7 @@ function togTransito(){
   if(abrir){ renderTransito(); }
   if(btn) btn.className=abrir?'fbtn on':'fbtn';
   // Al ver transito se oculta el stock disponible (son universos distintos)
-  ['ts','fb-stock-cat','acc-trend','acc-sply','acc-dem','stk-chips','inv-box'].forEach(function(id){
+  ['ts','fb-stock-cat','acc-trend','acc-sply','acc-dem','stk-chips','inv-box','acc-liq'].forEach(function(id){
     var el=document.getElementById(id);
     if(!el) return;
     if(abrir){ el.setAttribute('data-prev',el.style.display||''); el.style.display='none'; }
@@ -1543,7 +1564,7 @@ function togStkTot(){
   if(abrir) renderStkTot();
   box.style.display=abrir?'block':'none';
   if(btn) btn.className=abrir?'fbtn on':'fbtn';
-  ['ts','fb-stock-cat','acc-trend','acc-sply','acc-dem','stk-chips','inv-box'].forEach(function(id){
+  ['ts','fb-stock-cat','acc-trend','acc-sply','acc-dem','stk-chips','inv-box','acc-liq'].forEach(function(id){
     var el=document.getElementById(id); if(!el) return;
     if(abrir){ el.setAttribute('data-prev2',el.style.display||''); el.style.display='none'; }
     else { el.style.display=el.getAttribute('data-prev2')||''; }
@@ -1868,7 +1889,7 @@ function metasCal(k){
   var road='<div class="rd"><div class="rd-cd" title="Centro de distribución FT Foods Antofagasta">🏭</div><div class="rd-fl" title="Cierre de mes">🏁</div><div class="rd-way"><i class="rd-done" style="width:'+tpos+'%"></i></div>'+stops+truck+'</div>';
   var seg=road;
   setTimeout(function(){ var t=document.getElementById('rd-tk'); if(!t) return; var W=t.parentNode.offsetWidth||1, mn=t.offsetWidth*0.62/W*100, mx=100-t.offsetWidth*0.38/W*100; t.classList.add('go'); t.style.left=Math.min(Math.max(tpos,mn),mx)+'%'; setTimeout(function(){t.classList.remove('go');},2600); },120);
-  if(dd) dd.innerHTML='<div class="mt-d1"><div class="big">'+k.dias_trabajados+'<small> / '+k.dias_totales+'</small></div><div class="tx">días hábiles cerrados<span>venta cargada al '+(k.fecha||'').slice(0,5)+(cur?' · hoy corre el día '+cur:'')+'</span></div></div>'
+  if(dd) dd.innerHTML='<div class="mt-d1"><div class="big">'+k.dias_trabajados+'<small> / '+k.dias_totales+'</small></div><div class="tx">días hábiles cerrados<span>venta cargada al '+(k.fecha||'').slice(0,5)+(cur?(function(){var h=new Date();return ' · '+(h.getDate()===+cur?'hoy corre el día ':'próximo día hábil: ')+cur;})():'')+'</span></div></div>'
     +seg
     +'<div class="mt-st"><div><span>Avance del mes</span><b>'+pct+'%</b></div><div><span>Días restantes</span><b>'+k.dias_restantes+'</b></div><div><span>Feriados</span><b>'+(Object.keys(fer).length?Object.keys(fer).map(function(x){return x+'/'+m;}).join(' · '):'—')+'</b></div></div>';
 }
@@ -3260,7 +3281,7 @@ function sinPBtn(){ var b=document.getElementById('fs-sp'); if(!b) return; if(!e
 function togSinP(){ var box=document.getElementById('sinp-box'), btn=document.getElementById('fs-sp'); if(!box) return; var abrir=box.style.display!=='block'; if(abrir&&!esFelipe()) return;
   if(abrir&&transitoAbierto()) togTransito(); if(abrir&&stkTotAbierto()) togStkTot();
   if(abrir){ SINP_MSG=null; SINP_VER=false; renderSinP(); } box.style.display=abrir?'block':'none'; if(btn) btn.classList.toggle('on',abrir);
-  ['ts','fb-stock-cat','fb-stock-marca','acc-trend','acc-sply','acc-dem','stk-chips','inv-box'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; if(abrir){ el.setAttribute('data-prev3',el.style.display||''); el.style.display='none'; } else el.style.display=el.getAttribute('data-prev3')||''; });
+  ['ts','fb-stock-cat','fb-stock-marca','acc-trend','acc-sply','acc-dem','stk-chips','inv-box','acc-liq'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; if(abrir){ el.setAttribute('data-prev3',el.style.display||''); el.style.display='none'; } else el.style.display=el.getAttribute('data-prev3')||''; });
   var sb=document.getElementById('sb-s'); if(sb) sb.style.display=abrir?'none':'';
   ['u','r','y','g','a'].forEach(function(x){ var b=document.getElementById('fs-'+x); if(b&&abrir) b.classList.remove('on'); });
   if(!abrir) filtS(stockSemFilt||''); else box.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -4344,11 +4365,12 @@ function renderClientesHist(){
   }
   var totBase=hayUlt3?totAvg3:totUltimoMes;
   var totRitmoPct=totBase?Math.round(totJulio/totBase*100):0;
+  var blanco=function(h){return h.replace('#C00000','#FF9A8F').replace('#375623','#9BE08F');}; // fila negra: tonos legibles
   h+='<tr style="background:#1F1F1F;color:#fff;font-weight:700;">'
     +'<td>TOTAL SUCURSAL</td>'
     +totMesesCols.map(function(x){return '<td style="text-align:center">'+x.total+'</td>';}).join('')
     +'<td style="text-align:center">'+totJulio+'</td>'
-    +'<td>'+fmtVs(totVsMesAnt)+'</td>'
+    +'<td>'+blanco(fmtVs(totVsMesAnt))+'</td>'
     +'<td style="font-size:10px">'+totRitmoPct+'% del promedio (esperado ~'+esperadoPct+'%)</td></tr>';
   h+='<tr><td colspan="20" style="font-size:10px;color:#888;padding:6px 10px">El total sucursal cuenta clientes únicos: si un cliente compró a 2 vendedores, suma en la fila de cada uno pero una sola vez en el total.</td></tr>';
   tbl.innerHTML=h;
@@ -4425,42 +4447,26 @@ function repFiltLiq(R,v){
   }).filter(Boolean);
   return X;
 }
-function buildLiquidacionesAlert(filtroVend){
-  var UMBRAL=-10; // margen % considerado liquidacion/muy negativo
-  var neg=[];
-  (D.clientes||[]).forEach(function(cl){
-    if(filtroVend && cl.vend!==filtroVend) return;
-    (cl.productos||[]).forEach(function(p){
-      if(p.liq&&!isAdmin) return;
-      if(liqNoInf(cl.vend,p.cod,p.mg)) return;
-      if(p.mg<=UMBRAL){
-        neg.push({vend:cl.vend,cli:cl.cli,cod_cli:cl.cod_cli,cod:p.cod,prod:p.prod,fact:p.fact,mg:p.mg,adm:liqNoInfRaw(cl.vend,p.cod,p.mg)});
-      }
-    });
-  });
-  if(!neg.length) return '';
-  neg.sort(function(a,b){return a.mg-b.mg;});
-  neg=neg.slice(0,8);
-  var totalFact=neg.reduce(function(s,n){return s+n.fact;},0);
-  var uid='liq'+(filtroVend?filtroVend.replace(/[^a-zA-Z0-9]/g,''):'all');
-  var html='<div style="background:#FDECEC;border:1px solid #C00000;border-radius:8px;padding:10px 12px;margin-bottom:10px;">'
-    +'<div style="font-size:11px;font-weight:700;color:#C00000;margin-bottom:6px;">\u{1F6A8} Liquidaciones / m\u00e1rgenes muy negativos (\u2264'+UMBRAL+'%) \u2014 $'+totalFact.toFixed(2)+'M en total <span style="font-weight:400;font-size:9px;color:#888;">(clic en una l\u00ednea para ver el detalle)</span></div>';
-  neg.forEach(function(n,idx){
-    var gid=uid+'_'+idx;
-    html+='<div class="grp-row" onclick="togDiv(\''+gid+'\')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:3px 0;border-bottom:.5px solid #f5d5d5;">'
-      +'<span style="color:#5c0f0f;"><strong>'+n.prod+'</strong>'+(n.adm?LIQ_TAG:'')+(filtroVend?'':' \u00b7 '+n.vend)+' \u00b7 '+n.cli.substring(0,22)+' <span class="arr" style="color:#C00000;">\u25BC</span></span>'
-      +'<span style="color:#C00000;font-weight:700;white-space:nowrap;margin-left:8px;">'+n.mg+'% \u00b7 $'+n.fact.toFixed(2)+'M</span></div>';
-    html+='<div class="det-'+gid+'" style="display:none;background:#fff;border-radius:6px;padding:8px 10px;margin:4px 0;font-size:10px;color:#444;line-height:1.7;">'
-      +'<div><strong>Producto:</strong> '+n.prod+' (c\u00f3digo '+n.cod+')</div>'
-      +'<div><strong>Cliente:</strong> '+n.cli+' (c\u00f3digo '+(n.cod_cli||'\u2014')+')</div>'
-      +'<div><strong>Vendedor / cuenta:</strong> '+n.vend+'</div>'
-      +'<div><strong>Facturaci\u00f3n:</strong> $'+n.fact.toFixed(3)+'M &middot; <strong>Margen:</strong> '+n.mg+'%</div>'
-      +'<div style="color:#aaa;font-size:9px;margin-top:3px;">El detalle de d\u00eda espec\u00edfico no est\u00e1 disponible en los datos cargados (SAP entrega el acumulado del mes por cliente/producto, no por d\u00eda). Si necesitas la fecha exacta, hay que revisarlo directo en SAP con este c\u00f3digo de producto y cliente.</div>'
-      +'</div>';
-  });
-  html+='<div style="font-size:9px;color:#888;margin-top:5px;">'+(filtroVend?'':'Incluye todas las cuentas, tambi\u00e9n la Cuenta Sucursal (clientes sin vendedor y administrativo) \u2014 ')+'revisar si son ajustes, mermas o liquidaciones reales.</div>';
-  html+='</div>';
-  return html;
+// ===== Stock: liquidaciones y ventas con margen negativo (solo Felipe) =====
+var LIQF={u:-10,v:''};
+function liqSet(k,x){ LIQF[k]=x; liqRender(); }
+function invPriv(){ var f=esFelipe(); ['inv-box','inv-alert'].forEach(function(i){ var e=document.getElementById(i); if(e) e.style.display=f?'':'none'; }); }
+function liqRender(){
+  var ac=document.getElementById('acc-liq'), box=document.getElementById('liq-box'); if(!ac||!box) return;
+  if(!esFelipe()){ ac.style.display='none'; box.innerHTML=''; return; }
+  ac.style.display='';
+  var ST={}; (D.stock_full||[]).forEach(function(x){ST[String(x.mat)]=x;});
+  var all=[]; (D.clientes||[]).forEach(function(c){ (c.productos||[]).forEach(function(p){ if(p.fact>0&&p.mg!=null&&p.mg<5) all.push({v:c.vend,c:c.cli,cod:String(p.cod),p:p.prod,f:p.fact*1e6,mg:p.mg,r:p.fact*1e6*p.mg/100,adm:liqNoInfRaw(c.vend,p.cod,p.mg)}); }); });
+  var M=function(x){return (x<0?'-$':'$')+Math.round(Math.abs(x)).toLocaleString('es-CL');}, S=function(L,k){return L.reduce(function(a,x){return a+x[k];},0);}, P=function(x){return Number(x).toLocaleString('es-CL',{maximumFractionDigits:1})+'%';};
+  var neg=all.filter(function(x){return x.mg<0;}); document.getElementById('acc-liq-s').textContent=neg.length+' ventas bajo el costo este mes · '+M(S(neg,'f'))+' vendidos · pérdida '+M(Math.abs(S(neg,'r')));
+  var VS=D.vendedores.map(function(v){return v.nombre;}), bt=function(u,t){return '<button class="fbtn'+(LIQF.u===u?' on':'')+'" onclick="liqSet(\'u\','+u+')">'+t+' ('+all.filter(function(x){return (u===-10?x.mg<=u:x.mg<u)&&(!LIQF.v||x.v===LIQF.v);}).length+')</button>';};
+  var L=all.filter(function(x){return (LIQF.u===-10?x.mg<=-10:x.mg<LIQF.u)&&(!LIQF.v||x.v===LIQF.v);}).sort(function(a,b){return a.r-b.r;});
+  box.innerHTML='<div class="fbtns" style="margin:8px 0;align-items:center">'+bt(-10,'Margen −10% o peor')+bt(0,'Bajo el costo')+bt(5,'Margen bajo 5%')
+    +'<select aria-label="Vendedor" onchange="liqSet(\'v\',this.value)" style="padding:6px 10px;border-radius:6px;border:.5px solid #ccc;font-size:12px"><option value="">Todos los vendedores</option>'+VS.map(function(n){return '<option'+(n===LIQF.v?' selected':'')+'>'+repE(n)+'</option>';}).join('')+'</select></div>'
+    +(L.length?'<div style="max-height:420px;overflow:auto"><table style="font-size:11px;margin:0"><tr><th>Producto</th><th>Cliente</th><th>Vendedor</th><th style="text-align:right">Venta</th><th style="text-align:right">Margen %</th><th style="text-align:right">Margen $</th><th style="text-align:right">Estadía hoy</th><th style="text-align:right">Queda en stock</th></tr>'
+      +L.map(function(x){ var k=ST[x.cod]; return '<tr><td><span class="rp-sku">'+repE(x.cod)+'</span> <b>'+repE(x.p)+'</b></td><td>'+repE(x.c)+'</td><td style="white-space:nowrap">'+repE(x.v)+'</td><td style="text-align:right">'+M(x.f)+'</td><td style="text-align:right;font-weight:700;color:'+(x.mg<0?'#C00000':'#B26A00')+'">'+P(x.mg)+'</td><td style="text-align:right;color:'+(x.r<0?'#C00000':'#333')+'">'+M(x.r)+'</td><td style="text-align:right">'+(k?k.est_max+' días':'—')+'</td><td style="text-align:right;white-space:nowrap">'+(k?Math.round(k.total_kg).toLocaleString('es-CL')+' kg':'sin stock')+'</td></tr>'; }).join('')
+      +'<tr style="font-weight:800;background:#F6F1EC"><td colspan="3">Total ('+L.length+')</td><td style="text-align:right">'+M(S(L,'f'))+'</td><td style="text-align:right">'+P(S(L,'f')?S(L,'r')/S(L,'f')*100:0)+'</td><td style="text-align:right">'+M(S(L,'r'))+'</td><td></td><td></td></tr></table></div>':'<div style="font-size:11.5px;color:#888;padding:10px">Sin ventas en este rango.</div>')
+    +'<div style="font-size:10px;color:#888;margin-top:6px">Acumulado del mes al '+D.kpis.fecha+', por cliente y producto. Estadía alta con margen negativo suele ser liquidación; estadía baja puede ser un error de precio o un ajuste.</div>';
 }
 function renderResumenInsights(content,esperadoPct,avgMargen,VENDS_INSIGHT){
   var k=D.kpis;
@@ -4468,7 +4474,7 @@ function renderResumenInsights(content,esperadoPct,avgMargen,VENDS_INSIGHT){
   var paceIcon = pace==='good'?'\u2705':pace==='bad'?'\u23F3':'\u27A1\uFE0F';
   var resumenTxt = 'Sucursal: '+k.avance_k+'% de meta en kilos y '+k.margen_pct+'% de margen (meta '+k.meta_mg_pct+'%) al d\u00eda '+k.dias_trabajados+' de '+k.dias_totales+'.';
 
-  var html=buildLiquidacionesAlert();
+  var html='';
   html+='<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#555;margin-bottom:10px;padding-bottom:8px;border-bottom:.5px solid #e0d5ee;">'+paceIcon+' '+resumenTxt+'</div>';
   html+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;">';
 
@@ -4476,7 +4482,7 @@ function renderResumenInsights(content,esperadoPct,avgMargen,VENDS_INSIGHT){
   var _pf=(D.kpis.fecha||'').split('-'); var _mi=_pf.length>=2?parseInt(_pf[1],10)-1:8;
   var mesAct=_M[_mi]||'', mesPrev=_M[(_mi+11)%12]||'', mesPrev2=_M[(_mi+10)%12]||'';
   VENDS_INSIGHT.forEach(function(v){
-    var mayo=CLIENTES_HIST.Julio[v.nombre]||0, junio=CLIENTES_HIST.Agosto[v.nombre]||0, julio=v.n_cli||0;
+    var mayo=(CLIENTES_HIST[mesPrev2]||{})[v.nombre]||0, junio=(CLIENTES_HIST[mesPrev]||{})[v.nombre]||0, julio=v.n_cli||0; // dos meses cerrados anteriores y mes en curso
     var pctVsJunio=junio?Math.round(julio/junio*100):0;
     var diffMargen=Math.round((v.margen_pct-avgMargen)*10)/10;
 
@@ -4499,16 +4505,6 @@ function renderResumenInsights(content,esperadoPct,avgMargen,VENDS_INSIGHT){
     } else {
       candNeg.push({peso:(diffMargen<=-3?2:0.5),icon:'\u{1F4C9}',txt:'Margen '+v.margen_pct+'%, '+diffMargen+' pts bajo el promedio sucursal.'});
     }
-    // Liquidaciones fuertes cuentan como negativo prioritario
-    var liqCount=0, liqFact=0;
-    (D.clientes||[]).forEach(function(cl){
-      if(cl.vend!==v.nombre) return;
-      (cl.productos||[]).forEach(function(p){ if(p.liq&&!isAdmin) return; if(liqNoInf(cl.vend,p.cod,p.mg)) return; if(p.mg<=-10){ liqCount++; liqFact+=p.fact; } });
-    });
-    if(liqCount){
-      candNeg.push({peso:3,icon:'\u{1F6A8}',txt:liqCount+' producto(s) con margen muy negativo por $'+liqFact.toFixed(2)+'M.'});
-    }
-
     candPos.sort(function(a,b){return b.peso-a.peso;});
     candNeg.sort(function(a,b){return b.peso-a.peso;});
     var mejorPos=candPos[0]||{icon:'\u2796',txt:'Sin se\u00f1al positiva destacada esta semana.'};
@@ -4538,15 +4534,15 @@ function renderVendorInsightDetail(content,vendName,esperadoPct,avgMargen,vendTo
   if(!v){ content.innerHTML='<div style="color:#888;font-size:11px;">Sin datos.</div>'; return; }
   var _MM=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   var _pp=(D.kpis.fecha||'').split('-'); var _ii=_pp.length>=2?parseInt(_pp[1],10)-1:8;
-  var _mp=(_MM[(_ii+10)%12]||'').toLowerCase();
-  var mayo=CLIENTES_HIST.Julio[v.nombre]||0, junio=CLIENTES_HIST.Agosto[v.nombre]||0, julio=v.n_cli||0;
+  var _mp2=_MM[(_ii+10)%12]||'', _mp1=_MM[(_ii+11)%12]||'', _mp=_mp2.toLowerCase();
+  var mayo=(CLIENTES_HIST[_mp2]||{})[v.nombre]||0, junio=(CLIENTES_HIST[_mp1]||{})[v.nombre]||0, julio=v.n_cli||0;
   var pctVsJunio=junio?Math.round(julio/junio*100):0;
   var trendCli = junio>mayo?{icon:'\u25B2',txt:'subiendo (+'+(junio-mayo)+' vs '+_mp+')',color:'#375623'}
     : junio<mayo?{icon:'\u25BC',txt:'bajando ('+(junio-mayo)+' vs '+_mp+')',color:'#C00000'}
     : {icon:'\u2192',txt:'estable',color:'#888'};
   var ritmoTone = pctVsJunio>=esperadoPct+10?'good':pctVsJunio<esperadoPct-10?'bad':'watch';
-  var ritmoTxt = ritmoTone==='good'?'ritmo adelantado ('+pctVsJunio+'% de agosto, esperado ~'+esperadoPct+'%)'
-    : ritmoTone==='bad'?'ritmo atrasado ('+pctVsJunio+'% de agosto, esperado ~'+esperadoPct+'%)'
+  var ritmoTxt = ritmoTone==='good'?'ritmo adelantado ('+pctVsJunio+'% de '+_mp1.toLowerCase()+', esperado ~'+esperadoPct+'%)'
+    : ritmoTone==='bad'?'ritmo atrasado ('+pctVsJunio+'% de '+_mp1.toLowerCase()+', esperado ~'+esperadoPct+'%)'
     : 'en l\u00ednea con lo esperado ('+pctVsJunio+'%)';
 
   var diffMargen=Math.round((v.margen_pct-avgMargen)*10)/10;
@@ -4567,7 +4563,7 @@ function renderVendorInsightDetail(content,vendName,esperadoPct,avgMargen,vendTo
 
   html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">';
   html+='<div style="background:#fff;border-radius:6px;padding:9px;border:.5px solid #e8e0f0;">'
-    +'<div style="font-size:10px;color:#888;margin-bottom:3px;">\u{1F465} Clientes (Jul\u2192Ago\u2192Sep)</div>'
+    +'<div style="font-size:10px;color:#888;margin-bottom:3px;">\u{1F465} Clientes ('+_mp2.slice(0,3)+'\u2192'+_mp1.slice(0,3)+'\u2192'+(_MM[_ii]||'').slice(0,3)+')</div>'
     +'<div style="font-size:11px;"><span style="color:'+trendCli.color+';font-weight:700;">'+trendCli.icon+' '+mayo+' \u2192 '+junio+' \u2192 '+julio+'</span></div>'
     +'<div style="font-size:9px;color:#888;margin-top:2px;">'+ritmoTxt+'</div></div>';
   html+='<div style="background:#fff;border-radius:6px;padding:9px;border:.5px solid #e8e0f0;">'
@@ -4588,7 +4584,6 @@ function renderVendorInsightDetail(content,vendName,esperadoPct,avgMargen,vendTo
       +catsAltas.map(function(c){return '<div style="font-size:10px;color:#1e3a20;">\u2022 '+c.cat+': '+c.mg+'% de margen</div>';}).join('')
       +'</div>';
   }
-  html+=buildLiquidacionesAlert(vendName);
   html+='<div style="font-size:10px;color:#666;">\u{1F504} Clientes recuperados este mes: <strong>'+rec+'</strong></div>';
   html+='<div style="font-size:9px;color:#aaa;margin-top:10px;">Actualizado '+new Date().toLocaleTimeString('es-CL')+'</div>';
   content.innerHTML=html;
@@ -4618,7 +4613,7 @@ function renderRankList(containerId,items,opts){
   var el=document.getElementById(containerId);
   if(!el) return;
   if(!items||!items.length){ el.innerHTML='<div style="padding:10px;color:#888;font-size:11px;">Sin datos.</div>'; return; }
-  var total=items.reduce(function(s,x){return s+x.fact;},0)||1;
+  var total=opts.total||items.reduce(function(s,x){return s+x.fact;},0)||1;
   var maxFact=Math.max.apply(null,items.map(function(x){return x.fact;}))||1;
   var h='';
   items.forEach(function(x,idx){
@@ -4666,7 +4661,7 @@ function buildG2Chart(n){
   var tEl=document.getElementById('g2-titulo');
   if(tEl) tEl.textContent = n==='Todos' ? 'Sucursal Antofagasta' : n;
   var withColor=data.map(function(x){return {label:x.label,fact:x.fact,g1:x.g1,color:D.cat_colors[x.g1]||'#888'};});
-  renderRankList('c-g2',withColor,{icon:false});
+  renderRankList('c-g2',withColor,{icon:false,total:((n==='Todos')?(D.g2_global||[]):(D.g2_por_vend[n]||[])).reduce(function(a,x){return a+(x.fact||0);},0)});
   try{ g2xRender(n); }catch(e){ console.error(e); }
 }
 // ===== Categorías: apertura G2 (mes en curso vs cierre mes anterior), filtro categoría y marca =====
@@ -5328,6 +5323,14 @@ renderTopCli._l=function(){ var mv=(typeof currentUserEmail!=='undefined'&&curre
 
 // ===== FLUJO DE CLIENTES (entran / vuelven / se van) =====
 var cfluV='', cfluChart=null, cfluSel=null;
+// ===== Menu: boton "Más" con las pestañas que no caben en pantalla =====
+function masLista(){ var w=document.querySelector('#tabs-wrap .tabs'); if(!w) return []; if(window.innerWidth<=700) return [].slice.call(w.querySelectorAll('.tab')).filter(function(t){return getComputedStyle(t).display!=='none';}); var R=w.getBoundingClientRect(); return [].slice.call(w.querySelectorAll('.tab')).filter(function(t){ if(!t.offsetParent) return false; var r=t.getBoundingClientRect(); return r.right>R.right+2||r.left<R.left-2; }); }
+function masSync(){ var b=document.getElementById('tabs-mas'), w=document.querySelector('#tabs-wrap .tabs'); if(!b||!w) return; if(window.innerWidth<=700){ b.style.display=''; b.style.background=b.style.color=''; return; } var n=w.scrollWidth>w.clientWidth+4; b.style.display=n?'':'none'; if(n){ var f=masLista().some(function(t){return t.classList.contains('on');}); b.style.background=f?'#fff':''; b.style.color=f?'#9C1C1C':''; } }
+function masTog(ev){ ev.stopPropagation(); var m=document.getElementById('mas-menu'); if(!m){ m=document.createElement('div'); m.id='mas-menu'; document.body.appendChild(m); document.addEventListener('click',function(){ m.classList.remove('on'); }); }
+  if(m.classList.contains('on')){ m.classList.remove('on'); return; } m.innerHTML='';
+  masLista().forEach(function(t){ var b=document.createElement('button'); b.textContent=t.textContent.trim(); if(t.classList.contains('on')) b.className='on'; b.onclick=function(){ t.click(); var w=t.parentNode; w.scrollLeft=Math.max(0,t.offsetLeft-w.clientWidth/2); setTimeout(masSync,60); }; m.appendChild(b); });
+  var r=document.getElementById('tabs-mas').getBoundingClientRect(); m.style.top=(r.bottom+6)+'px'; m.classList.add('on'); m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))+'px'; }
+setInterval(function(){ try{ masSync(); }catch(e){} try{ var ia=document.getElementById('inv-alert'); if(ia) ia.style.display=esFelipe()?'':'none'; }catch(e){} },1500); window.addEventListener('resize',function(){ try{ masSync(); }catch(e){} });
 function cfluQ1(r,mes){ // compra de enero a marzo del mismo año (antes del primer mes del registro de clientes activos), desde CLI_HIST
   if(typeof CLI_HIST==='undefined') return ''; var y=mes.split(' ')[1], N=['Enero','Febrero','Marzo'], u='';
   (CLI_HIST.c[r.c]||[]).forEach(function(e){ var k=CLI_HIST.m[e[0]]||''; if(e[1]>0&&k.slice(0,4)===y&&+k.slice(5)<=3) u=N[+k.slice(5)-1]; }); return u; }
@@ -5439,7 +5442,7 @@ function retRender(v,adm,mv){
   var kp=function(t,val,sub,c){return '<div style="flex:1;min-width:150px;border-radius:8px;padding:7px 10px;background:'+c+'14;border:1px solid '+c+'40"><div style="font-size:9px;font-weight:700;color:'+c+';letter-spacing:.3px">'+t+'</div><div style="font-size:18px;font-weight:800;color:#241F1F">'+val+'</div><div style="font-size:9.5px;color:#666">'+sub+'</div></div>';};
   var f1=function(x){return x==null?'—':Number(x).toLocaleString('es-CL',{maximumFractionDigits:1})+'%';};
   document.getElementById('ret-kpi').innerHTML='<div style="display:flex;align-items:center;justify-content:center;min-width:120px">'+pdfDonut(u.p,u.p>=85?'#2E7D32':u.p>=75?'#C9A227':'#C62828')+'</div>'+kp('RETENCIÓN '+u.mes.split(' ')[0].toUpperCase()+(v?' · '+v.split(' ')[0].toUpperCase():''),f1(u.p),u.r+' de '+u.b+' clientes'+(pr&&pr.p!=null?' · '+(u.p>=pr.p?'▲ +':'▼ ')+Number(u.p-pr.p).toLocaleString('es-CL',{maximumFractionDigits:1})+' pts vs '+pr.mes.split(' ')[0].toLowerCase():''),'#1F4E79')
-    +kp('PROMEDIO DE LOS '+base.length+' MESES',f1(avg),'desde '+base[0].mes.split(' ')[0].toLowerCase(),'#555')
+    +kp('PROMEDIO DE LOS '+base.length+' MESES',f1(avg),'desde '+base[0].mes.split(' ')[0].toLowerCase(),'#555555')
     +kp('MEJOR MES',f1(best.p),best.mes,'#2E7D32')
     +(function(){ var X=cmData(), t=X.meses.map(function(){return 0;}); X.rows.forEach(function(r){ if(v&&r.v!==v) return; r.m.forEach(function(x,i){t[i]+=x?1:0;}); });
        var a=t.reduce(function(s,x){return s+x;},0)/t.length; return kp('CLIENTES PROMEDIO AÑO'+(v?' · '+v.split(' ')[0].toUpperCase():''),Math.round(a).toLocaleString('es-CL'),'con compra por mes · '+X.meses[0].split(' ')[0].toLowerCase()+' a '+X.meses[X.meses.length-1].split(' ')[0].toLowerCase()+' · último '+t[t.length-1],'#5C4033'); })()
@@ -8504,7 +8507,7 @@ function exCards(X){
   C.push({t:okK?'g':'r',ic:'⚖️',
     h:cerr?('Kilos al '+exN(pk/K.meta_k*100,1)+'% de la meta: '+(okK?'cumplida':'faltaron '+exN(K.meta_k-pk)+' kg'))
           :('Kilos proyectan '+exN(pk/K.meta_k*100,0)+'% de la meta'+(okK?'':' (faltarían '+exN(K.meta_k-pk)+' kg)')),
-    s:(dK!=null?exN(pk)+' kg, '+exP(dK)+' vs '+ma:exN(pk)+' kg')+(dP!=null?'; el $/kg promedio sube '+exP(dP)+' ($'+exN(X.pk)+'/kg): crecemos más en pesos que en volumen':''),
+    s:(dK!=null?exN(pk)+' kg, '+exP(dK)+' vs '+ma:exN(pk)+' kg')+(dP!=null?'; el $/kg promedio '+(dP>=0?'sube ':'baja ')+exP(Math.abs(dP)).replace('+','')+' ($'+exN(X.pk)+'/kg): '+(dP>=0?'crecemos más en pesos que en volumen':'crecemos más en volumen que en pesos'):''),
     d:row(cerr?'Kilos del mes':'Acumulado',exN(K.kg)+' kg')+(cerr?'':row('Proyección',exN(pk)+' kg',okK?G:R))+row('Meta',exN(K.meta_k)+' kg')+row(X.mesAnt,exN(HK.kg)+' kg')
       +row('Precio promedio','$'+exN(X.pk)+'/kg ('+X.mesAnt+' $'+exN(X.o_pk)+')')
       +(X.PN.oct||X.PN.nov?row('Posta negra Brasil',exN(X.PN.nov*X.f)+' kg vs '+exN(X.PN.oct)+' kg en '+ma,X.PN.nov*X.f>=X.PN.oct?G:R):'')});
