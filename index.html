@@ -914,6 +914,7 @@ if(document.readyState!=='loading') calDespRender(); else document.addEventListe
   <div class="mixev-grid">
     <div><div style="font-size:11px;font-weight:700;color:#1a2744;margin-bottom:4px;">Vacunos frescos</div><div style="position:relative;height:230px;"><canvas id="mixev-c1"></canvas></div></div>
     <div><div style="font-size:11px;font-weight:700;color:#1a2744;margin-bottom:4px;">Resto de categor&#237;as</div><div style="position:relative;height:230px;"><canvas id="mixev-c2"></canvas></div></div>
+    <div style="grid-column:1/-1"><div style="font-size:11px;font-weight:700;color:#1a2744;margin-bottom:4px;">Vacuno nacional: m&#250;sculo y desposte <span style="font-weight:400;color:#888">&middot; % de la facturaci&#243;n total, con apertura disponible desde septiembre</span></div><div style="position:relative;height:240px;"><canvas id="mixev-c3"></canvas></div></div>
   </div>
   <div id="mixev-ins" style="margin-top:12px;"></div>
 </div>
@@ -4455,6 +4456,19 @@ function mixEvChart(id,cats,S){
       scales:{y:{min:id==='mixev-c2'?0:undefined,ticks:{font:{size:9},callback:function(v){return v+'%';}},grid:{color:'#EFEBE6'},grace:'8%'},
               x:{ticks:{font:{size:10}},grid:{display:false}}}}});
 }
+// vacuno nacional por mes (músculo / desposte / subproductos) como % de la facturación total del mes; mismo filtro de vendedor
+function mixEvNac(v){ var el=document.getElementById('mixev-c3'); if(!el||typeof Chart==='undefined') return; if(mixEvCharts['mixev-c3']){ try{ mixEvCharts['mixev-c3'].destroy(); }catch(e){} }
+  var M={}, vn=v==='Todos'?'':v, act=((D.kpis||{}).fecha||'').split('-').reverse().slice(0,2).join('-'), chk=document.getElementById('mixev-actual'), tot={}, ML=MESES_C;
+  nacRec(vn,function(f,g,kg,nt,mg){ var x=(M[f.slice(0,7)]||(M[f.slice(0,7)]=nacZ()))[g]; x.kg+=kg; x.nt+=nt; x.mg+=mg; });
+  M[act]=nacMes(v);
+  (HIST||[]).forEach(function(h){ var p=String(h.mes||'').split(' '), i=0; ML.forEach(function(n,k){ if(n&&String(n).toLowerCase()===p[0].toLowerCase()) i=k; }); var l=vn?(h.cat_por_vend||{})[vn]:h.cat_global; if(i&&l) tot[p[1]+'-'+('0'+i).slice(-2)]=l.reduce(function(s,c){return s+(+(c.fact!=null?c.fact:c.val)||0);},0); });
+  tot[act]=((vn?(D.cat_por_vend||{})[vn]:D.cat_global)||[]).reduce(function(s,c){return s+(+(c.fact!=null?c.fact:c.val)||0);},0);
+  var K=Object.keys(M).sort().filter(function(k){return tot[k]>0&&(k!==act||!chk||chk.checked);}), nC=K.indexOf(act)<0?K.length:K.indexOf(act), f1=function(x){return x.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1});};
+  mixEvCharts['mixev-c3']=new Chart(el.getContext('2d'),{type:'bar',data:{labels:K.map(function(k){return String(ML[+k.slice(5)]).substring(0,3)+(k===act?'*':'');}),datasets:NAC_G.map(function(g){ return {label:g[1],backgroundColor:K.map(function(k){return k===act?g[2]+'B3':g[2];}),borderRadius:3,maxBarThickness:70,data:K.map(function(k){return Math.round(M[k][g[0]].nt/1e6/tot[k]*1000)/10;}),_g:g[0]}; })},
+    plugins:[{id:'nacLbl',afterDatasetsDraw:function(ch){ var cx=ch.ctx; cx.save(); cx.textAlign='center'; cx.textBaseline='bottom'; cx.font='bold 10px Inter,Arial,sans-serif'; ch.data.datasets.forEach(function(d,i){ var m=ch.getDatasetMeta(i); if(m.hidden) return; cx.fillStyle=NAC_G[i][2]; m.data.forEach(function(b,j){ cx.fillText(f1(d.data[j])+'%',b.x,b.y-3); }); }); cx.restore(); }}],
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{title:function(it){return it[0].label.replace('*','')+(it[0].dataIndex>=nC?' (en curso, parcial)':' (cierre)');},
+      label:function(c){ var z=M[K[c.dataIndex]][c.dataset._g]; return c.dataset.label+': '+f1(c.parsed.y)+'% · $'+f1(z.nt/1e6)+' MM · '+Math.round(z.kg).toLocaleString('es-CL')+' kg · margen '+(z.nt>0?f1(z.mg/z.nt*100)+'%':'—'); }}}},
+      scales:{y:{beginAtZero:true,grace:'8%',ticks:{font:{size:9},callback:function(x){return x+'%';}},grid:{color:'#EFEBE6'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}}); }
 function renderMixEvol(){
   var card=document.getElementById('mixev-card'); if(!card) return;
   var S=mixEvSerie(), v=catFiltActual||'Todos';
@@ -4463,6 +4477,7 @@ function renderMixEvol(){
   card.style.display='';
   mixEvChart('mixev-c1',MIXEV_GRUPO1,S);
   mixEvChart('mixev-c2',MIXEV_GRUPO2,S);
+  try{ mixEvNac(v); }catch(e){ console.error(e); }
   // Insights: ultimo cierre vs promedio de cierres anteriores; mes en curso vs ultimo cierre
   var nC=S.nCierres, ult=S.data[nC-1], prev=S.data.slice(0,nC-1);
   var fmt=function(v){return (v>0?'+':'')+v.toLocaleString('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})+' pp';};
@@ -4501,10 +4516,33 @@ function renderMixEvol(){
   document.getElementById('mixev-ins').innerHTML=h;
 }
 
+// ===== Vacuno nacional: apertura por G2 de SAP. m = Músculo, d = SP Desposte, s = SP Comestible + Industrial =====
+// G2_NAC lo actualiza etl_ventas.py con cada Full_data; un SKU que no esté se clasifica por nombre (NAC_RX, misma regla que el ETL).
+var G2_NAC = {"10006":"m","10009":"m","10018":"m","10021":"m","10027":"m","10030":"m","10036":"m","10065":"m","10067":"m","10070":"m","10073":"m","10075":"m","10077":"m","10083":"m","10084":"m","10109":"m","110436":"d","11302":"d","11305":"d","11314":"d","11432":"d","11675":"m","11691":"d","11776":"m","11777":"d","13096":"s","13402":"s","13443":"s","14009":"d","14013":"d","14015":"d","14018":"d","14020":"d","14040":"d","14081":"d","14082":"d","14083":"d","14084":"d","14086":"d","14087":"d","14088":"d","14205":"d","14213":"d","14224":"d","14262":"d","14341":"d","14492":"d","14629":"d","14630":"d","14904":"s","16931":"d","20112":"s","20130":"s","20212":"s","20213":"s","20282":"s","20296":"s","20297":"s","20298":"s","20299":"s","20319":"s","20320":"s","20345":"s","20436":"s","20438":"s","20439":"s","20448":"s","20573":"s","68182":"s","68212":"s","71039":"m","71040":"m","71060":"m","71064":"m","71065":"m","71104":"m","71107":"m","71111":"m","71140":"m","71163":"d","71190":"m","71232":"m","71241":"m","71255":"d","71275":"m","71700":"m","71714":"m","71841":"d","71913":"m","71978":"m"};
+var NAC='VACUNO NACIONAL', NAC_G=[['m','Músculo','#9C1C1C'],['d','Desposte','#1F4E79'],['s','Subproductos y otros','#6F8F5B']];
+function nacG(sku,desc){ var g=G2_NAC[String(sku)]; if(g) return g; desc=desc||'';
+  if(/GUATA|CHUNCHUL|HIGADO|RIÑON|LENGUA|MOLLEJA|CRIADILLA|PATAS|CORAZ|MANUFACTURA|TRIMMING|GRASA/.test(desc)) return 's';
+  return /HUESO|COLUDA|^COLA |ALETILLA|ASADO DE TIRA|CAZUELA|OSOBUCO|TUETANO|PATELLA|NECK|BONE/.test(desc)?'d':'m'; }
+function nacZ(){ return {m:{kg:0,nt:0,mg:0},d:{kg:0,nt:0,mg:0},s:{kg:0,nt:0,mg:0}}; }
+// venta de vacuno nacional por corte de venta: sucursal desde DEM_HIST, vendedor desde DEM_CLIP (miles de $). cb(fecha, grupo, kg, neto, margen)
+function nacRec(vn,cb){ var DS=(DEM_HIST&&DEM_HIST.desc)||{};
+  if(vn){ var C=(typeof DEM_CLIP!=='undefined')?DEM_CLIP:null; if(!C) return; var iv=String(C.v.indexOf(vn)), gi={};
+    C.s.forEach(function(sk,i){ var ds=DS[sk]||['','']; gi[i]=ds[1]===NAC?nacG(sk,ds[0]):''; });
+    C.rec.forEach(function(x){ (x.x[iv]||[]).forEach(function(e){ if(gi[e[1]]) cb(x.f,gi[e[1]],e[2],e[3]*1000,e[4]*1000); }); }); return; }
+  DEM_HIST.rec.forEach(function(x){ Object.keys(Object.assign({},x.kg,x.nt)).forEach(function(sk){ var ds=DS[sk]; if(!ds||ds[1]!==NAC) return; cb(x.f,nacG(sk,ds[0]),(x.kg||{})[sk]||0,(x.nt||{})[sk]||0,(x.mg||{})[sk]||0); }); }); }
+// apertura del mes en curso desde D.g2x (misma fuente que la tabla G2)
+function nacMes(v){ var Z=nacZ(), M={'Músculo':'m','SP Desposte':'d'}; ((D.g2x||{}).r||[]).forEach(function(x){ if(x[1]!==NAC||(v&&v!=='Todos'&&x[0]!==v)) return; var g=Z[M[x[2]]||'s']; g.nt+=x[4]; g.kg+=x[5]; g.mg+=x[6]; }); return Z; }
+// un SKU pasa el filtro vigente de la venta semanal (categoría, posta negra Brasil, apertura nacional)
+function semCatOk(sk,ds){ var c=ds[1]||'OTROS', pn=c==='VACUNO IMPORTADO'&&isPNBr(sk,ds[0]);
+  if(semCatF.cat!=='Todas'&&c!==semCatF.cat) return false; if(semCatF.pn==='sin'&&pn) return false; if(semCatF.pn==='solo'&&!pn) return false;
+  return !(semCatF.cat===NAC&&semCatF.g2!=='todo'&&nacG(sk,ds[0])!==semCatF.g2); }
+var NAC_NOTA='Apertura según el G2 de SAP: Músculo = cortes como tapapecho, asiento y posta; Desposte = SP Desposte (aletilla, asado de tira, coluda, osobuco, hueso carnudo); Subproductos y otros = SP Comestible e Industrial. No incluye la categoría Vacuno congelado - Desposte (varas).';
+function nacLbl(){ var g=NAC_G.filter(function(x){return x[0]===semCatF.g2;})[0]; return semCatF.cat===NAC&&g?g[1]:''; }
+
 // ===== VENTA SEMANAL POR CATEGORIA (desde DEM_HIST) =====
 var PN_BR_SKUS=['67972','67402'];
 function isPNBr(sku,desc){ return PN_BR_SKUS.indexOf(String(sku))!==-1 || /POSTA NEGRA/i.test(desc||'') && /(\bBR\b|BRASIL)/i.test(desc||''); }
-var semCatF={cat:'VACUNO IMPORTADO',pn:'todo',met:'kg'}, semCatChart=null;
+var semCatF={cat:'VACUNO IMPORTADO',pn:'todo',g2:'todo',met:'kg'}, semCatChart=null;
 var SEMCAT_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function semCatIso(d){ var t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())); var dn=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-dn+3);
   var f=new Date(Date.UTC(t.getUTCFullYear(),0,4)); return 1+Math.round(((t-f)/864e5-3+((f.getUTCDay()+6)%7))/7); }
@@ -4523,6 +4561,7 @@ function semCatData(){
       var ds=(H.desc||{})[sku]||['',''], c=ds[1]||'OTROS', pn=isPNBr(sku,ds[0]), b=pn?'pn':'re';
       var x=w.c[c]||(w.c[c]={pn:{kg:0,nt:0,mg:0},re:{kg:0,nt:0,mg:0}}); x[b][f]+=o[sku]; }); });
   });
+  if(semCatF.cat===NAC) nacRec(vn,function(f,g,kg,nt,mg){ var d=new Date(f+'T00:00:00Z'), w=W[new Date(d.getTime()-((d.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10)]; if(!w) return; var x=(w.g||(w.g=nacZ()))[g]; x.kg+=kg; x.nt+=nt; x.mg+=mg; });
   var L=Object.keys(W).sort().map(function(k){return W[k];});
   return {W:L,cats:Object.keys(cats).sort()};
 }
@@ -4531,7 +4570,7 @@ function semCatBtns(id,opts,cur,fn){
   el.innerHTML=opts.map(function(o){return '<button class="fbtn'+(o[0]===cur?' on':'')+'" onclick="'+fn+'(\''+o[0]+'\')">'+o[1]+'</button>';}).join('');
 }
 function semCatSet(k,v){ semCatF[k]=v; renderSemCat(); }
-function semCatPN(v){ semCatSet('pn',v); } function semCatMet(v){ semCatSet('met',v); }
+function semCatPN(v){ semCatSet('pn',v); } function semCatG2(v){ semCatSet('g2',v); } function semCatMet(v){ semCatSet('met',v); }
 var semCatChart2=null, semCatLostAll=false;
 function semCatCli(keys){
   // clientes distintos con compra por semana (lun-dom) segun vendedor/categoria/posta negra
@@ -4546,6 +4585,10 @@ function semCatCli(keys){
     Object.keys(r.x).forEach(function(ic){ var o=r.x[ic]; Object.keys(o).forEach(function(v){
       if(vn&&+v!==iv) return; if(!o[v].some(function(c){return ok[c];})) return; S[ic]=1; out.vend[ic]=H.v[+v]; }); });
   });
+  if(semCatF.cat===NAC&&semCatF.g2!=='todo'&&typeof DEM_CLIP!=='undefined'){ // con apertura: clientes desde el detalle cliente x SKU
+    var P=DEM_CLIP, DS=(DEM_HIST&&DEM_HIST.desc)||{}, okS=P.s.map(function(sk){return semCatOk(sk,DS[sk]||['','']);}), cx={}; H.cl.forEach(function(c,i){cx[c]=i;}); out.sets={}; out.vend={}; var pv=vn?P.v.indexOf(vn):-1;
+    P.rec.forEach(function(r){ var d=new Date(r.f+'T00:00:00Z'), key=new Date(d.getTime()-((d.getUTCDay()+6)%7)*864e5).toISOString().slice(0,10), S=out.sets[key]||(out.sets[key]={});
+      Object.keys(r.x).forEach(function(v){ if(vn&&+v!==pv) return; r.x[v].forEach(function(e){ if(!okS[e[1]]||!(e[2]>0)) return; var ic=cx[P.cl[e[0]]]; if(ic==null) return; S[ic]=1; out.vend[ic]=P.v[+v]; }); }); }); }
   out.cnt=keys.map(function(k){return Object.keys(out.sets[k]||{}).length;});
   return out;
 }
@@ -4563,8 +4606,7 @@ function lostIdx(){
   var desc=(DEM_HIST&&DEM_HIST.desc)||{}, W=semCatRows.slice(-8), wix={}; W.forEach(function(r,i){wix[r.w.key]=i;});
   var vn=semCatVend(), iv=vn?C.v.indexOf(vn):-1;
   var wk=function(f){ var d=new Date(f+'T00:00:00Z'), dn=(d.getUTCDay()+6)%7; return new Date(d.getTime()-dn*864e5).toISOString().slice(0,10); };
-  var okC={}, okS=function(is){ if(okC[is]!==undefined) return okC[is]; var sk=C.s[is], ds=desc[sk]||['',''], c=ds[1]||'OTROS', pn=c==='VACUNO IMPORTADO'&&isPNBr(sk,ds[0]);
-    return okC[is]=(semCatF.cat==='Todas'||c===semCatF.cat)&&!(semCatF.pn==='sin'&&pn)&&!(semCatF.pn==='solo'&&!pn); };
+  var okC={}, okS=function(is){ if(okC[is]!==undefined) return okC[is]; var sk=C.s[is]; return okC[is]=semCatOk(sk,desc[sk]||['','']); };
   var z=function(){var a=[];for(var i=0;i<8;i++)a.push([0,0,0]);return a;};
   var X={}, SK={};
   C.rec.forEach(function(r){ var w=wix[wk(r.f)]; if(w==null) return;
@@ -4663,7 +4705,9 @@ function renderSemCat(){
   if(sel) sel.value=semCatF.cat;
   var conPN=semCatF.cat==='VACUNO IMPORTADO'||semCatF.cat==='Todas';
   if(!conPN) semCatF.pn='todo';
-  semCatBtns('semcat-pn',conPN?[['todo','Todo'],['sin','Sin posta negra Brasil'],['solo','Solo posta negra Brasil']]:[],semCatF.pn,'semCatPN');
+  var conG=semCatF.cat===NAC; if(!conG) semCatF.g2='todo'; var stG=conG&&semCatF.g2==='todo';
+  if(conG) semCatBtns('semcat-pn',[['todo','Todo']].concat(NAC_G.map(function(g){return [g[0],g[1]];})),semCatF.g2,'semCatG2');
+  else semCatBtns('semcat-pn',conPN?[['todo','Todo'],['sin','Sin posta negra Brasil'],['solo','Solo posta negra Brasil']]:[],semCatF.pn,'semCatPN');
   semCatBtns('semcat-met',[['kg','Kilos'],['kgd','Kg por día'],['mm','$MM']],semCatF.met,'semCatMet');
   var fmt=function(v,d){return (+v).toLocaleString('es-CL',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
   var rows=S.W.map(function(w){
@@ -4671,10 +4715,11 @@ function renderSemCat(){
     Object.keys(w.c).forEach(function(c){ if(semCatF.cat!=='Todas'&&c!==semCatF.cat) return; ['pn','re'].forEach(function(b){['kg','nt','mg'].forEach(function(f){a[b][f]+=w.c[c][b][f];});}); });
     var inc=semCatF.pn==='sin'?['re']:semCatF.pn==='solo'?['pn']:['pn','re'];
     var t={kg:0,nt:0,mg:0}; inc.forEach(function(b){['kg','nt','mg'].forEach(function(f){t[f]+=a[b][f];});});
+    var g=w.g||nacZ(); if(conG){ t={kg:0,nt:0,mg:0}; NAC_G.forEach(function(x){ if(stG||x[0]===semCatF.g2) ['kg','nt','mg'].forEach(function(f){t[f]+=g[x[0]][f];}); }); }
     var fin=new Date(w.mon.getTime()+6*864e5);
     var lbl='S'+w.s+' '+w.mon.getUTCDate()+'-'+SEMCAT_MES[w.mon.getUTCMonth()];
     return {w:w,lbl:lbl+(w.spill?'*':''),rango:w.mon.getUTCDate()+' '+SEMCAT_MES[w.mon.getUTCMonth()]+' – '+fin.getUTCDate()+' '+SEMCAT_MES[fin.getUTCMonth()],
-      t:t,pn:a.pn,re:a.re,dias:w.dias,kgd:w.dias?t.kg/w.dias:0,inc:inc};
+      t:t,pn:a.pn,re:a.re,m:g.m,d:g.d,s:g.s,dias:w.dias,kgd:w.dias?t.kg/w.dias:0,inc:inc};
   });
   semCatRows=rows;
   var val=function(r,b){ var x=b?r[b]:r.t; return semCatF.met==='kg'?x.kg:semCatF.met==='mm'?x.nt/1e6:(r.dias?x.kg/r.dias:0); };
@@ -4683,6 +4728,8 @@ function renderSemCat(){
   if(stack){
     ds=[{label:'Resto '+(semCatF.cat==='Todas'?'categorías':'vacuno importado'),data:rows.map(function(r){return +val(r,'re').toFixed(1);}),backgroundColor:'#9DB7D5',stack:'a'},
         {label:'Posta negra Brasil',data:rows.map(function(r){return +val(r,'pn').toFixed(1);}),backgroundColor:'#9C1C1C',stack:'a'}];
+  } else if(conG){
+    ds=NAC_G.filter(function(x){return stG||x[0]===semCatF.g2;}).map(function(x){ return {label:x[1],data:rows.map(function(r){return +val(r,x[0]).toFixed(1);}),backgroundColor:x[2],stack:'a'}; });
   } else {
     ds=[{label:semCatF.pn==='solo'?'Posta negra Brasil':semCatF.pn==='sin'?'Sin posta negra Brasil':(semCatF.cat==='Todas'?(_vn||'Sucursal'):semCatF.cat),
          data:rows.map(function(r){return +val(r).toFixed(1);}),backgroundColor:semCatF.pn==='solo'?'#9C1C1C':'#1F4E79'}];
@@ -4715,6 +4762,9 @@ function renderSemCat(){
         cx.fillText(fmt(v,dB),el.x,(el.y+el.base)/2);
       });
     }
+    if(stG) ch.data.datasets.forEach(function(d,di){ if(d._ln) return; var m=ch.getDatasetMeta(di); if(m.hidden) return; // valor dentro de cada tramo
+      m.data.forEach(function(el,i){ var v=d.data[i], h=Math.abs(el.base-el.y); if(!(v>0)||h<14) return; var lp=ch.getDatasetMeta(ch.data.datasets.length-1).data[i]; if(lp&&Math.abs((el.y+el.base)/2-(lp.y+14))<16) return;
+        cx.font='bold 10px Inter,Arial,sans-serif'; cx.fillStyle='#fff'; cx.textBaseline='middle'; cx.fillText(fmt(v,dB),el.x,(el.y+el.base)/2); }); });
     var lm=ch.getDatasetMeta(ch.data.datasets.length-1);
     if(lm&&!lm.hidden) lm.data.forEach(function(pt,i){
       var v=lnData[i]; if(!v) return;
@@ -4735,10 +4785,10 @@ function renderSemCat(){
         onHover:function(e,els){ var t=e&&e.native&&e.native.target; if(t) t.style.cursor=(els&&els.length)?'pointer':'default'; },
         plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:12,font:{size:10}}},
         tooltip:{callbacks:{title:function(it){var r=rows[it[0].dataIndex];return 'S'+r.w.s+' · '+r.rango+' · '+r.dias+' días';},
-          label:function(c){return c.dataset._ln?c.dataset.label+': '+lnU+fmt(c.parsed.y,0)+(lnPrecio?'':' kg/día'):c.dataset.label+': '+fmt(c.parsed.y,dB)+u;},
-          footer:function(it){var r=rows[it[0].dataIndex];return stack?'Total: '+fmt(val(r),dB)+u:'';}}}},
-        scales:{x:{stacked:stack,ticks:{font:{size:10}},grid:{display:false}},
-          y:{stacked:stack,beginAtZero:true,suggestedMax:mxB*1.12,title:{display:true,text:u.trim(),font:{size:10}},ticks:{font:{size:10},callback:function(v){return fmt(v,0);}}},
+          label:function(c){return c.dataset._ln?c.dataset.label+': '+lnU+fmt(c.parsed.y,0)+(lnPrecio?'':' kg/día'):c.dataset.label+': '+fmt(c.parsed.y,dB)+u+(stG&&val(rows[c.dataIndex])>0?' ('+fmt(c.parsed.y/val(rows[c.dataIndex])*100,0)+'%)':'');},
+          footer:function(it){var r=rows[it[0].dataIndex];return (stack||stG)?'Total: '+fmt(val(r),dB)+u:'';}}}},
+        scales:{x:{stacked:stack||stG,ticks:{font:{size:10}},grid:{display:false}},
+          y:{stacked:stack||stG,beginAtZero:true,suggestedMax:mxB*1.12,title:{display:true,text:u.trim(),font:{size:10}},ticks:{font:{size:10},callback:function(v){return fmt(v,0);}}},
           y2:(function(){var o={position:'right',beginAtZero:!lnPrecio,max:Math.ceil(mxL*2.3/100)*100||1,grid:{display:false},title:{display:true,text:lnLbl,font:{size:10},color:'#8A6D0B'},ticks:{font:{size:10},color:'#8A6D0B',callback:function(v){return lnU+fmt(v,0);}}};if(lnPrecio){var vv=lnData.filter(function(v){return v;}),mn=Math.min.apply(null,vv),rg=Math.max(mxL-mn,200);o.min=Math.max(0,Math.floor((mn-rg*.3)/100)*100);o.max=Math.ceil((mxL+rg*1.6)/100)*100;}return o;})()}}});
   }
   // ---- Clientes con compra + margen % ----
@@ -4772,7 +4822,7 @@ function renderSemCat(){
     base.forEach(function(k,bi){Object.keys(CL.sets[k]||{}).forEach(function(c){cnt[c]=(cnt[c]||0)+1; ult[c]=rows[rows.length-8+bi];});});
     var _mvL=miVendNoAdm(); lostInit();
     var L=Object.keys(cnt).filter(function(c){return cnt[c]>=3&&!rs[c]&&(!_mvL||CL.vend[c]===_mvL);}).sort(function(a,b){return cnt[b]-cnt[a]||(ult[b].w.key>ult[a].w.key?1:-1);});
-    var ncL=semCatF.cat==='Todas'?'':' de '+semCatF.cat.toLowerCase();
+    var ncL=semCatF.cat==='Todas'?'':' de '+semCatF.cat.toLowerCase()+(nacLbl()?' ('+nacLbl().toLowerCase()+')':'');
     if(L.length){
       var SK=semCatLostSort, nmC=function(c){return (DEM_CLI.n[+c])||DEM_CLI.cl[+c];}, pf={}; L.forEach(function(c){ var x=lostCalc(DEM_CLI.cl[+c]); pf[c]=x&&x.T?x.T.perd:0; });
       var key=function(c){ switch(SK.k){ case 'cli': return nmC(c); case 'v': return CL.vend[c]||''; case 'sem': return cnt[c]; case 'ult': return ult[c].w.key; case 'mot': var r=LOST_DB.m[lostKey(DEM_CLI.cl[+c])]; return r?(LOST_MOT[r.mot]||['',''])[1]:'~'; default: return pf[c]; } };
@@ -4815,17 +4865,22 @@ function renderSemCat(){
           return '<div style="margin-top:5px">Clientes con compra: <b>'+fmt(ul.ncli,0)+'</b> vs '+fmt(pc,0)+' promedio ('+(dc>=0?'+':'')+fmt(dc,0)+'%) · Margen: <b>'+fmt(ul.mgp||0,1)+'%</b> vs '+fmt(pm,1)+'% ('+(dm>=0?'+':'')+fmt(dm,1)+' pts) · $/kg '+(dp>=0?'+':'')+fmt(dp,1)+'%.'+(lec?' <b>'+lec+'</b>':'')+'</div>'; })()
       +'</div>';
   }
+  if(stG&&n>=2){ // apertura: última semana vs promedio por día de las 4 anteriores
+    var dP=Math.max(pr.reduce(function(s,r){return s+r.dias;},0),1), mgC=function(p){return p>=18?'#2E7D32':p>=14?'#B07A12':'#C62828';};
+    ins+='<div style="overflow-x:auto;margin-top:8px"><table style="font-size:11.5px;width:100%"><tr><th style="text-align:left">Vacuno nacional · S'+ul.w.s+' ('+ul.dias+' días)</th><th style="text-align:right">Kilos</th><th style="text-align:right">% de kilos</th><th style="text-align:right">Kg/día</th><th style="text-align:right">Vs 4 sem. ant.</th><th style="text-align:right">$/kg</th><th style="text-align:right">Margen %</th><th style="text-align:right">Margen 4 sem. ant.</th></tr>'
+      +NAC_G.map(function(x){ var a=ul[x[0]], P=pr.reduce(function(s,r){var q=r[x[0]];return {kg:s.kg+q.kg,nt:s.nt+q.nt,mg:s.mg+q.mg};},{kg:0,nt:0,mg:0}), kd=a.kg/Math.max(ul.dias,1), pd2=P.kg/dP, v=pd2>0?(kd/pd2-1)*100:null, mg=a.nt>0?a.mg/a.nt*100:null, mp=P.nt>0?P.mg/P.nt*100:null;
+        return '<tr style="cursor:pointer" onclick="semCatG2(\''+x[0]+'\')"><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+x[2]+';margin-right:6px"></span><b>'+x[1]+'</b></td><td style="text-align:right;font-weight:700">'+fmt(a.kg,0)+'</td><td style="text-align:right">'+(ul.t.kg>0?fmt(a.kg/ul.t.kg*100,0)+'%':'—')+'</td><td style="text-align:right">'+fmt(kd,0)+'</td><td style="text-align:right;font-weight:700;color:'+(v==null?'#888':v>=0?'#2E7D32':'#C62828')+'">'+(v==null?'—':(v>=0?'+':'')+fmt(v,0)+'%')+'</td><td style="text-align:right">'+(a.kg>0?'$'+fmt(a.nt/a.kg,0):'—')+'</td><td style="text-align:right;font-weight:700;color:'+(mg==null?'#888':mgC(mg))+'">'+(mg==null?'—':fmt(mg,1)+'%')+'</td><td style="text-align:right">'+(mp==null?'—':fmt(mp,1)+'%')+'</td></tr>'; }).join('')+'</table></div>'; }
   document.getElementById('semcat-ins').innerHTML=ins;
   var th='<tr><th style="text-align:left">Semana</th><th>Días</th><th style="text-align:right">Kilos</th><th style="text-align:right">Kg/día</th><th style="text-align:right">$MM</th><th style="text-align:right">$/kg</th><th style="text-align:right">Margen %</th><th style="text-align:right">Clientes</th>'
-    +(stack?'<th style="text-align:right">Posta negra BR kg</th><th style="text-align:right">% PN BR</th>':'')+'</tr>';
+    +(stack?'<th style="text-align:right">Posta negra BR kg</th><th style="text-align:right">% PN BR</th>':'')+(stG?NAC_G.map(function(x){return '<th style="text-align:right">'+x[1]+' kg</th>';}).join(''):'')+'</tr>';
   var tb=rows.slice().reverse().map(function(r){var t=r.t;return '<tr onclick="semCatDet(\''+r.w.key+'\')" style="cursor:pointer'+(r.w.key===semCatSel?';background:#FFF4E5':'')+'"><td style="white-space:nowrap"><b>S'+r.w.s+'</b> <span style="color:#888">'+r.rango+(r.w.spill?' *':'')+'</span></td><td style="text-align:center">'+r.dias+'</td>'
     +'<td style="text-align:right;font-weight:700">'+fmt(t.kg,0)+'</td><td style="text-align:right">'+fmt(r.kgd,0)+'</td><td style="text-align:right">'+fmt(t.nt/1e6,1)+'</td>'
     +'<td style="text-align:right">'+(t.kg>0?'$'+fmt(t.nt/t.kg,0):'—')+'</td><td style="text-align:right">'+(t.nt?fmt(t.mg/t.nt*100,1)+'%':'—')+'</td><td style="text-align:right">'+(r.ncli==null?'—':fmt(r.ncli,0))+'</td>'
-    +(stack?'<td style="text-align:right;color:#9C1C1C;font-weight:600">'+fmt(r.pn.kg,0)+'</td><td style="text-align:right">'+(t.kg?fmt(r.pn.kg/t.kg*100,0)+'%':'—')+'</td>':'')+'</tr>';}).join('');
+    +(stack?'<td style="text-align:right;color:#9C1C1C;font-weight:600">'+fmt(r.pn.kg,0)+'</td><td style="text-align:right">'+(t.kg?fmt(r.pn.kg/t.kg*100,0)+'%':'—')+'</td>':'')+(stG?NAC_G.map(function(x){return '<td style="text-align:right;font-weight:600;color:'+x[2]+'">'+fmt(r[x[0]].kg,0)+'</td>';}).join(''):'')+'</tr>';}).join('');
   document.getElementById('semcat-t').innerHTML=th+tb;
   semCatDet(semCatSel,true);
   document.getElementById('semcat-nota').innerHTML='Cada corte de venta que se carga suma a la semana de su fecha; la semana en curso va parcial. Kg por día permite comparar semanas con distinta cantidad de días.'
-    +(rows.some(function(r){return r.w.spill;})?' * La primera semana incluye días previos al inicio del registro.':'')+' Posta negra Brasil = SKU 67972 (Campo Largo, origen Brasil) y 67402 (BR).';
+    +(rows.some(function(r){return r.w.spill;})?' * La primera semana incluye días previos al inicio del registro.':'')+(conG?' '+NAC_NOTA:' Posta negra Brasil = SKU 67972 (Campo Largo, origen Brasil) y 67402 (BR).');
 }
 
 // ===== Detalle por semana (clic en barra): clientes y productos que explican la semana (DEM_CLIP) =====
@@ -4845,8 +4900,7 @@ function semCatDet(key,keep){
   if(!C){ box.innerHTML='<div style="color:#888;font-size:11px">Sin detalle por cliente cargado.</div>'; return; }
   var vn=semCatVend()||miVendNoAdm()||'', iv=vn?C.v.indexOf(vn):-1, desc=(DEM_HIST&&DEM_HIST.desc)||{};
   if(vn&&iv<0){ box.innerHTML='<div style="color:#888;font-size:11px">Sin detalle de clientes para tu cartera en esta semana.</div>'; return; }
-  var okSku={}; var skuOk=function(is){ if(okSku[is]!==undefined) return okSku[is]; var sk=C.s[is], ds=desc[sk]||['',''], c=ds[1]||'OTROS', pn=c==='VACUNO IMPORTADO'&&isPNBr(sk,ds[0]);
-    var ok=(semCatF.cat==='Todas'||c===semCatF.cat)&&!(semCatF.pn==='sin'&&pn)&&!(semCatF.pn==='solo'&&!pn); okSku[is]=ok; return ok; };
+  var okSku={}; var skuOk=function(is){ if(okSku[is]!==undefined) return okSku[is]; var sk=C.s[is]; return okSku[is]=semCatOk(sk,desc[sk]||['','']); };
   var wk=function(f){ var d=new Date(f+'T00:00:00Z'), dn=(d.getUTCDay()+6)%7; return new Date(d.getTime()-dn*864e5).toISOString().slice(0,10); };
   var prevK=semCatRows.slice(Math.max(0,ix-4),ix).map(function(r){return r.w.key;});
   var dPrev=semCatRows.slice(Math.max(0,ix-4),ix).reduce(function(a,r){return a+r.dias;},0), dCur=R.dias||1;
@@ -4868,7 +4922,7 @@ function semCatDet(key,keep){
   var ncli=cliL.filter(function(c){return c.kg>0.5;}).length, nprev=cliL.filter(function(c){return c.pkg>0.5;}).length;
   var up=cliL.filter(function(c){return c.dif>0;}).sort(function(a,b){return b.dif-a.dif;}), dn=cliL.filter(function(c){return c.dif<0;}).sort(function(a,b){return a.dif-b.dif;});
   var nuevos=cliL.filter(function(c){return c.kg>0.5&&c.pkg<0.5;});
-  var catLbl=(semCatF.cat==='Todas'?'todas las categorías':semCatF.cat.toLowerCase())+(semCatF.pn==='sin'?' sin posta negra Brasil':semCatF.pn==='solo'?' (solo posta negra Brasil)':'');
+  var catLbl=(semCatF.cat==='Todas'?'todas las categorías':semCatF.cat.toLowerCase())+(nacLbl()?' ('+nacLbl().toLowerCase()+')':'')+(semCatF.pn==='sin'?' sin posta negra Brasil':semCatF.pn==='solo'?' (solo posta negra Brasil)':'');
   // lectura
   var top3=up.slice(0,3), sTop=top3.reduce(function(s,c){return s+c.dif;},0);
   var lec='';
@@ -5320,6 +5374,10 @@ function buildCatTable(data){
       +'<td style="text-align:right;font-weight:600">$'+c.fact+'M</td>'
       +'<td style="text-align:right;font-weight:600">'+(c.kg||0).toLocaleString('es-CL')+' Kg</td>'
       +'<td style="text-align:right;font-weight:700;color:'+mb+'">'+c.mg+'%</td></tr>';
+    if(c.cat===NAC){ var Z=nacMes(catFiltActual), Tn=data.reduce(function(s,x){return s+x.fact;},0)||1; // apertura músculo / desposte
+      NAC_G.forEach(function(g){ var z=Z[g[0]]; if(!(z.nt>0)) return; var p=z.nt/1e6/Tn*100, mg=z.mg/z.nt*100, L=function(v,d){return v.toLocaleString('es-CL',{minimumFractionDigits:d,maximumFractionDigits:d});};
+        h+='<tr style="background:#FAF8F5;font-size:11px"><td style="padding-left:30px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+g[2]+';margin-right:7px"></span>'+g[1]+'</td><td><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;background:#f0f0f0;border-radius:3px;height:5px;overflow:hidden"><div style="width:'+p+'%;height:100%;background:'+g[2]+'"></div></div><span style="width:36px;text-align:right;color:'+g[2]+'">'+L(p,1)+'%</span></div></td>'
+          +'<td style="text-align:right">$'+L(z.nt/1e6,1)+'M</td><td style="text-align:right">'+L(z.kg,0)+' Kg</td><td style="text-align:right;font-weight:700;color:'+(mg>=20?'#375623':mg>=10?'#7D6608':'#C00000')+'">'+L(mg,1)+'%</td></tr>'; }); }
     if(prods.length){
       h+='<tr><td colspan="5" style="padding:0;border:0;"><div class="cc" id="'+gid+'" style="background:#fafafa;padding:6px 10px;border-left:3px solid '+c.color+';">'
         +'<div style="font-size:10px;color:#666;margin-bottom:4px;font-weight:700;">'+c.cat+' \u2014 '+prods.length+' productos vendidos</div>'
