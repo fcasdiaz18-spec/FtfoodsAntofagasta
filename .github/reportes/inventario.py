@@ -154,6 +154,7 @@ if __name__ == '__main__':
     if '--enviar' not in sys.argv: print(t); sys.exit(0)
     CFG = json.load(open(os.path.join(ROOT, 'destinatarios_inventario.json'), encoding='utf-8')); DEST = [x for x in CFG['para'] if '@' in x]; CC = [x for x in CFG.get('cc', []) if '@' in x]
     if os.environ.get('SOLO_COPIA') == '1': DEST, CC = CC, []  # reenvío solo a Felipe, sin repetirlo a Katherine ni Despacho
+    elif os.environ.get('SIN_COPIA') == '1': CC = []  # martes y jueves: solo Katherine y Despacho (Felipe lo recibe lun, mié y vie)
     U = os.environ['SMTP_USER']; m['From'] = os.environ.get('SMTP_FROM') or U; m['To'] = ', '.join(DEST)
     if CC: m['Cc'] = ', '.join(CC)
     port = int(os.environ.get('SMTP_PORT') or 587); ctx = ssl.create_default_context()

@@ -1,5 +1,5 @@
 {
-  "_nota": "Informe de inventario crítico y FEFO: lunes a viernes 8:00. 'para' = destinatarios, 'cc' = con copia.",
+  "_nota": "Informe de inventario crítico y FEFO: lunes a viernes 8:00. 'para' = destinatarios, 'cc' = con copia, solo lunes, miércoles y viernes.",
   "para": [
     "katherine.merino@ftfoods.cl",
     "despacho.antofagasta@frigotemuco.cl"
