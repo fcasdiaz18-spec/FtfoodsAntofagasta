@@ -11154,8 +11154,12 @@ function tqChips(){ var S=tqScope(), c=document.getElementById('tq-c'), L=[];
   c.innerHTML=L.map(function(t){return '<button type="button" onclick="'+(/…$/.test(t)?'var i=document.getElementById(\'tq-in\');i.value=this.textContent.replace(\'…\',\' \');i.focus();':'tqAsk(this.textContent)')+'">'+t+'</button>';}).join('');
   document.getElementById('tq-scope').textContent=S.v?('Cartera de '+S.v):(S.adm?'Sucursal · puedes nombrar un vendedor':'Stock y precios');
 }
-function tqVend(t){ var q=tqNorm(t), W=q.split(' ').filter(function(w){return w.length>=4;}), hit=null;
-  (D.vendedores||[]).forEach(function(v){ var p=tqNorm(v.nombre).split(' '); if(q.indexOf(p[0])>-1||(p[1]&&q.indexOf(p[1])>-1)||W.some(function(w){return p.some(function(x){return x.length>=4&&x.indexOf(w)===0;});})) hit=v.nombre; }); return hit; }
+function tqVend(t){ var q=tqNorm(t), W=q.split(' ').filter(function(w){return w.length>=4;}), hit=null, ap=null;
+  (D.vendedores||[]).forEach(function(v){ if(v.nombre==='Cuenta Sucursal'){ if(/cuenta sucursal/.test(q)) hit=v.nombre; return; } var p=tqNorm(v.nombre).split(' ');
+    if(W.some(function(w){return p[0].indexOf(w)===0||(w.length>=5&&tqLev(w,p[0])<=1);})) hit=v.nombre; else if(p[1]&&W.indexOf(p[1])>-1) ap=v.nombre; });
+  if(!hit&&ap){ var w3=q.split(' ').filter(function(x){return x.length>=3;}); // un apellido solo cuenta si no es el nombre de un cliente (ej. Lucy Sánchez Marín)
+    if(w3.length<2||!(D.clientes||[]).some(function(c){var d=tqNorm(c.cli);return w3.filter(function(x){return d.indexOf(x)>-1;}).length>=2;})) hit=ap; }
+  return hit; }
 function tqTbl(rows){ return '<table>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td class="r"'+(r[2]?' style="color:'+r[2]+'"':'')+'>'+r[1]+'</td></tr>';}).join('')+'</table>'; }
 function tqCli(v){ return (D.clientes||[]).filter(function(c){return !v||c.vend===v;}); }
 function tqAsk(t){
@@ -11164,13 +11168,16 @@ function tqAsk(t){
   if(S.adm){ if(/^ver vendedor/.test(q)){ tqSay('Escribe el nombre del vendedor, por ejemplo: <i>Helen</i> o <i>sucursal</i>.'); return; }
     var vv=tqVend(t); if(vv){ tqVendSel=vv; } else if(/sucursal|todos|zona/.test(q)){ tqVendSel=null; } S=tqScope(); tqChips();
     if(!vv&&/^(la )?(sucursal|todos|zona)$/.test(q)){ tqSay('Listo, ahora respondo sobre la <b>sucursal</b>.'); tqSay(tqResumen(S)); return; }
-    if(vv&&q.split(' ').length<=2){ tqSay('Listo, ahora respondo sobre <b>'+vv+'</b>.'); r=tqResumen(S); tqSay(r); return; } }
+    if(vv&&q.split(' ').every(function(w){return tqNorm(vv).split(' ').some(function(p){return p.indexOf(w)===0||tqLev(w,p)<=1;});})){ tqSay('Listo, ahora respondo sobre <b>'+vv+'</b>.'); r=tqResumen(S); tqSay(r); return; } }
   if(!S.adm){ var ov=tqVend(t); if(ov&&ov!==S.v){ tqSay('Solo puedo mostrarte información de tu propia cartera'+(S.v?' ('+S.v.split(' ')[0]+')':'')+'. ¿Te ayudo con algo de tus clientes?'); return; } }
+  if(!S.adm&&S.v&&q.split(' ').every(function(w){return tqNorm(S.v).split(' ').indexOf(w)>-1;})){ tqSay(tqResumen(S)); return; }
   try{
     var n=(typeof toroNombre==='function')?toroNombre():'';
     if(/^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)( .*)?$/.test(q)&&q.split(' ').length<=4) r='¡Hola'+(n?', '+n:'')+'! 🐂 ¿En qué te ayudo? Puedo revisar <b>cómo vas</b>, armarte una <b>estrategia para la semana</b>, buscar un <b>cliente o su RUT</b>, ver <b>stock</b> o <b>precios</b>.';
     else if(/^(gracias|muchas gracias|vale|ok|perfecto|buena|genial|bacan|excelente)( .*)?$/.test(q)) r='¡De nada'+(n?', '+n:'')+'! Aquí estoy cuando me necesites. Vamos con todo 💪';
-    else if(/quien eres|que puedes|que sabes|ayuda|como funcionas|que haces/.test(q)) r='Reviso el panel por ti 🐂. Prueba con:'+tqTbl([['<i>¿Cómo voy?</i>','tu avance del mes'],['<i>Estrategia de la semana</i>','plan con prioridades'],['<i>Rut de [cliente]</i>','datos del cliente'],['<i>Clientes sin compra</i>','a quién llamar'],['<i>Mi bono</i>','avance por meta'],['<i>Stock [producto]</i> / <i>Precio [producto]</i>','disponibilidad y lista']]);
+    else if(/quien eres|que puedes|que sabes|ayuda|como funcionas|que haces/.test(q)) r='Reviso el panel por ti 🐂. Prueba con:'+tqTbl([['<i>¿Cómo voy?</i>','tu avance del mes'],['<i>Estrategia de la semana</i>','plan con prioridades'],['<i>Rut de [cliente]</i>','datos del cliente'],['<i>Clientes sin compra</i>','a quién llamar'],['<i>Mi bono</i>','avance por meta'],['<i>Cuánto [producto] vendió [vendedor]</i>','por mes, semana o ayer'],['<i>Quién compró [producto]</i>','clientes y kilos'],['<i>Stock [producto]</i> / <i>Precio [producto]</i>','disponibilidad y lista']]);
+    else if(/cuantos clientes( tengo| llevo| van| tiene| lleva)?\b/.test(q)&&!/compr|sin/.test(q)) r=tqResumen(S);
+    else if(tqEsVenta(q)&&(r=tqVenta(q,S))){}
     else if(/molid|concurso/.test(q)) r=tqMol(S);
     else if(/codigo|\bcod\b|\bsku\b|material/.test(q)) r=tqCodigo(q);
     else if(/\brut\b/.test(q)) r=tqRut(q.replace(/\brut\b|del|de la|de|cliente|cual es|el|la|dame|me das/g,' '),S);
@@ -11191,7 +11198,7 @@ function tqAsk(t){
   try{ if(typeof toroShow==='function'&&!document.getElementById('toro').classList.contains('in')){} }catch(e){}
 }
 function tqRut(term,S){
-  if(S.sin) return tqNoCartera(S); var w=tqNorm(term).split(' ').filter(function(x){return x.length>=3;}); if(!w.length) return 'Dime el nombre del cliente, por ejemplo: <i>rut Carnes RB</i>.';
+  if(S.sin) return tqNoCartera(S); var w=tqNorm(term).split(' ').filter(function(x){return x.length>=2;}); if(!w.length) return 'Dime el nombre del cliente, por ejemplo: <i>rut Carnes RB</i>.';
   var seen={}, L=[];
   tqCli(S.v).forEach(function(c){ var d=tqNorm(c.cli); if(w.every(function(x){return d.indexOf(x)>-1;})&&!seen[c.cod_cli]){ seen[c.cod_cli]=1; L.push([c.cli,c.cod_cli]); } });
   if(L.length<6&&typeof cmData==='function'){ cmData().rows.forEach(function(r){ if(S.v&&r.v!==S.v) return; var d=tqNorm(r.n); if(w.every(function(x){return d.indexOf(x)>-1;})&&!seen[r.c]){ seen[r.c]=1; L.push([r.n,r.c]); } }); }
@@ -11219,9 +11226,11 @@ function tqConf(ok){ var c=tqPend; tqPend=null; document.querySelectorAll('#tq-m
 function tqLev(a,b){ if(a===b) return 0; var m=a.length,n=b.length; if(Math.abs(m-n)>2) return 9; var p=[],c,i,j; for(j=0;j<=n;j++)p[j]=j;
   for(i=1;i<=m;i++){ c=[i]; for(j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
 function tqVocab(S){ if(tqVocab._c&&tqVocab._k===(S.v||'')) return tqVocab._c; var V={};
+  'cuanto cuantos cuanta cuantas vendio vendi vendido vendimos venta ventas quien quienes compro compra compraron han habia lleva llevo kilos mes semana pasada pasado ayer hoy ultimo dia para con enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre pollo producto productos vendidos mas facturo facturado'.split(' ').forEach(function(w){V[w]=1;});
   'como voy vamos estrategia semana plan clientes cliente sin compra compran bono mejores margen bajo stock critico inventario precio precios lista rut resumen hola gracias ayuda sucursal disponible'.split(' ').forEach(function(w){V[w]=1;});
   var add=function(t){ tqNorm(t).split(' ').forEach(function(w){ if(w.length>=3&&!/^\d+$/.test(w)) V[w]=1; }); };
   if(!S.sin) tqCli(S.v).forEach(function(c){add(c.cli);}); (D.stock_full||[]).forEach(function(x){add(x.desc);}); (D.precios||[]).forEach(function(p){add(p.desc);});
+  var NM=tqNom(); Object.keys(NM).forEach(function(k){add(NM[k]);});
   (D.vendedores||[]).forEach(function(v){add(v.nombre);});
   tqVocab._c=Object.keys(V); tqVocab._k=S.v||''; return tqVocab._c; }
 function tqCorr(q,S){ var V=tqVocab(S), cambio=false;
@@ -11289,6 +11298,56 @@ function tqMol(S){
   if(S.v) return one(S.v);
   var V=Object.keys(K).filter(function(v){return v!=='Cuenta Sucursal';}).sort(function(a,b){return (K[b]||0)-(K[a]||0);}), tot=V.reduce(function(a,v){return a+(K[v]||0);},0);
   return '<b>Concurso molidas · sucursal</b>'+tqTbl([['Total zona',tqN(tot,1)+' kg / '+tqN(MOL_META.zona)+' kg · '+tqN(tot/MOL_META.zona*100,0)+'%']].concat(V.map(function(v){ var mc=molMetaV(v); return [v,tqN(K[v]||0,1)+' kg'+(mc?' / '+tqN(mc)+' · '+tqN((K[v]||0)/mc*100,0)+'%':'')]; })))+'<div style="color:#666;margin-top:3px">Pregunta <i>molidas Helen</i> para ver uno.</div>'; }
+// ===== Ventas por producto, vendedor, cliente y período (DEM_CLIP: [cliente, SKU, kg, venta en miles, margen en miles]) =====
+var TQ_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var TQ_CAT=[[/\b(pollos?|aves?)\b/,['AVE']],[/\b(cerdos?|chancho)\b/,['CERDO']],[/\bsubproductos?\b/,['SUBPRODUCTOS']],[/\belaborados?\b/,['ELABORADOS']],[/\bcecinas?\b/,['CECINAS']],[/\bvacuno importado\b|\bimportado\b/,['VACUNO IMPORTADO']],[/\bvacuno nacional\b|\bnacional\b/,['VACUNO NACIONAL']],[/\bvacunos?\b/,['VACUNO IMPORTADO','VACUNO NACIONAL','VACUNO CONGELADO - DESPOSTE']]];
+function tqNom(){ if(tqNom._c) return tqNom._c; var N={}, C={}, d=(typeof DEM_HIST!=='undefined'&&DEM_HIST.desc)||{}, n=(typeof DEM_VSKU!=='undefined'&&DEM_VSKU.n)||{}; [d,n].forEach(function(o){Object.keys(o).forEach(function(k){N[k]=o[k][0]||'';C[k]=o[k][1]||'';});});
+  Object.keys(D.prod_cat||{}).forEach(function(v){Object.keys(D.prod_cat[v]).forEach(function(c){D.prod_cat[v][c].forEach(function(p){if(!N[p.cod]){N[p.cod]=p.prod;C[p.cod]=c;}});});}); tqNom._cat=C; return tqNom._c=N; }
+function tqEsVenta(q){ return /\b(vend\w+|factur[oa]\w*|compr(o|aron|ado|a|an)|llev[ao]n?|kilos?|cuant[oa]s?|margen)\b/.test(q)&&!/stock|inventario|\bhay\b|disponible|queda|precio|cuesta|\bvale\b|sin compra|no (han )?compra|dejaron|bono|mejores|clientes tengo|\brut\b|codigo|\bsku\b/.test(q); }
+function tqPer(q){ var R=diaRecs(DEM_CLIP), U=R[R.length-1], iso=function(d){return d.toISOString().slice(0,10);}, lun=function(f){var d=new Date(f+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d;}, mN=function(m){return TQ_MES[+m.slice(5)-1];}, dm=function(f){return f.slice(8)+'-'+f.slice(5,7);};
+  var mk=function(f,t,esMes){return {f:f,t:t,mes:esMes||null};}, hoy=animoHoy();
+  if(/\bhoy\b/.test(q)) return mk(function(r){return r.f===hoy;},'hoy '+dm(hoy)+(U.f<hoy?' (venta cargada hasta el '+dm(U.f)+')':''));
+  if(/\bayer\b|ultimo dia/.test(q)){ var A=R.filter(function(r){return r.f<hoy;}), u=/ultimo/.test(q)?U:(A[A.length-1]||U); return mk(function(r){return r===u;},'el '+dm(u.f)); }
+  if(/semana/.test(q)){ var l=lun(/pasada|anterior/.test(q)?iso(new Date(lun(hoy).getTime()-864e5)):hoy), a=iso(l), z=iso(new Date(l.getTime()+6*864e5)); return mk(function(r){return r.f>=a&&r.f<=z;},'semana del '+dm(a)+' al '+dm(z)); }
+  var m=U.m; if(/mes (pasado|anterior)/.test(q)){ var p=R.filter(function(r){return r.m<U.m;}); m=p.length?p[p.length-1].m:U.m; }
+  TQ_MES.forEach(function(x,i){ if(new RegExp('\\b'+x+'\\b').test(q)){ var y=+U.m.slice(0,4); m=((i+1)>+U.m.slice(5)?y-1:y)+'-'+('0'+(i+1)).slice(-2); } });
+  var L=R.filter(function(r){return r.m===m;}); if(!L.length) return {no:mN(m)+' '+m.slice(0,4),desde:mN(R[0].m)};
+  var ini=L[0].dt-(L[0].d||1); return mk(function(r){return r.m===m;},mN(m)+(m===U.m?' (al '+dm(U.f)+')':'')+(ini>0?' desde el día hábil '+(ini+1):''),m); }
+function tqVenta(q,S){
+  if(typeof DEM_CLIP==='undefined'||!DEM_CLIP.rec) return ''; var C=DEM_CLIP, N=tqNom(), K=tqNom._cat;
+  var q0=q; (D.vendedores||[]).forEach(function(v){ tqNorm(v.nombre).split(' ').forEach(function(p,i){ if(i===0||v.nombre===S.v) q=q.replace(new RegExp('\\b'+p+'\\b','g'),' '); }); });
+  var per=tqPer(q0), top=/mas vend|productos|que (ha |habia )?vend/.test(q0)&&!/cuant/.test(q0), porCli=/quien(es)? .*compr|que clientes|clientes .*compr/.test(q0), porVen=/quien(es)? .*vend|que vendedor/.test(q0);
+  var w=q.replace(/\b(cuant[oa]s?|vend\w+|venta|ventas|factur\w+|compr\w+|llev\w+|kilos?|kg|plata|margen|ha|han|he|hemos|habia|habian|hay|de|del|la|las|el|los|en|a|al|y|por|para|con|un|una|que|quien|quienes|cual|cuales|clientes?|vendedor(es)?|productos?|mas|menos|mes|mi|mis|me|le|les|lo|su|sus|se|este|esta|esa|ese|pasad[oa]|anterior|semana|ayer|hoy|ultim[oa]s?|dia|dias|sucursal|zona|todos|total|en|hasta|ahora|fue|es|son|hizo|tiene|dame|dime|sabes|saber|quiero|favor|puedes|decir|cuenta)\b/g,' ').replace(new RegExp('\\b('+TQ_MES.join('|')+')\\b','g'),' ').replace(/\b20\d\d\b/g,' ').replace(/\s+/g,' ').trim();
+  var cats=null, rest=' '+w+' '; TQ_CAT.forEach(function(c){ if(!cats&&c[0].test(rest)){ cats=c[1]; rest=rest.replace(c[0],' '); } });
+  var W=rest.trim().split(' ').filter(function(x){return x.length>=2;}), raiz=function(x){ x=x.replace(/guatitas?/,'guata'); return x.length>=5?x.replace(/e?s$/,''):x; };
+  var tiene=function(k,x){ var d=' '+tqNorm(N[k]+' '+k); return d.indexOf(' '+raiz(x))>-1; }, SK=C.s.map(String), cli=[], pw=W;
+  if(W.length&&!SK.some(function(k){return W.every(function(x){return tiene(k,x);});})){ // separar palabras de producto y de cliente
+    pw=W.filter(function(x){return SK.some(function(k){return tiene(k,x);});}); cli=W.filter(function(x){return pw.indexOf(x)===-1;});
+    var okC=function(L){return L.length&&C.n.some(function(n){var d=tqNorm(n);return L.every(function(x){return d.indexOf(x)>-1;});});};
+    if(okC(W)){ cli=W; pw=[]; } else if(cli.length&&!okC(cli)) return /\b(vend|compr|factur)/.test(q0)&&!tqCorr(q0,S)?'No encontré «<b>'+repE(cli.join(' '))+'</b>» entre los productos ni los clientes con venta'+(S.v?' de '+S.v.split(' ')[0]:'')+'. Prueba con el nombre como aparece en SAP, por ejemplo <i>cuánto posta negra vendió Helen</i>.':''; }
+  if(!pw.length&&!cli.length&&!cats&&!top&&!porCli&&!porVen&&!per.no&&!/vend|factur|ayer|semana|venta/.test(q0)) return '';
+  if(S.sin) return tqNoCartera(S);
+  if(porVen&&S.adm) S={v:null,adm:true};
+  if(per.no) return 'El detalle de venta por producto del panel parte en '+per.desde+'; no tengo '+per.no+'. Los totales de ese mes están en <b>Histórico</b>.';
+  if(!pw.length&&!cli.length&&!cats&&per.mes&&!top&&!porVen&&per.mes===diaRecs(C).slice(-1)[0].m) return tqResumen(S);
+  var okS={}; SK.forEach(function(k,i){ if((!cats||cats.indexOf(K[k])>-1)&&pw.every(function(x){return tiene(k,x);})) okS[i]=1; });
+  var okL=cli.length?C.n.map(function(n){var d=tqNorm(n);return cli.every(function(x){return d.indexOf(x)>-1;});}):null;
+  var suma=function(fr,vn){ var T={kg:0,nt:0,mg:0}, PS={}, CL={}, VE={}, oc=0, ul=null; diaRecs(C).forEach(function(r){ if(fr&&!fr(r)) return; for(var iv in r.x){ var v=C.v[+iv]; if(vn&&v!==vn) continue; r.x[iv].forEach(function(e){ if(!okS[e[1]]||(okL&&!okL[e[0]])) return;
+      var add=function(o,k){var a=o[k]||(o[k]={kg:0,nt:0});a.kg+=e[2];a.nt+=e[3]*1e3;}; T.kg+=e[2];T.nt+=e[3]*1e3;T.mg+=(e[4]||0)*1e3; if(liqNoInf(v,SK[e[1]],e[3]?(e[4]||0)/e[3]*100:null)) oc=1; add(PS,e[1]);add(CL,e[0]);add(VE,v); ul=r.f; }); } });
+    var ord=function(o){return Object.keys(o).map(function(k){return {k:k,kg:o[k].kg,nt:o[k].nt};}).sort(function(a,b){return b.nt-a.nt;});}; return {T:T,P:ord(PS),C:ord(CL),V:ord(VE),oc:oc,ul:ul}; };
+  var R=suma(per.f,S.v); if(cli.length&&S.adm&&S.v&&!R.P.length&&!tqVend(q0)){ S={v:null,adm:true}; R=suma(per.f,null); }
+  var pl=function(x){return '$'+(Math.abs(x)>=1e6?tqN(x/1e6,1)+' MM':tqN(x));}, kg=function(x){return tqN(x,Math.abs(x)<100?1:0)+' kg';}, nc=okL&&R.C.length===1?C.n[+R.C[0].k]:null;
+  var que=(cats&&!pw.length?cats.length>1?'Vacuno':cats[0].charAt(0)+cats[0].slice(1).toLowerCase():R.P.length===1?N[SK[+R.P[0].k]]:(pw.length?(pw.join(' ').charAt(0).toUpperCase()+pw.join(' ').slice(1)):'Venta')), tit='<b>'+repE(que)+(cli.length?' · '+repE(nc||cli.join(' ')):'')+' · '+(S.v||'Sucursal')+'</b><div style="color:#666">'+per.t.charAt(0).toUpperCase()+per.t.slice(1)+'</div>';
+  if(!R.P.length){ var z=suma(null,S.v), h=tit+'<div style="margin-top:4px">Sin ventas registradas en ese período.'; if(z.ul) h+=' La última fue el '+z.ul.slice(8)+'-'+z.ul.slice(5,7)+(per.mes?'. Por mes:':'.'); else h+=' Tampoco aparece desde '+TQ_MES[+diaRecs(C)[0].m.slice(5)-1]+'.'; h+='</div>';
+    if(z.ul&&per.mes){ var ms={}; diaRecs(C).forEach(function(x){ms[x.m]=1;}); var lm=Object.keys(ms).map(function(m){var t=suma(function(x){return x.m===m;},S.v).T; return [TQ_MES[+m.slice(5)-1],kg(t.kg)+' · '+pl(t.nt)];}); h+=tqTbl(lm); }
+    if(S.adm&&S.v){ var o=suma(per.f,null); if(o.V.length) h+='<div style="margin-top:5px;color:#555">En la sucursal sí se vendió:</div>'+tqTbl(o.V.slice(0,6).map(function(x){return [x.k,kg(x.kg)+' · '+pl(x.nt)];})); } return h; }
+  var rows=[['Kilos',kg(R.T.kg)],['Venta',pl(R.T.nt)]]; if(!R.oc&&R.T.nt>0) rows.push(['Margen',tqN(R.T.mg/R.T.nt*100,1)+'% · '+pl(R.T.mg)]); if(R.T.kg>0&&(pw.length||cats)) rows.push(['Precio promedio','$'+tqN(R.T.nt/R.T.kg)+'/kg']); if(!nc) rows.push(['Clientes',R.C.filter(function(x){return x.nt>0;}).length]);
+  var sec=function(t,L){return '<div style="margin-top:6px;font-weight:700">'+t+'</div>'+tqTbl(L);}, out=tit+tqTbl(rows);
+  if(R.P.length>1&&!porCli&&!porVen) out+=sec(top?'Lo más vendido':'Productos',R.P.slice(0,top?10:5).map(function(x){return [repE(N[SK[+x.k]]||SK[+x.k]),kg(x.kg)+' · '+pl(x.nt)];}));
+  if(!S.v&&S.adm&&R.V.length>1) out+=sec('Por vendedor',R.V.map(function(x){return [x.k,kg(x.kg)+' · '+pl(x.nt)];}));
+  if(!nc&&(porCli||((pw.length||cats)&&!porVen))) out+=sec(porCli?'Clientes que compraron':'Principales clientes',R.C.slice(0,porCli?12:4).map(function(x){return [repE(C.n[+x.k]),kg(x.kg)+' · '+pl(x.nt)];}))+(porCli&&R.C.length>12?'<div style="color:#888">… y '+(R.C.length-12)+' más.</div>':'');
+  return out;
+}
 function tqStock(term){
   var q=tqNorm(term).replace(TQ_STOP,' ').split(' ').filter(function(w){return w.length>=3;}), F=D.stock_full||[];
   if(!q.length||/critico/.test(term)){ var C=(D.criticos||[]).slice(0,8); return '<b>Stock crítico</b> (estadía en rojo):'+tqTbl(C.map(function(x){return [repE(x.desc),tqN(x.total_kg)+' kg · '+x.est_max+'d','#C62828'];}))+'<div style="color:#666;margin-top:3px">Stock al '+D.kpis.fecha+'.</div>'; }
@@ -11312,6 +11371,7 @@ function tqBuscar(q,S){
     return '<b>'+repE(c.cli)+'</b>'+(S.v?'':' · '+repE(c.vend))+tqTbl(rows)+(ps.length?'<div style="margin-top:4px;color:#555">Compra: '+ps.map(function(p){return repE(p.prod)+' ($'+tqN(p.fact,2)+'M)';}).join(' · ')+'</div>':'')+(C.length>1?'<div style="color:#888;margin-top:3px">Hay '+(C.length-1)+' cliente(s) más con ese nombre; escribe más detalle.</div>':''); }
   var st=tqStock(q); if(st.indexOf('No encontré')!==0) return st;
   var pr=tqPrecio(q); if(pr.indexOf('No encontré')!==0) return pr;
+  var vt=S.sin?'':tqVenta(q,S); if(vt&&vt.indexOf('No encontré')!==0) return vt;
   return '';
 }
 </script>
