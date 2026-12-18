@@ -8175,7 +8175,7 @@ function paintRepBtn(){
   var v=repVendOf(currentUserEmail);
   btn.style.display=(isAdmin||(v&&REP_SEM&&!repSt(v).off))?'':'none';
   var nv=v&&REP_SEM&&!repSt(v).leido;
-  btn.innerHTML='&#128209; '+(isAdmin?'Informes':'Mis informes')+' &#9662;'+(nv?' <span style="display:inline-block;background:#C62828;color:#fff;border-radius:8px;padding:0 6px;font-size:9.5px;margin-left:3px">NUEVO</span>':'');
+  btn.innerHTML='&#128209; '+(isAdmin?'Informes':'Mis clientes')+' &#9662;'+(nv&&isAdmin?' <span style="display:inline-block;background:#C62828;color:#fff;border-radius:8px;padding:0 6px;font-size:9.5px;margin-left:3px">NUEVO</span>':'');
   var t=document.getElementById('tab-reportes'); if(t) t.style.display=isAdmin?'':'none';
 }
 function repMaybeShow(){
@@ -11337,7 +11337,7 @@ function cmLoadRev(cb){ if(cmC().hist){CM_REV={};cb&&cb();return;} if(!fsDB){cb&
 function cmMine(){ var v=(typeof repVendOf==='function')?repVendOf(currentUserEmail):null; return (v&&v!=='Todos'&&CIERRE_MES.v[v])?v:null; }
 function cmInit(){
   if(typeof CIERRE_MES==='undefined'||typeof currentUserEmail==='undefined'||!currentUserEmail) return;
-  var mine=cmMine(); if(!mine&&!isAdmin) return;
+  var mine=null; if(!isAdmin) return;
   var nav=document.getElementById('rep-mine'); var b=document.getElementById('cm-nav');
   if(!b&&nav){ b=document.createElement('button'); b.id='cm-nav'; b.className=nav.className; b.style.cssText='margin-right:6px'; b.onclick=function(){CM_MES=null;cmOpen(cmMine()||Object.keys(CIERRE_MES.v)[0]);}; nav.parentNode.insertBefore(b,nav); }
   if(b){ b.style.display='none'; }
@@ -11347,7 +11347,7 @@ function cmInit(){
     var visto=false; try{visto=!!localStorage.getItem(lk);}catch(e){}
     if(!CM_REV[cmKey(mine)]&&!visto){ try{localStorage.setItem(lk,'1');}catch(e){} setTimeout(function(){CM_MES=null;cmOpen(mine);},2600); } }); }
 }
-function cmOpen(v){ try{ if(typeof toroBye==='function') toroBye(); }catch(e){} cmV=v; cmTab='res'; document.getElementById('cm-img').src=(typeof TORO_P!=='undefined')?TORO_P[0]:''; document.getElementById('cm-ov').classList.add('on'); cmLoadRev(cmRender); cmRender(); }
+function cmOpen(v){ if(!esFelipe()) return; try{ if(typeof toroBye==='function') toroBye(); }catch(e){} cmV=v; cmTab='res'; document.getElementById('cm-img').src=(typeof TORO_P!=='undefined')?TORO_P[0]:''; document.getElementById('cm-ov').classList.add('on'); cmLoadRev(cmRender); cmRender(); }
 function cmClose(){ document.getElementById('cm-ov').classList.remove('on'); }
 function cmSetTab(t){ cmTab=t; cmRender(); document.getElementById('cm-body').scrollTop=0; }
 function cmRz(C,k){ var R=C.suc_sig.r; if(!R) return ''; var d=k==='mgp'?1:0; return ' · cerró en <span class="'+(R[k]>=C.suc_sig[k]?'cm-up':'cm-dn')+'">'+(k==='fact'||k==='mg'?'$':'')+cmN(R[k],d)+(k==='mgp'?'%':k==='kg'?'':' MM')+'</span>'; }
@@ -11805,7 +11805,7 @@ function cmSave(){
 // ===== MENU DE INFORMES =====
 var infV=null, infQ='', infKind='';
 function infVendList(){ return (D.vendedores||[]).map(function(v){return v.nombre;}); }
-var INF_SEL='sem';
+var INF_SEL='sem'; // desde 18-12-2026 los vendedores solo tienen su listado de clientes; semanal y cierre, solo Felipe (por el momento)
 // ===== Informe diario AM (solo Felipe): venta del último corte vs tendencia, foco del mes (molidas), stock, explosivas y oportunidades =====
 var DIA_COMUNAS={'Aníbal Marín':'Calama','Carolina Aracena':'Iquique','Hernán Angulo':'Tocopilla/Mejillones'};
 function diaCom(v){return DIA_COMUNAS[v]||(v==='Cuenta Sucursal'?'Sucursal':'Antofagasta');}
@@ -12042,6 +12042,7 @@ function infItems(){
   L.push({k:'car',ic:'🗂️',t:adm?'Clientes: cartera y concretados':'Mis clientes: cartera y concretados',s:'Listado con RUT o quién compró cada mes · Excel o PDF',fn:'infClientes()'});
   if(String(currentUserEmail).toLowerCase()==='felipe.castillo@ftfoods.cl') L.splice(1,0,{k:'dia',ic:'☀️',t:'Informe diario AM',s:'Venta del día vs tendencia, foco molidas, stock y oportunidades · solo tú',fn:'diaOpen()'});
   if(String(currentUserEmail).toLowerCase()==='felipe.castillo@ftfoods.cl'&&typeof BASES_TEC!=='undefined') L.push({k:'bt',ic:'📘',t:'Bases técnicas del panel',s:'Arquitectura, métricas, permisos y hallazgos · PDF · solo tú',fn:'infBases()'});
+  if(!esFelipe()) L=L.filter(function(x){return x.k==='car';});
   return L;
 }
 function infBases(){ if(!esFelipe()||typeof BASES_TEC==='undefined') return; try{ var b=atob(BASES_TEC.b64), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
@@ -12082,8 +12083,8 @@ function infMenu(ev){
   infSel(INF_SEL);
 }
 document.addEventListener('click',function(e){ var m=document.getElementById('inf-menu'); if(m&&m.classList.contains('on')&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#rep-mine'))) m.classList.remove('on'); });
-function infSemanal(){ var v=infV||'Todos'; repOpen(v,(!isAdmin&&v===repVendOf(currentUserEmail))?'vend':'adm'); }
-function infCierre(){ var v=infV; if(isAdmin&&(!v||v==='Todos')){ cmOpen('Sucursal'); return; } if(!v||v==='Todos'||!cmC().v[v]) v=(typeof cmMine==='function'&&cmMine())||Object.keys(cmC().v)[0]; cmOpen(v); }
+function infSemanal(){ if(!esFelipe()) return; var v=infV||'Todos'; repOpen(v,(!isAdmin&&v===repVendOf(currentUserEmail))?'vend':'adm'); }
+function infCierre(){ if(!esFelipe()) return; var v=infV; if(isAdmin&&(!v||v==='Todos')){ cmOpen('Sucursal'); return; } if(!v||v==='Todos'||!cmC().v[v]) v=(typeof cmMine==='function'&&cmMine())||Object.keys(cmC().v)[0]; cmOpen(v); }
 function infOpen(kind,tit,sub){ infKind=kind; infQ=''; document.getElementById('inf-img').src=(typeof TORO_P!=='undefined')?TORO_P[0]:''; document.getElementById('inf-tit').textContent=tit; document.getElementById('inf-sub').textContent=sub; document.getElementById('inf-ov').classList.add('on'); infRender(); }
 function infClose(){ document.getElementById('inf-ov').classList.remove('on'); }
 function infRows(){ var X=cmData(), v=(infV&&infV!=='Todos')?infV:null; return {X:X,L:X.rows.filter(function(r){return !v||r.v===v;}).sort(function(a,b){return (a.v>b.v?1:a.v<b.v?-1:0)||(a.n>b.n?1:-1);})}; }
